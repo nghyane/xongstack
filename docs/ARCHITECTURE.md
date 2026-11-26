@@ -1,5 +1,27 @@
 # Kiến trúc
 
+## Thư mục
+
+```
+crates/                  Rust dùng chung
+  core/                  logic + state của sản phẩm — không UI, không FFI, (chưa) không lưu đĩa
+  ffi/                   bọc core cho Swift/Kotlin (uniffi, tokio, TaskHandle)
+  uniffi-bindgen/        công cụ sinh binding
+  ui/                    design system desktop (GPUI): theme riêng tư → components → gallery
+apps/
+  desktop/               app GPUI: commands.rs · todo/{model,view}.rs · scenarios.rs
+  ios/                   SwiftUI: Services (proxy) → Screens (ViewModel → View) · Other (DS) · Generated
+  android/               Compose: core (repository) · app (Presenter → View · designsystem)
+design/                  nguồn thiết kế: tokens.json · icons/ · brand/ · fonts/ · screenshots/
+scripts/                 sinh code (tokens, icons, bindings) · check-design · build mobile · test-all
+tools/                   cho agent: snap · keylines · capture-motion · brand · measure-surface
+tests/                   smoke FFI (Python) · Kotlin JVM
+spec/screens/            hành vi từng màn hình (phím, motion, co giãn)
+docs/                    ARCHITECTURE · DESIGN · BRAND · DECISIONS
+```
+
+Ba loại thư mục: **nguồn** (`crates/core`, `design/`, `spec/`) là nơi quyết định; **nền tảng** (`crates/ui`, `apps/*`) chỉ hiện thực quyết định; **sinh ra** (xem AGENTS.md mục 4) không sửa tay.
+
 ## Các lớp
 
 ```
@@ -77,3 +99,18 @@ Cùng ba tầng theo pattern Element X, cùng token sinh ra:
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối.
 
 Hai app mobile chưa được build trong môi trường tạo starter (không có Xcode / Android SDK); lớp Kotlin core chạy test trên JVM.
+
+## Giới hạn hiện tại
+
+Khung đã tách lớp; các chỗ dưới đây là phần **chưa có**, không phải phần phải đập đi. Mỗi mục có chỗ sẵn để thêm.
+
+| Chưa có | Thành vấn đề khi | Thêm ở đâu |
+|---|---|---|
+| Lưu dữ liệu: `TodoStore` chỉ trong bộ nhớ, `TodoId` là bộ đếm | có người dùng thật | `crates/core`: một trait lưu trữ (vd. SQLite) `TodoStore` ghi sau mỗi thay đổi. UI vẫn `subscribe` như cũ; chỉ hàm tạo store đổi |
+| Nhiều màn hình / danh sách do người dùng tạo; `Todo` chỉ có tên, xong, quan trọng | thêm danh sách, hạn, ghi chú | core thêm field/kiểu → FFI → 3 UI. Desktop: `src/app.rs` chọn màn hình + `AppShell::sidebar` (component đã có) |
+| Build mobile thật | trước bản mobile đầu tiên | job `ios` / `android` trong `.github/workflows/ci.yml`, hoặc máy có Xcode / SDK |
+| Đa ngôn ngữ: chuỗi tiếng Việt viết thẳng trong `model.rs`, `commands.rs`, view mobile | cần ngôn ngữ thứ hai | gom về một module chuỗi mỗi nền tảng (String Catalog, `strings.xml`, Fluent) |
+| Test tương tác desktop (click, gõ phím) | lỗi tương tác lặp lại | hiện có test model + ảnh scenario; thêm test chạy view thật bằng chế độ test của GPUI |
+| `todo/view.rs` ~800 dòng | màn hình thêm phần mới | tách `composer.rs`, `list.rs`, `palette.rs` trong `todo/` |
+
+GPUI / gpui-kit đổi API nhanh, nhưng chỉ `crates/ui` và các `view.rs` chạm vào nó; `core`, `model.rs`, `commands.rs` không phụ thuộc GPUI.
