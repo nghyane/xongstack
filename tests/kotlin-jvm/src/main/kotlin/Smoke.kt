@@ -19,6 +19,11 @@ fun main() = runBlocking {
     withTimeout(2000) { repo.items.first { it.size == 2 } }
     repo.undoLastRemoval()
     withTimeout(2000) { repo.items.first { it.size == 3 && it[0].done } }
+    val renamed = repo.rename(items[2].id, "  renamed  ").getOrThrow()
+    check(renamed.title == "renamed")
+    withTimeout(2000) { repo.items.first { it.any { t -> t.id == items[2].id && t.title == "renamed" } } }
+    val renameErr = repo.rename(items[2].id, " ").exceptionOrNull() as TodoException
+    check(renameErr.failure == TodoFailure.EmptyTitle)
     repo.remove(items[1].id).getOrThrow()
     withTimeout(2000) { repo.items.first { it.size == 2 } }
     repo.close()

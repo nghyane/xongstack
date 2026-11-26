@@ -23,7 +23,7 @@ jobs:
       - run: scripts/test-all.sh
       - name: Snapshots (every scenario + component gallery)
         run: |
-          sudo apt-get install -y xvfb python3-pil
+          sudo apt-get install -y xvfb xdotool python3-pil
           python3 -I tools/snap.py
       - uses: actions/upload-artifact@v4
         with: { name: snapshots, path: target/snapshots }

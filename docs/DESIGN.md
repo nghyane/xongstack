@@ -1,85 +1,151 @@
-# Design system
+# Ngôn ngữ thiết kế
 
-Ba tầng, mỗi tầng một nơi:
+Ứng dụng quản lý việc: người dùng mở ra vài giây, thêm/tick/xoá việc rồi đi. Hướng: **minimal đơn sắc, một cột**, mang thương hiệu **xong** ([BRAND.md](BRAND.md)) — nội dung là trung tâm, khung gần như vô hình; màu chanh chỉ xuất hiện ở khoảnh khắc "xong".
 
-1. **Token** — `design/tokens.json`: màu, chữ, bo góc, motion **và bố cục** (`layout`).
-2. **Component** — `crates/ui/src/components/` (desktop): cách dùng token, theo ý nghĩa.
-3. **Màn hình** — ghép component. Không có màu, cỡ, viền ở đây.
+## Nguyên tắc
 
-Xem tất cả: `cargo run -p app_desktop -- --gallery` hoặc `python3 -I tools/snap.py gallery`.
+1. **Một cột.** Thanh trên, tiêu đề, bộ lọc, ô nhập, danh sách nằm trên **một** cột canh giữa (680), một mặt phẳng. Không sidebar cho 4 bộ lọc cố định: khung không được nặng hơn nội dung.
+2. **Gần nhau = liên quan.** Ô nhập ngay trên danh sách nó thêm vào; bộ lọc ngay dưới tiêu đề nó đổi; "Xoá hết" trên chính nhóm nó xoá.
+3. **Đơn sắc + một màu thương hiệu.** Tương tác dùng màu chữ (đen ở sáng, trắng ở tối): nút chính, vòng focus. Màu chanh chỉ ở khoảnh khắc "xong" (checkbox đã tick, tiến độ, logo, ăn mừng). Màu khác chỉ mang nghĩa: sao = vàng, xoá/lỗi = đỏ.
+4. **Ít khung, nhiều khoảng thở.** Không ô có viền, không nút có viền trên màn hình chính, không kẻ dòng. Phân tầng bằng tông màu; lớp nổi có một vòng 1px + bóng mềm.
+5. **Bàn phím trước trên desktop, chạm trước trên mobile** — cùng cấu trúc (tiêu đề → chip → danh sách), khác chỗ đặt ô nhập (desktop: trên danh sách; mobile: đáy màn hình, trong tầm ngón cái).
+6. **Mọi trạng thái có hình:** hover, focus, đang chọn, đang sửa, lỗi, trống, đang rời đi.
+7. **Sáng và tối từ cùng một bộ vai trò**, theo hệ thống, đổi được lúc chạy.
+8. **Một hình, một nghĩa.** Chấm tròn có ✓ luôn nghĩa là "việc này xong"; vì vậy logo trong app chỉ là chữ. Thứ trông như ô tìm kiếm thì phải tìm được.
 
-## Style trong một đoạn
-
-Chỉ chế độ tối. Nền đen có vệt sáng trung tính mờ phía trên. **Bề mặt** (card, ô nhập, toast) = mặt phẳng `#1C1C1E` + **một viền 1pt gradient** (`#272729` trên → `#161618` dưới). **Ghost** = trong suốt + hairline. Chữ kem ấm `#F5F0E8`; chữ phụ `#898683`. **Accent** đất nung `#D75931` chỉ cho: chữ thương hiệu, icon tính năng, sao đã gắn, chữ lỗi. Nút chính nền kem chữ đen; disabled → ghost. Không bóng, glow, gradient fill.
-
-## Bố cục (keyline)
-
-Thiết kế gồm hai nửa: **style** (màu, viền, chữ) và **hình học** (mọi thứ nằm ở đâu). Hình học cũng là token (`tokens.json > layout`, sinh ra `layout::*` / `DS.Layout` / `AppLayout`).
-
-Mọi dòng nội dung trong một bề mặt có cùng cấu trúc, dựng bằng **một** hàm `theme::line()`:
+## Bố cục desktop
 
 ```
-|← INSET 16 →|← LEADING 20 →|← GAP 12 →| chữ …                  | hành động |← TRAILING_INSET 8 →|
-             icon / checkbox / chevron    ↑ TEXT = 48 (luôn, có hay không có icon)
+┌ cửa sổ (surface) ───────────────────────────────────────────────────────┐
+│            ┌ cột 680, canh giữa ─────────────────────────────┐          │
+│            │ xong                 (⌕ Tìm việc hoặc lệnh ⌃K) ☀ │ thanh 56 │
+│            │                                                 │          │
+│            │ Tất cả                                          │ tiêu đề  │
+│            │ ◔ Còn 3 việc · xong 1                           │          │
+│            │                                                 │          │
+│            │ (▣ Tất cả 4) ○ Đang làm 3  ☆ Quan trọng 1  ✓ 1  │ chip     │
+│            │                                                 │          │
+│            │ ＋  Việc gì tiếp theo?                          │ ô nhập   │
+│            │ ○   Viết Rust core trước                    ★   │          │
+│            │ ○   Hoàn thiện giao diện desktop                │ danh sách│
+│            │ ⌄   Đã xong 1                          Xoá hết  │          │
+│            │ ●   ~~Đọc kiến trúc Element X~~                 │          │
+│            └─────────────────────────────────────────────────┘          │
+│                     ╭ toast nổi ở đáy, giữa ╮                           │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Keyline | Giá trị | Áp dụng |
+- Thanh trên cố định, nội dung cuộn bên dưới. Toast nổi ở đáy; bảng lệnh nổi trên scrim.
+- Một bố cục cho mọi cỡ ≥ 640: < 860px chỉ giảm lề (40 → 20) và nút tìm thu thành icon.
+- Khi app có danh sách do người dùng tạo (nhiều mục), `AppShell::sidebar` bật bố cục hai khung (sidebar trên canvas + cột trên tấm nổi) — đã có sẵn trong design system.
+
+### Keyline (một hàm `line()` dựng mọi dòng)
+
+```
+|← 10 →|← 20 →|← 12 →| chữ…                          | hành động |← 10 →|
+        checkbox / ＋ / chevron    ↑ chữ luôn ở 42 tính từ mép cột
+```
+- **Vật chứa** (hàng, chip, ô nhập) bắt đầu ở mép cột (0).
+- **Nội dung** bắt đầu ở 10: tiêu đề, bánh tiến độ, icon chip, checkbox, mark của app.
+- **Chữ dòng** ở 42: ô nhập, hàng việc, tiêu đề nhóm, tên app, mục bảng lệnh.
+- **Hành động** kết thúc ở mép cột − 10: sao/thùng rác, nút trong thanh trên.
+
+Kiểm bằng `tools/keylines.py`.
+
+## Màu (vai trò)
+
+| Vai trò | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `canvas` | #F7F7F8 | #09090B | nền dưới sidebar (bố cục hai khung) |
+| `surface` | #FFFFFF | #111113 | nền trang |
+| `raised` | #FFFFFF | #19191C | lớp nổi: toast, bảng lệnh, menu, ô nhập/hàng đang focus |
+| `hover` | #F4F4F5 | #1B1B1E | hover, nền ô nhập khi nghỉ, nền Kbd, vòng empty state |
+| `canvasHover` | #EDEDEF | #151517 | hover trên canvas |
+| `selected` | #EDEDEF | #232327 | hàng / mục đang chọn |
+| `border` | #E7E7EA | #232327 | vòng 1px của lớp nổi khi nghỉ |
+| `text` | #18181B | #EDEDEF | chữ chính |
+| `textSecondary` | #6B6B74 | #A1A1AA | phụ đề, nhãn sidebar, việc đã xong |
+| `textTertiary` | #8E8E97 | #71717A | placeholder, số đếm, gợi ý phím — không mang thông tin |
+| `icon` | #71717A | #8B8B94 | icon |
+| `control` | #82828B | #71717A | vòng checkbox, vòng focus (≥ 3:1) |
+| `accent` | = `text` | = `text` | nút chính, nút gửi |
+| `onAccent` | #FFFFFF | #111113 | chữ/icon trên `accent` |
+| `done` / `onDone` | #18181B / chanh | chanh / #111113 | checkbox đã tick, bánh tiến độ, logo trong app |
+| `brand` / `onBrand` | chanh #CCF54A / #0A0A0B | như sáng | nhận diện: icon app, ăn mừng — chỉ làm nền |
+| `starFill` / `dangerFill` / `onFill` | #A35F00 / #C42B36 / trắng | như sáng | nền nút vuốt (mobile) |
+| `star` | #B47200 | #F2B33D | sao "quan trọng" |
+| `danger` | #D1343F | #FF6B6B | lỗi, xoá |
+
+Bóng: `shadow` (lớp nổi: vòng 1px + bóng mềm) và `panelShadow` (vòng 1px quanh tấm nội dung trong bố cục hai khung). Mọi cặp chữ/nền trong `tokens.json > contrast` được kiểm cho cả hai theme (`scripts/check-design.py`).
+
+## Chữ (Be Vietnam Pro)
+
+| Vai trò | Cỡ / dòng / độ đậm | Dùng cho |
 |---|---|---|
-| Tâm cột icon | 16 + 10 = 26 | ô nhập `+`, checkbox, chevron "ĐÃ XONG" |
-| Cột chữ `TEXT` | 48 | chữ ô nhập, tiêu đề việc, "ĐÃ XONG", tóm tắt footer, chữ lỗi, đường chia giữa các hàng |
-| Mép phải hành động | 8 | nút icon, nút quiet; trong capsule thì **đồng tâm** (khoảng cách bằng nhau mọi phía) |
-| Highlight | lùi 4 | nền hover/chọn của hàng |
-| Sidebar | 12 + 12 = 24 | brand, nhãn, icon mục, footer |
-| Trang | đỉnh 48 (cả sidebar và nội dung), lề 40 / 24 khi hẹp, khối cách nhau 32 | |
+| `display` | 28 / 34 / 600 | tiêu đề danh sách |
+| `headline` | 17 / 24 / 600 | tiêu đề empty state |
+| `body` | 15 / 22 / 400 | tên việc, ô nhập |
+| `callout` | 14 / 20 / 400 | sidebar, phụ đề, toast, bảng lệnh |
+| `calloutStrong` | 14 / 20 / 500 | mục đang chọn, nút |
+| `caption` | 12 / 16 / 400 | số đếm, gợi ý phím |
+| `captionStrong` | 12 / 16 / 500 | nhãn nhóm, nhãn mục |
 
-Kiểm bằng số, không bằng mắt:
-```bash
-python3 -I tools/keylines.py target/snapshots/default.png --box 336 165 1016 560 [--overlay out.png]
-```
-Mỗi dòng in ra tâm icon / chỗ chữ bắt đầu; có hơn một keyline là lệch.
+Không viết hoa giãn chữ.
 
-## Vai trò màu (`Tone`)
+## Hình khối và chiều sâu
 
-| Tone | Dùng cho |
+- Bo góc: `xs` 6 (phím), `sm` 8, `md` 10 (hàng, ô nhập, nút), `lg` 16 (bảng lệnh, tấm nội dung), `full` (chip, toast, nút gửi).
+- Hai tầng trên màn hình chính: **surface** (trang) → **raised** (vòng 1px + bóng mềm) cho thứ nổi hoặc đang focus. Chỉ tầng nổi có bóng.
+- Focus / đang sửa: vòng 1px đổi sang `control`; lỗi: `danger`. Không viền dày.
+
+## Component
+
+| Component | Biến thể / trạng thái |
 |---|---|
-| `Primary` | Tiêu đề, nội dung việc, nhãn đang chọn |
-| `Secondary` | Mọi chữ phụ mang thông tin (ngày, số đếm, mô tả, việc đã xong) |
-| `Tertiary` | Placeholder, gợi ý phím, trang trí — không cho thông tin |
-| `Control` | Icon và viền control (checkbox, nút icon) |
-| `Accent` | Thương hiệu, icon tính năng, sao, lỗi — không làm nền/nút/focus |
+| `Label` | 7 vai trò chữ × tone (`Primary` `Secondary` `Tertiary` `Accent` `Danger` …) · gạch ngang · cắt chữ |
+| `Icon` | Lucide + `star_filled` · tone · `small` · `pop` |
+| `Button` | `primary` (đen/trắng) · `secondary` · `ghost` · `danger` × `Sm`/`Md` · disabled · icon · phím · `full_width` (theo keyline) |
+| `IconButton` | ghost · `filled` (tròn, nút gửi) · tooltip |
+| `Kbd` | phím tắt, nền `hover`, không viền |
+| `SearchField` | nút mở tìm kiếm, trông như ô tìm (viên nang nền nhạt, kính lúp, gợi ý, phím tắt) |
+| `Checkbox` | mở (vòng `control`) · đã tick (`done` + ✓ `onDone`) · animate |
+| `TextField` | `filled` (ô nhập chính: nền nhạt, focus thì nổi lên) · `boxed` (form) · `inline` (sửa tên, bảng lệnh) × idle / focused / error |
+| `ListRow` | thường · hover · đang chọn · đang sửa · đã xong · enter/leave · menu chuột phải |
+| `GroupHeader` | mở · thu gọn · hành động bên phải |
+| `Chip` | bộ lọc: icon · nhãn · số (ẩn khi 0) · đang chọn |
+| `NavItem` | mục sidebar (bố cục hai khung): đơn sắc · hover · đang chọn · thu gọn |
+| `Segmented` | chọn 1 trong n |
+| `ProgressRing` | bánh tiến độ 16px (viền + phần đã xong) · tween |
+| `Toast` | viên nang · icon · hành động + phím |
+| `EmptyState` | icon trong vòng `hover` · tiêu đề · mô tả · nút · `celebrate` (chấm xong chanh) |
+| `BrandMark` | chấm xong: theo theme · `identity` (chanh cố định) |
+| `CommandPalette` | ô tìm · nhóm · mục (icon, nhãn, phím) · trống |
+| `AppShell` | một cột (mặc định) hoặc hai khung (`sidebar`) · `toolbar` · toast · modal (scrim) · co giãn |
+| `Sidebar`, `AppBrand`, `PageHeader` | sidebar (hai khung), wordmark "xong" (chỉ chữ), tiêu đề + dòng phụ (bánh tiến độ) |
+| `Fade` | crossfade khi đổi danh sách |
 
-## Danh mục component
+Xem tất cả: `cargo run -p app_desktop -- --gallery [--theme light|dark]`.
 
-| Component | Trạng thái / biến thể | Ghi chú |
+## UX
+
+| Hành vi | Desktop | Mobile |
 |---|---|---|
-| `Label` | `display` `brand` `title` `body` `secondary` `caption` `overline` · `.tone()` `.strike()` | Display/brand dùng serif; overline viết hoa giãn chữ |
-| `Glyph` | icon Lucide hoặc `star_filled()` · `.tone()` `.size()` `.pop()` | `pop` = spring khi vừa gắn sao |
-| `Button` | `primary` · `quiet` · `.disabled()` | Primary disabled = ghost + chữ tertiary |
-| `IconButton` | hover · tooltip | Click không lan xuống hàng |
-| `Checkbox` | mở · xong · `.animate(gen)` | Xong = nền kem + ✓ đen, ✓ pop |
-| `ComposerField` | `Idle` · `Focused` · lỗi (`.error()`) · `.trailing()` | Focus/lỗi chỉ đổi màu viền 1pt |
-| `Card` | thường · `.focused()` · `.crossfade(gen)` | Viền thành `control` khi focus bàn phím |
-| `ListRow` | thường · hover · `.selected()` · xong · `.divider()` · `RowAnimation::{Enter, Leave}` | Highlight là chip lùi 4px; hành động ẩn = không render |
-| `SectionHeader` | mở · thu gọn · `.divider()` | "ĐÃ XONG · n" |
-| `ListFooter` | tóm tắt + nút `quiet` | |
-| `Divider` | `item()` (thụt 48) · `section()` (thụt 16) | Màu `strokeBottom` |
-| `Progress` | giá trị · `.tween(from, gen)` · `.full_width()` | Không animate khi giảm chuyển động |
-| `Toast` | có hành động · chỉ thông báo | Viên nang bề mặt, vào bằng fade + trượt |
-| `EmptyState` | icon accent trong vòng ghost · `.key()` | |
-| `Page` `Sidebar` `NavItem` `Brand` `PageHeader` | `.compact()` | Bố cục trang, co giãn theo breakpoint |
+| Thêm | ô nhập ngay trên danh sách (Ctrl N / N), Enter thêm và **giữ focus**; có chữ → nút gửi tròn | ô nhập nổi ở đáy (tầm ngón cái) |
+| Tick | click checkbox, Space | chạm checkbox |
+| Sửa tên | double-click, Enter, F2 → sửa tại chỗ; Enter lưu, Esc huỷ | chạm tên |
+| Gắn sao | click sao, S | vuốt phải |
+| Xoá | thùng rác khi hover, Delete, menu chuột phải → toast Hoàn tác 5s | vuốt trái → snackbar |
+| Tìm | Ctrl K hoặc ô tìm: gõ → **việc** khớp tên (không dấu) trước, rồi lệnh; chọn việc → chuyển đúng danh sách và chọn nó | — |
+| Menu ngữ cảnh | chuột phải trên hàng | nhấn giữ |
+| Đổi danh sách | chip dưới tiêu đề, Ctrl 1–4 | chip dưới tiêu đề |
+| Theme | nút ☀/☾ trên thanh trên (xoay vòng) hoặc bảng lệnh | theo hệ thống |
+| Việc vừa xong | đứng yên ~640ms rồi vào nhóm "Đã xong" | như desktop |
 
-## Motion
+Motion giữ như cũ (`tokens.json > motion`): thay đổi layout dùng `standard`; xoá: mờ nửa đầu, thu chiều cao, commit sau animation; `APP_REDUCE_MOTION=1` chỉ còn fade.
 
-Token `motion`: fast 120 · base 200 · slow 320 ms; easing standard / decelerate / spring.
-Dùng qua `app_ui::motion`; quy tắc thời gian nằm trong design system, không trong màn hình:
-`motion::settle()` (hàng vừa tick đứng yên trước khi chuyển nhóm), `motion::exit_commit()` (commit xoá sau animation).
-`APP_REDUCE_MOTION=1`: bỏ transform, mọi animation thành fade 100ms.
+## Mở rộng
 
-## Thêm hoặc đổi component
-
-1. Viết trong `crates/ui/src/components/`, nhận **ý nghĩa** (vai trò, trạng thái, nội dung), không nhận màu/cỡ. Khoảng cách chỉ lấy từ `layout::*`; dòng có icon/chữ/hành động thì dựng bằng `line()`.
-2. Thêm mọi trạng thái vào `crates/ui/src/gallery.rs`.
-3. Thêm một dòng vào bảng trên.
-4. `python3 -I tools/snap.py gallery`, xem ảnh và đo `tools/keylines.py`.
-
-Cần màu/cỡ mới → thêm vào `tokens.json` (kèm luật tương phản nếu chữ nằm trên nó), chạy `gen-tokens.py`.
+- **Màu/cỡ/khoảng cách mới** → `tokens.json` → `gen-tokens.py` (Rust, Swift, Kotlin). Đổi cả phong cách = đổi giá trị token, không sửa màn hình.
+- **Component mới** → `crates/ui/src/components/`, nhận ý nghĩa (biến thể, trạng thái), không nhận màu; thêm vào gallery và bảng trên.
+- **Lệnh mới** (phím tắt + bảng lệnh + menu) → một mục trong `apps/desktop/src/commands.rs`.
+- **Trạng thái cần review** → một mục trong `scenarios.rs`; chụp cả hai theme bằng `tools/snap.py`.

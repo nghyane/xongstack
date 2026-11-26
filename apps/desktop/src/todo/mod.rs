@@ -1,7 +1,7 @@
 //! Todo list screen (spec: spec/screens/todo-list.md).
 //!
 //! - `model.rs`: state + decisions, no GPUI — unit-tested.
-//! - `view.rs`: store/stream/timers wiring + component composition — snapshot-tested.
+//! - `view.rs`: store/stream/focus/timers wiring + component composition — snapshot-tested.
 
 pub mod model;
 pub mod view;

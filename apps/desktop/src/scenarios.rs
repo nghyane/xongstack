@@ -1,11 +1,10 @@
 //! Named, deterministic app states for screenshots and review.
 //!
-//! `app_desktop --scenario <name>` opens the real screen in that state (fixed date,
-//! fixed data, fixed window size). `tools/snap.py` captures every scenario listed here,
-//! so adding a state to review = adding one entry to `ALL`.
+//! `app_desktop --scenario <name> [--theme light|dark]` opens the real screen in that
+//! state. `tools/snap.py` captures every scenario in both themes, so adding a state to
+//! review = adding one entry to `ALL`.
 
 use app_core::TodoStore;
-use chrono::NaiveDate;
 
 use crate::todo::{Filter, InitialFocus, TodoModel, model::SAMPLE_TASKS};
 
@@ -24,16 +23,15 @@ pub struct Scenario {
 pub struct Ui {
     pub composer: &'static str,
     pub focus: InitialFocus,
+    /// Open the command palette with this query.
+    pub palette: Option<&'static str>,
+    /// Start renaming the selected row.
+    pub rename: bool,
 }
 
-pub const WIDE: (f32, f32) = (1100., 740.);
+pub const WIDE: (f32, f32) = (1120., 760.);
 const NARROW: (f32, f32) = (820., 700.);
 const MIN: (f32, f32) = (640., 560.);
-
-/// Fixed date so the header is identical in every snapshot.
-pub fn fixed_date() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 11, 26).expect("valid date")
-}
 
 /// The app's normal starting data (also used by a plain `cargo run`).
 pub fn seed_default(store: &TodoStore) {
@@ -41,6 +39,7 @@ pub fn seed_default(store: &TodoStore) {
         "Đọc kiến trúc Element X",
         "Viết Rust core trước",
         "Hoàn thiện giao diện desktop",
+        "Chuẩn bị demo cho đội",
     ] {
         store.add(title).expect("seed data is valid");
     }
@@ -59,24 +58,30 @@ fn seed_many(store: &TodoStore) {
         "Viết release notes",
         "Kiểm tra trợ năng",
         "Đo hiệu năng cuộn",
+        "Cập nhật tài liệu",
     ] {
         store.add(t).expect("valid");
     }
     let items = store.items();
-    for i in [3, 5] {
+    for i in [4, 6] {
         store.toggle(items[i].id).expect("seeded");
     }
-    store.toggle_important(items[6].id).expect("seeded");
+    store.toggle_important(items[7].id).expect("seeded");
 }
 
 fn none(_: &TodoStore, _: &mut TodoModel) -> Ui {
     Ui::default()
 }
 
+fn select_second(m: &mut TodoModel) {
+    m.move_selection(1);
+    m.move_selection(1);
+}
+
 pub const ALL: &[Scenario] = &[
     Scenario {
         name: "default",
-        about: "Dữ liệu mặc định, cửa sổ rộng",
+        about: "Dữ liệu mặc định",
         size: WIDE,
         seed: seed_default,
         setup: none,
@@ -101,8 +106,8 @@ pub const ALL: &[Scenario] = &[
         size: WIDE,
         seed: |s| {
             seed_default(s);
-            s.add("Một tiêu đề rất dài để kiểm tra việc cắt chữ bằng dấu ba chấm khi vượt quá chiều rộng của thẻ danh sách công việc").expect("valid");
-            let id = s.items()[3].id;
+            s.add("Một tiêu đề rất dài để kiểm tra việc cắt chữ bằng dấu ba chấm khi vượt quá chiều rộng của cột danh sách công việc").expect("valid");
+            let id = s.items()[4].id;
             s.toggle_important(id).expect("seeded");
         },
         setup: none,
@@ -119,7 +124,7 @@ pub const ALL: &[Scenario] = &[
     },
     Scenario {
         name: "filter-important",
-        about: "Bộ lọc Quan trọng",
+        about: "Danh sách Quan trọng",
         size: WIDE,
         seed: seed_default,
         setup: |_, m| {
@@ -146,17 +151,18 @@ pub const ALL: &[Scenario] = &[
     },
     Scenario {
         name: "typing",
-        about: "Ô nhập focus, có chữ → nút Thêm bật",
+        about: "Ô nhập focus, có chữ → nút Thêm",
         size: WIDE,
         seed: seed_default,
         setup: |_, _| Ui {
             composer: "Mua sữa",
             focus: InitialFocus::Composer,
+            ..Ui::default()
         },
     },
     Scenario {
         name: "error",
-        about: "Thêm việc rỗng → viền + chữ lỗi accent",
+        about: "Thêm việc rỗng → viền + chữ lỗi",
         size: WIDE,
         seed: seed_default,
         setup: |s, m| {
@@ -178,28 +184,80 @@ pub const ALL: &[Scenario] = &[
         },
     },
     Scenario {
-        name: "keyboard",
-        about: "Chọn bằng bàn phím: thanh kem, viền card, hiện hành động",
+        name: "selected",
+        about: "Hàng đang chọn (danh sách có focus) hiện hành động",
         size: WIDE,
         seed: seed_default,
         setup: |_, m| {
-            m.move_selection(1);
+            select_second(m);
             Ui {
-                composer: "",
                 focus: InitialFocus::List,
+                ..Ui::default()
             }
         },
     },
     Scenario {
+        name: "rename",
+        about: "Đang sửa tên tại chỗ",
+        size: WIDE,
+        seed: seed_default,
+        setup: |_, m| {
+            select_second(m);
+            Ui {
+                focus: InitialFocus::List,
+                rename: true,
+                ..Ui::default()
+            }
+        },
+    },
+    Scenario {
+        name: "palette",
+        about: "Bảng lệnh (Ctrl K)",
+        size: WIDE,
+        seed: seed_default,
+        setup: |_, m| {
+            select_second(m);
+            Ui {
+                focus: InitialFocus::List,
+                palette: Some(""),
+                ..Ui::default()
+            }
+        },
+    },
+    Scenario {
+        name: "palette-search",
+        about: "Bảng lệnh, tìm không dấu",
+        size: WIDE,
+        seed: seed_default,
+        setup: |_, m| {
+            select_second(m);
+            Ui {
+                focus: InitialFocus::List,
+                palette: Some("xoa"),
+                ..Ui::default()
+            }
+        },
+    },
+    Scenario {
+        name: "search-task",
+        about: "Tìm việc không dấu: việc trước, lệnh sau",
+        size: WIDE,
+        seed: seed_default,
+        setup: |_, _| Ui {
+            palette: Some("viet"),
+            ..Ui::default()
+        },
+    },
+    Scenario {
         name: "narrow",
-        about: "< 900px: sidebar icon",
+        about: "< 860px: sidebar icon",
         size: NARROW,
         seed: seed_default,
         setup: none,
     },
     Scenario {
         name: "minimum",
-        about: "Kích thước tối thiểu: header xếp dọc",
+        about: "Kích thước tối thiểu",
         size: MIN,
         seed: seed_default,
         setup: none,
@@ -238,7 +296,7 @@ mod tests {
         for s in ALL {
             let store = app_core::TodoStore::new();
             (s.seed)(&store);
-            let mut model = crate::todo::TodoModel::new(store.items(), super::fixed_date());
+            let mut model = crate::todo::TodoModel::new(store.items());
             let _ = (s.setup)(&store, &mut model);
         }
     }

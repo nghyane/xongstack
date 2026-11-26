@@ -1,5 +1,5 @@
-//! Every component in every state, on one page. Run `app_desktop --gallery` and snapshot
-//! it (`tools/snap.py gallery`) after changing a component: one picture reviews them all.
+//! Every component in every state, on one page: `app_desktop --gallery [--theme dark]`,
+//! snapshot with `tools/snap.py gallery`. Change a component → look here first.
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
@@ -11,119 +11,183 @@ pub struct Gallery {
     idle: Entity<InputState>,
     focused: Entity<InputState>,
     error: Entity<InputState>,
+    editing: Entity<InputState>,
+    query: Entity<InputState>,
+    _appearance: Subscription,
 }
 
 impl Gallery {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let field = |text: &str, window: &mut Window, cx: &mut Context<Self>| {
-            let text = text.to_string();
+        let field = |text: &str, placeholder: &str, window: &mut Window, cx: &mut Context<Self>| {
+            let (text, placeholder) = (text.to_string(), placeholder.to_string());
             cx.new(|cx| {
                 InputState::new(window, cx)
-                    .placeholder("Thêm việc cần làm…")
+                    .placeholder(placeholder)
                     .default_value(text)
             })
         };
         Self {
-            idle: field("", window, cx),
-            focused: field("Mua sữa", window, cx),
-            error: field("", window, cx),
+            idle: field("", "Thêm việc mới…", window, cx),
+            focused: field("Mua sữa", "", window, cx),
+            error: field("", "Thêm việc mới…", window, cx),
+            editing: field("Đang sửa tên việc", "", window, cx),
+            query: field("", "Tìm lệnh…", window, cx),
+            _appearance: crate::attach_window(window, cx),
         }
     }
 }
 
 fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
-    v_flex().gap_3().child(Label::overline(title)).child(body)
-}
-
-fn row(id: u64, title: &'static str) -> ListRow {
-    ListRow::new(id, title).checkbox(Checkbox::new(id, false))
+    v_flex()
+        .gap(px(crate::layout::STACK))
+        .child(Label::caption_strong(title))
+        .child(body)
 }
 
 impl Render for Gallery {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let star = |id: u64| {
-            IconButton::new(("g-star", id), Glyph::new(IconName::Star)).tooltip("Gắn sao")
-        };
+        let star =
+            |id: u64| IconButton::new(("g-star", id), Icon::new(IconName::Star)).tooltip("Gắn sao");
         let starred =
-            |id: u64| IconButton::new(("g-starred", id), Glyph::star_filled()).tooltip("Bỏ sao");
+            |id: u64| IconButton::new(("g-starred", id), Icon::star_filled()).tooltip("Bỏ sao");
         let trash =
-            |id: u64| IconButton::new(("g-trash", id), Glyph::new(IconName::Trash)).tooltip("Xoá");
+            |id: u64| IconButton::new(("g-trash", id), Icon::new(IconName::Trash)).tooltip("Xoá");
+        let row = |id: u64, title: &'static str| {
+            ListRow::new(id, title).checkbox(Checkbox::new(id, false))
+        };
 
-        Page::new()
+        AppShell::new()
             .sidebar(
-                Sidebar::new(Brand::new("Việc", "cần làm"))
+                Sidebar::new(AppBrand::new("xong"))
+                    .search(Button::ghost("g-search", "Tìm việc hoặc lệnh").icon(IconName::Search).kbd("Ctrl K").full_width(true))
                     .label("Danh sách")
                     .items([
                         NavItem::new("g-nav-1", IconName::Inbox, "Đang chọn").count(5).selected(true),
-                        NavItem::new("g-nav-2", IconName::Circle, "Bình thường").count(3),
+                        NavItem::new("g-nav-2", IconName::Circle, "Thường").count(3),
                         NavItem::new("g-nav-3", IconName::Star, "Không đếm"),
                     ])
-                    .footer("Sidebar · NavItem"),
+                    .footer(
+                        h_flex()
+                            .justify_between()
+                            .child(IconButton::new("g-theme", Icon::new(IconName::SunMoon)).tooltip("Giao diện"))
+                            .child(Label::caption("v0.1.0").tone(Tone::Tertiary)),
+                    ),
             )
-            .child(PageHeader::new("Gallery", "Thành phần", "Mọi trạng thái trên một trang").aside(Progress::new("Tiến độ", 0.6)))
+            .header(PageHeader::new("Thành phần", "Mọi trạng thái trên một trang").meta(Some(ProgressRing::new(0.6))))
             .child(section(
                 "Label",
                 v_flex()
-                    .gap_2()
-                    .child(Label::display("Display 40"))
-                    .child(Label::brand("Brand 22"))
-                    .child(Label::title("Title 17"))
-                    .child(Label::body("Body 16 — chữ chính"))
-                    .child(Label::secondary("Secondary 15 — thông tin phụ"))
-                    .child(Label::caption("Caption 13"))
-                    .child(Label::body("Tertiary — chỉ placeholder").tone(Tone::Tertiary))
-                    .child(Label::body("Accent — chữ lỗi").tone(Tone::Accent))
-                    .child(Label::body("Đã xong").tone(Tone::Secondary).strike(true)),
+                    .gap(px(4.))
+                    .child(Label::display("Display 28"))
+                    .child(Label::headline("Headline 17"))
+                    .child(Label::body("Body 15 — tên việc"))
+                    .child(Label::callout("Callout 14 — giao diện"))
+                    .child(Label::callout_strong("Callout strong 14"))
+                    .child(Label::caption("Caption 12 — số đếm"))
+                    .child(Label::caption_strong("Caption strong 12 — nhãn nhóm"))
+                    .child(Label::callout("Tertiary — gợi ý").tone(Tone::Tertiary))
+                    .child(Label::callout("Danger — lỗi").tone(Tone::Danger)),
             ))
             .child(section(
-                "Button · IconButton · Checkbox",
-                h_flex()
-                    .gap_3()
-                    .child(Button::primary("g-b1", "Thêm"))
-                    .child(Button::primary("g-b2", "Thêm").disabled(true))
-                    .child(Button::quiet("g-b3", "Xoá việc đã xong"))
-                    .child(star(1))
-                    .child(starred(1))
-                    .child(trash(1))
-                    .child(Checkbox::new(901, false))
-                    .child(Checkbox::new(902, true)),
-            ))
-            .child(section(
-                "ComposerField: idle · focused · error",
+                "Button · IconButton · Kbd · Checkbox · BrandMark · ProgressRing · Segmented",
                 v_flex()
-                    .gap_3()
-                    .child(ComposerField::new(&self.idle).trailing(Button::primary("g-f1", "Thêm").disabled(true)))
-                    .child(ComposerField::new(&self.focused).state(FieldState::Focused).trailing(Button::primary("g-f2", "Thêm")))
+                    .gap(px(12.))
                     .child(
-                        ComposerField::new(&self.error)
-                            .error(Some("Tên việc không được để trống".into()))
-                            .trailing(Button::primary("g-f3", "Thêm").disabled(true)),
+                        h_flex()
+                            .gap(px(8.))
+                            .child(Button::primary("g-b1", "Thêm việc").icon(IconName::Plus).kbd("Ctrl N"))
+                            .child(Button::primary("g-b2", "Thêm việc").disabled(true))
+                            .child(Button::new("g-b3", "Phụ"))
+                            .child(Button::ghost("g-b4", "Xoá hết").size(ButtonSize::Sm))
+                            .child(Button::new("g-b5", "Xoá").variant(ButtonVariant::Danger).icon(IconName::Trash)),
+                    )
+                    .child(
+                        h_flex()
+                            .gap(px(8.))
+                            .child(star(1))
+                            .child(starred(1))
+                            .child(trash(1))
+                            .child(IconButton::new("g-send", Icon::new(IconName::ArrowUp)).filled())
+                            .child(Kbd::new("Ctrl K"))
+                            .child(SearchField::new("g-searchfield", "Tìm việc hoặc lệnh").kbd("Ctrl K"))
+                            .child(Checkbox::new(901, false))
+                            .child(Checkbox::new(902, true))
+                            .child(BrandMark::new(20.))
+                            .child(BrandMark::new(20.).identity())
+                            .child(ProgressRing::new(0.))
+                            .child(ProgressRing::new(0.33))
+                            .child(ProgressRing::new(0.75))
+                            .child(ProgressRing::new(1.))
+                            .child(
+                                Segmented::new("g-seg")
+                                    .option(IconName::Monitor, "Theo hệ thống", false, |_, _, _| {})
+                                    .option(IconName::Sun, "Sáng", true, |_, _, _| {})
+                                    .option(IconName::Moon, "Tối", false, |_, _, _| {}),
+                            ),
                     ),
             ))
             .child(section(
-                "Card · ListRow · SectionHeader · ListFooter",
-                Card::new()
-                    .child(row(1, "Bình thường"))
-                    .child(row(2, "Hover / chọn bằng bàn phím").selected(true).divider(true).actions(Some(star(2)), Some(trash(2))))
-                    .child(row(3, "Quan trọng").divider(true).actions(Some(starred(3)), None))
-                    .child(row(4, "Tiêu đề rất dài sẽ bị cắt bằng dấu ba chấm khi vượt quá chiều rộng của thẻ danh sách").divider(true))
-                    .child(SectionHeader::new("g-sec", "ĐÃ XONG · 1").divider(true))
-                    .child(ListRow::new(5, "Việc đã xong").checkbox(Checkbox::new(5, true)).done(true, None))
-                    .child(SectionHeader::new("g-sec2", "THU GỌN · 3").open(false).divider(true))
-                    .child(ListFooter::new("3 việc còn lại").action(Some(Button::quiet("g-ft", "Xoá việc đã xong")))),
+                "Chip",
+                h_flex()
+                    .gap(px(4.))
+                    .child(Chip::new("g-chip-1", IconName::Inbox, "Tất cả").count(4).selected(true))
+                    .child(Chip::new("g-chip-2", IconName::Circle, "Đang làm").count(3))
+                    .child(Chip::new("g-chip-3", IconName::Star, "Quan trọng").count(1))
+                    .child(Chip::new("g-chip-4", IconName::CircleCheck, "Đã xong")),
             ))
             .child(section(
-                "Card focused · EmptyState",
-                Card::new().focused(true).child(EmptyState::new(IconName::Inbox, "Chưa có việc nào", "Thêm việc đầu tiên ở ô phía trên")),
-            ))
-            .child(section("Progress (full width)", Progress::new("Tiến độ", 0.25).full_width(true)))
-            .child(section(
-                "Toast: có hành động · chỉ thông báo",
+                "TextField: filled idle · focused · error · boxed",
                 v_flex()
-                    .gap_3()
+                    .gap(px(16.))
+                    .child(TextField::filled(&self.idle).leading(Icon::new(IconName::Plus)))
+                    .child(
+                        TextField::filled(&self.focused)
+                            .leading(Icon::new(IconName::Plus))
+                            .state(FieldState::Focused)
+                            .trailing(IconButton::new("g-f2", Icon::new(IconName::ArrowUp)).filled()),
+                    )
+                    .child(
+                        TextField::filled(&self.error)
+                            .leading(Icon::new(IconName::Plus))
+                            .error(Some("Hãy nhập nội dung công việc.".into())),
+                    )
+                    .child(TextField::boxed(&self.idle).leading(Icon::new(IconName::Search))),
+            ))
+            .child(section(
+                "ListRow · GroupHeader",
+                v_flex()
+                    .child(row(1, "Bình thường"))
+                    .child(row(2, "Đang chọn — hiện hành động").selected(true).action(Some(star(2))).action(Some(trash(2))))
+                    .child(row(3, "Quan trọng").action(Some(starred(3))))
+                    .child(row(4, "").editor(Some(TextField::inline(&self.editing))))
+                    .child(row(5, "Tiêu đề rất dài sẽ bị cắt bằng dấu ba chấm khi vượt quá chiều rộng của cột danh sách công việc"))
+                    .child(div().h(px(8.)))
+                    .child(GroupHeader::new("g-group", "Đã xong", 1).action(Some(Button::ghost("g-clear", "Xoá hết").size(ButtonSize::Sm))))
+                    .child(ListRow::new(6, "Việc đã xong").checkbox(Checkbox::new(6, true)).done(true, None))
+                    .child(GroupHeader::new("g-group2", "Thu gọn", 3).open(false)),
+            ))
+            .child(section(
+                "EmptyState · celebrate",
+                h_flex()
+                    .child(div().flex_1().child(EmptyState::new(IconName::Sparkles, "Bắt đầu từ một việc nhỏ", "Gõ vào ô phía trên rồi nhấn Enter.")))
+                    .child(div().flex_1().child(EmptyState::new(IconName::Inbox, "Xong hết rồi", "Nghỉ tay chút đi.").celebrate(true))),
+            ))
+            .child(section(
+                "Toast",
+                v_flex()
+                    .gap(px(12.))
                     .items_start()
-                    .child(Toast::new(1, "Đã xoá “Mua sữa”").action("Hoàn tác", "Ctrl Z", |_, _, _| {}))
-                    .child(Toast::new(2, "Đã lưu")),
+                    .child(Toast::new(1, "Đã xoá “Mua sữa”").icon(IconName::Trash).action("Hoàn tác", "Ctrl Z", |_, _, _| {}))
+                    .child(Toast::new(2, "Đã chuyển sang giao diện tối").icon(IconName::Moon)),
+            ))
+            .child(section(
+                "CommandPalette",
+                CommandPalette::new(&self.query).items([
+                    PaletteItem::new("Danh sách", IconName::Inbox, "Mở “Tất cả”").keys(Some("Ctrl 1")).selected(true),
+                    PaletteItem::new("Danh sách", IconName::Star, "Mở “Quan trọng”").keys(Some("Ctrl 3")),
+                    PaletteItem::new("Việc", IconName::Pencil, "Sửa tên việc").keys(Some("Enter")),
+                    PaletteItem::new("Giao diện", IconName::Moon, "Giao diện tối").keys(None::<&str>),
+                ]),
             ))
     }
 }

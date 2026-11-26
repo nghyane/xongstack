@@ -34,6 +34,10 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
         Result { try service.toggleImportant(id: id) }.mapError(TodoServiceProxyError.init)
     }
 
+    func rename(id: UInt64, title: String) -> Result<TodoItem, TodoServiceProxyError> {
+        Result { try service.rename(id: id, title: title) }.mapError(TodoServiceProxyError.init)
+    }
+
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError> {
         Result { lastRemoval = try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
     }

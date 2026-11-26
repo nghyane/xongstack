@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repository = (application as TodoApplication).todoRepository
         setContent {
+            // Light/dark follow the system (AppTheme's default), as do the system bars.
             AppTheme {
                 val presenter = remember { TodoListPresenter(repository) }
                 TodoListView(state = presenter.present())

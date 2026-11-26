@@ -13,6 +13,7 @@ enum TodoFilter: CaseIterable, Hashable {
         }
     }
 
+    /// SF Symbol for the chip (desktop: inbox / circle / star / circle-check).
     var systemImage: String {
         switch self {
         case .all: "tray"
@@ -31,13 +32,14 @@ enum TodoFilter: CaseIterable, Hashable {
         }
     }
 
-    /// (title, message, SF Symbol) for the empty state.
+    /// (title, message, SF Symbol) for the empty state. Copy = desktop `Filter::empty_copy`,
+    /// except "Tất cả": the composer is *below* on iOS and the return key reads "Xong".
     var emptyState: (String, String, String) {
         switch self {
-        case .all: ("Chưa có công việc nào", "Thêm việc đầu tiên ở ô phía trên.", "sparkles")
-        case .active: ("Không còn việc nào", "Bạn đã hoàn thành tất cả. Tuyệt vời!", "checkmark.circle")
-        case .important: ("Chưa có việc quan trọng", "Gắn sao cho một việc để thấy nó ở đây.", "star")
-        case .completed: ("Chưa xong việc nào", "Chạm vào vòng tròn khi bạn làm xong.", "checklist")
+        case .all: ("Bắt đầu từ một việc nhỏ", "Gõ vào ô bên dưới rồi nhấn Xong.", "sparkles")
+        case .active: ("Xong hết rồi", "Nghỉ tay chút đi.", "party.popper")
+        case .important: ("Chưa có việc quan trọng", "Gắn sao để việc gấp nổi lên đây.", "star")
+        case .completed: ("Chưa xong việc nào", "Tick một việc — nhẹ cả người.", "checklist")
         }
     }
 
@@ -51,17 +53,24 @@ struct TodoToast: Equatable, Identifiable {
     let canUndo: Bool
 }
 
-/// Everything the view renders. Derived from the proxy; never edited by the view.
+/// Everything the view renders. Derived from the proxy; never edited by the view
+/// (except the two text-field bindings).
 struct TodoListScreenViewState: Equatable {
     var items: [TodoItem] = []
     var filter: TodoFilter = .all
-    var newTitle = "" // bound to the text field
+    var newTitle = "" // bound to the composer
     var errorMessage: String?
     var isImporting = false
     var showCompleted = true
     var toast: TodoToast?
     /// Just-completed rows stay in the open group briefly (see spec: motion "settle").
     var settling: Set<UInt64> = []
+
+    /// Row being renamed inline, its draft title (bound to the row's text field) and the
+    /// validation error shown under it.
+    var editingID: UInt64?
+    var editingTitle = ""
+    var editError: String?
 
     var visibleItems: [TodoItem] { items.filter(filter.matches) }
     /// Rows in the main group (open items, plus finished ones still settling).
@@ -74,7 +83,20 @@ struct TodoListScreenViewState: Equatable {
     }
     var doneCount: Int { items.filter(\.done).count }
     var remainingCount: Int { items.count - doneCount }
-    var progress: Double { items.isEmpty ? 0 : Double(doneCount) / Double(items.count) }
+    /// Share of finished items; nil when the list is empty (a 0% ring says nothing).
+    var progress: Double? { items.isEmpty ? nil : Double(doneCount) / Double(items.count) }
+    /// Header line under the title (desktop `TodoModel::header`).
+    var subtitle: String {
+        switch (remainingCount, doneCount) {
+        case (0, 0): "Chưa có việc nào"
+        case (0, let done): "Xong cả \(done) việc"
+        case (let remaining, 0): "Còn \(remaining) việc"
+        case (let remaining, let done): "Còn \(remaining) việc · xong \(done)"
+        }
+    }
+    /// "Đang làm" with at least one finished task: its empty state celebrates
+    /// (desktop `TodoModel::celebrates`).
+    var celebrates: Bool { filter == .active && doneCount > 0 }
     func count(_ filter: TodoFilter) -> Int { items.filter(filter.matches).count }
 }
 
@@ -90,4 +112,13 @@ enum TodoListScreenViewAction {
     case undo
     case dismissToast
     case toggleCompletedGroup
+    /// Tap on a title / "Sửa tên việc": edit that row in place.
+    case beginRename(id: UInt64)
+    /// Return in the row's field: save; on a validation error keep editing and show it.
+    case commitRename
+    /// Explicit cancel: keep the old title.
+    case cancelRename
+    /// The row's field lost focus: keep a valid edit, drop an invalid one. An error that is
+    /// already on screen (failed Return) stays until the user edits the title or cancels.
+    case endRename(id: UInt64)
 }

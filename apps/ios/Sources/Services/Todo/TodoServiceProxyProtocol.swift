@@ -11,6 +11,8 @@ protocol TodoServiceProxyProtocol: AnyObject {
     func add(title: String) -> Result<TodoItem, TodoServiceProxyError>
     func toggle(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
     func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
+    /// Renames an item. Same validation as `add` (trimmed, not empty, not too long).
+    func rename(id: UInt64, title: String) -> Result<TodoItem, TodoServiceProxyError>
     /// Removes an item; the proxy keeps an undo token for `undoLastRemoval()`.
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError>
     /// Removes finished items and returns how many were removed (undoable).

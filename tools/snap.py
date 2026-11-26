@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Screenshot every desktop scenario (and the component gallery) headlessly.
 
-    python3 -I tools/snap.py                 # all scenarios + gallery -> target/snapshots/
+    python3 -I tools/snap.py                 # all scenarios + gallery, light and dark
     python3 -I tools/snap.py default toast   # only these
+    python3 -I tools/snap.py --theme dark    # one theme
     python3 -I tools/snap.py --compare DIR   # also diff against approved PNGs in DIR
 
-Output: one PNG per scenario, `index.png` (contact sheet) and, with --compare,
+Output: `<name>-<theme>.png` per scenario, `index.png` (contact sheet) and, with --compare,
 `diff-<name>.png` for every scenario whose pixels changed. Exit code 1 if any differ.
 
 Each scenario runs in its own Xvfb (window at top-left, pointer outside it), with
 APP_REDUCE_MOTION=1 and a fixed date, so runs are deterministic.
-Needs: Xvfb, Pillow (python3-pil).
+Needs: Xvfb, xdotool, Pillow (python3-pil).
 """
 import argparse
 import os
@@ -36,7 +37,20 @@ def scenarios():
     return rows
 
 
-def snap(name, w, h, display, out):
+def window_origin(title, env):
+    """Where X actually put the window (without a window manager it is not exactly 0,0)."""
+    try:
+        wid = subprocess.run(["xdotool", "search", "--name", f"^{title}$"], env=env, capture_output=True, text=True,
+                             timeout=5).stdout.split()[0]
+        geo = subprocess.run(["xdotool", "getwindowgeometry", "--shell", wid], env=env, capture_output=True,
+                             text=True, timeout=5).stdout
+        g = dict(line.split("=", 1) for line in geo.split())
+        return int(g["X"]), int(g["Y"])
+    except (IndexError, KeyError, ValueError, OSError, subprocess.SubprocessError):
+        return 0, 0
+
+
+def snap(name, theme, w, h, display, out):
     # Screen is 2x the window: the pointer starts at screen centre, i.e. just outside the
     # window (top-left), so no row is hovered. The grab is cropped back to the window.
     xvfb = subprocess.Popen(["Xvfb", f":{display}", "-screen", "0", f"{2 * w + 2}x{2 * h + 2}x24", "-nolisten", "tcp"],
@@ -46,12 +60,13 @@ def snap(name, w, h, display, out):
     app = None
     try:
         time.sleep(0.5)
-        args = ["--gallery"] if name == "gallery" else ["--scenario", name]
+        args = (["--gallery"] if name == "gallery" else ["--scenario", name]) + ["--theme", theme]
         app = subprocess.Popen([str(BIN), *args], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         time.sleep(SETTLE_S)
         if app.poll() is not None:
             raise RuntimeError(f"{name}: app exited\n{app.stderr.read().decode()[-2000:]}")
-        img = ImageGrab.grab(xdisplay=f":{display}").convert("RGB").crop((0, 0, w, h))
+        x, y = window_origin("Gallery" if name == "gallery" else name, env)
+        img = ImageGrab.grab(xdisplay=f":{display}").convert("RGB").crop((x, y, x + w, y + h))
         img.save(out)
         return img
     finally:
@@ -109,6 +124,7 @@ def main():
     ap.add_argument("names", nargs="*", help="scenario names (default: all)")
     ap.add_argument("--out", default=str(ROOT / "target" / "snapshots"))
     ap.add_argument("--compare", metavar="DIR", help="approved PNGs to diff against")
+    ap.add_argument("--theme", choices=["light", "dark", "both"], default="both")
     ap.add_argument("--no-build", action="store_true")
     a = ap.parse_args()
 
@@ -122,15 +138,20 @@ def main():
     if unknown:
         sys.exit(f"unknown scenario(s): {', '.join(sorted(unknown))} (see app_desktop --list)")
 
+    themes = ["light", "dark"] if a.theme == "both" else [a.theme]
     shots, problems = [], []
-    for i, (name, w, h) in enumerate(todo):
-        img = snap(name, w, h, 140 + i, out / f"{name}.png")
-        shots.append((name, img))
-        print(f"  {name:<22} {w}x{h}  -> {out / (name + '.png')}")
-        if a.compare:
-            msg = compare(name, img, a.compare, out)
-            if msg:
-                problems.append(msg)
+    display = 140
+    for name, w, h in todo:
+        for theme in themes:
+            key = f"{name}-{theme}"
+            img = snap(name, theme, w, h, display, out / f"{key}.png")
+            display += 1
+            shots.append((key, img))
+            print(f"  {key:<28} {w}x{h}  -> {out / (key + '.png')}")
+            if a.compare:
+                msg = compare(key, img, a.compare, out)
+                if msg:
+                    problems.append(msg)
     if len(shots) > 1:
         contact_sheet(shots, out / "index.png")
         print(f"  contact sheet          -> {out / 'index.png'}")

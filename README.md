@@ -1,6 +1,8 @@
-# Rust Multiplatform Starter
+# xong — Rust Multiplatform Starter
 
-Một lõi Rust, ba UI native. Ví dụ: app việc cần làm.
+![](design/brand/wordmark-light.png)
+
+*Việc gì cũng xong.* Một lõi Rust, ba UI native, một thương hiệu. Ví dụ: app việc cần làm **xong**.
 
 ```
             crates/core   state · logic · diff stream (Rust)
@@ -14,19 +16,30 @@ Một lõi Rust, ba UI native. Ví dụ: app việc cần làm.
 
 Kiến trúc lấy từ Element X (matrix-rust-sdk + uniffi + SwiftUI + Compose), thêm desktop GPUI.
 
-![](design/screenshots/desktop-dark.png)
+| Sáng | Tối |
+|---|---|
+| ![](design/screenshots/desktop-light.png) | ![](design/screenshots/desktop-dark.png) |
 
-Mọi component, mọi trạng thái (`--gallery`): [design/screenshots/gallery.png](design/screenshots/gallery.png)
+Bảng lệnh (Ctrl K) · Xong hết rồi:
+
+| | |
+|---|---|
+| ![](design/screenshots/palette-light.png) | ![](design/screenshots/celebrate-dark.png) |
+
+Nhận diện thương hiệu: [docs/BRAND.md](docs/BRAND.md)
+
+Mọi component, mọi trạng thái (`--gallery`): [sáng](design/screenshots/gallery-light.png) · [tối](design/screenshots/gallery-dark.png)
 
 ## Chạy
 
 ```bash
 cargo run -p app_desktop                       # app
 cargo run -p app_desktop -- --gallery          # mọi component, mọi trạng thái
+cargo run -p app_desktop -- --theme dark       # ép theme (mặc định theo hệ thống)
 cargo run -p app_desktop -- --list             # các trạng thái dựng sẵn (scenario)
 cargo run -p app_desktop -- --scenario toast   # mở đúng một trạng thái
 scripts/test-all.sh                            # mọi kiểm tra chạy được trên Linux
-python3 -I tools/snap.py                       # chụp mọi scenario → target/snapshots/
+python3 -I tools/snap.py                       # chụp mọi scenario, sáng + tối → target/snapshots/
 ```
 
 iOS: `scripts/build-ios.sh --debug`, rồi `cd apps/ios && xcodegen generate` (cần macOS + Xcode + xcodegen).
@@ -38,11 +51,11 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 | Tài liệu | Trả lời câu hỏi |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code nằm ở đâu, dữ liệu chảy thế nào, muốn đổi X thì sửa file nào |
-| [docs/DESIGN.md](docs/DESIGN.md) | Token → component → màn hình; danh mục component |
+| [docs/BRAND.md](docs/BRAND.md) | Thương hiệu xong: logo, màu chanh, chữ, giọng văn, tài sản |
+| [docs/DESIGN.md](docs/DESIGN.md) | Ngôn ngữ thiết kế: nguyên tắc, màu sáng/tối, chữ, keyline, component, UX |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Các quyết định đã chốt và lý do (đừng làm lại lỗi cũ) |
 | [AGENTS.md](AGENTS.md) | Quy trình làm việc + cách tự kiểm chứng (cho người và agent) |
 | [spec/screens/todo-list.md](spec/screens/todo-list.md) | Màn hình todo: hành vi, phím, motion, co giãn |
-| [design/reference-spec.md](design/reference-spec.md) | Số đo style tham chiếu |
 
 ## Trạng thái kiểm chứng
 
@@ -52,5 +65,5 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 | Binding (object, lỗi, listener, async) | `tests/ffi_smoke.py` (Python) |
 | Lớp Kotlin (`RustTodoRepository`) | `scripts/test-kotlin-jvm.sh` (JVM) |
 | Token, tương phản, font tiếng Việt | `scripts/check-design.py` |
-| Giao diện desktop | `tools/snap.py` (Xvfb) — xem ảnh, so với baseline |
+| Giao diện desktop | `tools/snap.py` (Xvfb, 2 theme) + `tools/keylines.py` (căn lề bằng số) |
 | UI iOS, Android | **Chưa build** trong môi trường tạo starter; chạy lần đầu trên máy có toolchain |

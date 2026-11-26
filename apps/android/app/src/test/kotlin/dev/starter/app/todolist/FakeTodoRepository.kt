@@ -32,6 +32,14 @@ class FakeTodoRepository(initial: List<Todo> = emptyList()) : TodoRepository {
         return Result.success(toggled)
     }
 
+    override fun rename(id: Long, title: String): Result<Todo> {
+        if (title.isBlank()) return Result.failure(TodoException(TodoFailure.EmptyTitle))
+        val todo = items.value.find { it.id == id } ?: return Result.failure(TodoException(TodoFailure.NotFound))
+        val renamed = todo.copy(title = title.trim())
+        items.value = items.value.map { if (it.id == id) renamed else it }
+        return Result.success(renamed)
+    }
+
     private var lastRemoval: List<IndexedValue<Todo>> = emptyList()
 
     override fun remove(id: Long): Result<Unit> {

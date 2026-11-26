@@ -35,6 +35,18 @@ pub type TodoStream = VectorSubscriberBatchedStream<Todo>;
 
 pub const MAX_TITLE_LEN: usize = 200;
 
+/// One rule for every title, whether added or renamed.
+fn validate_title(title: &str) -> Result<&str, TodoError> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err(TodoError::EmptyTitle);
+    }
+    if title.chars().count() > MAX_TITLE_LEN {
+        return Err(TodoError::TitleTooLong { max: MAX_TITLE_LEN });
+    }
+    Ok(title)
+}
+
 /// Owns the todo list. Thread-safe; share it with `Arc<TodoStore>`.
 pub struct TodoStore {
     inner: Mutex<Inner>,
@@ -86,13 +98,7 @@ impl TodoStore {
     }
 
     pub fn add(&self, title: &str) -> Result<Todo, TodoError> {
-        let title = title.trim();
-        if title.is_empty() {
-            return Err(TodoError::EmptyTitle);
-        }
-        if title.chars().count() > MAX_TITLE_LEN {
-            return Err(TodoError::TitleTooLong { max: MAX_TITLE_LEN });
-        }
+        let title = validate_title(title)?;
         let mut inner = self.inner.lock().unwrap();
         let todo = Todo {
             id: inner.next_id,
@@ -124,10 +130,7 @@ impl TodoStore {
     }
 
     pub fn rename(&self, id: TodoId, title: &str) -> Result<Todo, TodoError> {
-        let title = title.trim();
-        if title.is_empty() {
-            return Err(TodoError::EmptyTitle);
-        }
+        let title = validate_title(title)?;
         let mut inner = self.inner.lock().unwrap();
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
@@ -218,6 +221,11 @@ mod tests {
         let store = TodoStore::new();
         assert_eq!(store.add("   "), Err(TodoError::EmptyTitle));
         let long = "x".repeat(MAX_TITLE_LEN + 1);
+        let id = store.add("ok").unwrap().id;
+        assert_eq!(
+            store.rename(id, &long),
+            Err(TodoError::TitleTooLong { max: MAX_TITLE_LEN })
+        );
         assert_eq!(
             store.add(&long),
             Err(TodoError::TitleTooLong { max: MAX_TITLE_LEN })

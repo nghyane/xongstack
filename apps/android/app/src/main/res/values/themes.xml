@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window behind Compose follows the system theme; the background is the `canvas`
+         token (design/tokens.json) so launch and keyboard transitions don't flash. -->
+    <color name="window_canvas">#F7F7F8</color>
+    <style name="Theme.Todo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_canvas</item>
+    </style>
+</resources>

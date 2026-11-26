@@ -19,7 +19,7 @@ final class TodoListScreenViewModel {
     init(todoService: TodoServiceProxyProtocol) {
         self.todoService = todoService
         todoService.itemsPublisher
-            .sink { [weak self] items in self?.state.items = items }
+            .sink { [weak self] items in self?.itemsChanged(items) }
             .store(in: &cancellables)
     }
 
@@ -35,7 +35,9 @@ final class TodoListScreenViewModel {
                 state.errorMessage = Self.message(for: error)
             }
         case .selectFilter(let filter):
+            guard filter != state.filter else { return }
             state.filter = filter
+            endEditing()
         case .toggle(let id):
             guard case .success(let item) = todoService.toggle(id: id) else { return }
             if item.done, state.filter.groupsCompleted { settle(id) }
@@ -44,7 +46,7 @@ final class TodoListScreenViewModel {
         case .remove(let id):
             let title = state.items.first { $0.id == id }?.title ?? ""
             if case .success = todoService.remove(id: id) {
-                showToast("Đã xoá “\(title)”", canUndo: true)
+                showToast("Đã xoá “\(Self.ellipsize(title, max: 32))”", canUndo: true)
             }
         case .clearCompleted:
             let count = todoService.clearCompleted()
@@ -64,12 +66,54 @@ final class TodoListScreenViewModel {
                 }
                 state.isImporting = false
             }
+        case .beginRename(let id):
+            guard state.editingID != id, let item = state.items.first(where: { $0.id == id }) else { return }
+            if state.editingID != nil { finishEditing() } // another row was open: same rule as blur
+            state.editingID = id
+            state.editingTitle = item.title
+            state.editError = nil
+        case .commitRename:
+            guard let id = state.editingID else { return }
+            switch todoService.rename(id: id, title: state.editingTitle) {
+            case .success:
+                endEditing()
+            case .failure(let error):
+                state.editError = Self.message(for: error)
+            }
+        case .cancelRename:
+            endEditing()
+        case .endRename(let id):
+            guard state.editingID == id, state.editError == nil else { return }
+            finishEditing()
         }
     }
 
     /// Clears a stale validation error as soon as the user edits the title.
     func titleChanged() {
         if state.errorMessage != nil { state.errorMessage = nil }
+    }
+
+    /// Same for the inline rename field.
+    func editingTitleChanged() {
+        if state.editError != nil { state.editError = nil }
+    }
+
+    private func itemsChanged(_ items: [TodoItem]) {
+        state.items = items
+        // The row being renamed is gone (deleted, cleared): stop editing it.
+        if let id = state.editingID, !items.contains(where: { $0.id == id }) { endEditing() }
+    }
+
+    /// Saves the draft if the core accepts it, otherwise drops it; editing ends either way.
+    private func finishEditing() {
+        if let id = state.editingID { _ = todoService.rename(id: id, title: state.editingTitle) }
+        endEditing()
+    }
+
+    private func endEditing() {
+        state.editingID = nil
+        state.editingTitle = ""
+        state.editError = nil
     }
 
     private func settle(_ id: UInt64) {
@@ -89,6 +133,10 @@ final class TodoListScreenViewModel {
             guard !Task.isCancelled, state.toast?.id == toast.id else { return }
             state.toast = nil
         }
+    }
+
+    private static func ellipsize(_ text: String, max: Int) -> String {
+        text.count <= max ? text : String(text.prefix(max - 1)) + "…"
     }
 
     private static func message(for error: TodoServiceProxyError) -> String {

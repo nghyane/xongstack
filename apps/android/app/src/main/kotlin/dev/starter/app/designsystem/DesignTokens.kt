@@ -3,45 +3,109 @@ package dev.starter.app.designsystem
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-/** Dark-only palette measured from the reference. */
+/** Colour roles; same roles in every theme (docs/DESIGN.md). */
 @Immutable
 data class AppColors(
-    val background: Color,
-    val raisedFill: Color,
-    val strokeTop: Color,
-    val strokeBottom: Color,
-    val hairline: Color,
+    val canvas: Color,
+    val surface: Color,
+    val raised: Color,
     val hover: Color,
-    val backdropSheen: Color,
-    val textPrimary: Color,
+    val canvasHover: Color,
+    val selected: Color,
+    val border: Color,
+    val text: Color,
     val textSecondary: Color,
     val textTertiary: Color,
+    val icon: Color,
     val control: Color,
     val accent: Color,
-    val onPrimary: Color,
+    val accentText: Color,
+    val onAccent: Color,
+    val focusRing: Color,
+    val star: Color,
+    val danger: Color,
+    val scrim: Color,
+    val brand: Color,
+    val onBrand: Color,
+    val done: Color,
+    val onDone: Color,
+    val starFill: Color,
+    val dangerFill: Color,
+    val onFill: Color,
 )
 
-val Colors = AppColors(
-    background = Color(0xFF000000),
-    raisedFill = Color(0xFF1C1C1E),
-    strokeTop = Color(0xFF272729),
-    strokeBottom = Color(0xFF161618),
-    hairline = Color(0xFF1F1F21),
-    hover = Color(0xFF1F1F21),
-    backdropSheen = Color(0xFF101012),
-    textPrimary = Color(0xFFF5F0E8),
-    textSecondary = Color(0xFF898683),
-    textTertiary = Color(0xFF62605F),
-    control = Color(0xFF7D7A76),
-    accent = Color(0xFFD75931),
-    onPrimary = Color(0xFF000000),
+val LightColors = AppColors(
+    canvas = Color(0xFFF7F7F8),
+    surface = Color(0xFFFFFFFF),
+    raised = Color(0xFFFFFFFF),
+    hover = Color(0xFFF4F4F5),
+    canvasHover = Color(0xFFEDEDEF),
+    selected = Color(0xFFEDEDEF),
+    border = Color(0xFFE7E7EA),
+    text = Color(0xFF18181B),
+    textSecondary = Color(0xFF6B6B74),
+    textTertiary = Color(0xFF8E8E97),
+    icon = Color(0xFF71717A),
+    control = Color(0xFF82828B),
+    accent = Color(0xFF18181B),
+    accentText = Color(0xFF18181B),
+    onAccent = Color(0xFFFFFFFF),
+    focusRing = Color(0x1F18181B),
+    star = Color(0xFFB47200),
+    danger = Color(0xFFD1343F),
+    scrim = Color(0x3318181B),
+    brand = Color(0xFFCCF54A),
+    onBrand = Color(0xFF0A0A0B),
+    done = Color(0xFF18181B),
+    onDone = Color(0xFFCCF54A),
+    starFill = Color(0xFFA35F00),
+    dangerFill = Color(0xFFC42B36),
+    onFill = Color(0xFFFFFFFF),
 )
 
-/** Flat fill + one 1dp stroke (strokeTop → strokeBottom). No shadows/glow. */
-object AppSurface {
-    val strokeWidth = 1.dp
+val DarkColors = AppColors(
+    canvas = Color(0xFF09090B),
+    surface = Color(0xFF111113),
+    raised = Color(0xFF19191C),
+    hover = Color(0xFF1B1B1E),
+    canvasHover = Color(0xFF151517),
+    selected = Color(0xFF232327),
+    border = Color(0xFF232327),
+    text = Color(0xFFEDEDEF),
+    textSecondary = Color(0xFFA1A1AA),
+    textTertiary = Color(0xFF71717A),
+    icon = Color(0xFF8B8B94),
+    control = Color(0xFF71717A),
+    accent = Color(0xFFEDEDEF),
+    accentText = Color(0xFFEDEDEF),
+    onAccent = Color(0xFF111113),
+    focusRing = Color(0x1FEDEDEF),
+    star = Color(0xFFF2B33D),
+    danger = Color(0xFFFF6B6B),
+    scrim = Color(0x99000000),
+    brand = Color(0xFFCCF54A),
+    onBrand = Color(0xFF0A0A0B),
+    done = Color(0xFFCCF54A),
+    onDone = Color(0xFF111113),
+    starFill = Color(0xFFA35F00),
+    dangerFill = Color(0xFFC42B36),
+    onFill = Color(0xFFFFFFFF),
+)
+
+/** Type roles without a font family (AppTheme adds Be Vietnam Pro). */
+object AppTypescale {
+    val display = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight(600))
+    val headline = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight(600))
+    val body = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight(400))
+    val callout = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(400))
+    val calloutStrong = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight(500))
+    val caption = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(400))
+    val captionStrong = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight(500))
 }
 
 object AppMotion {
@@ -51,44 +115,55 @@ object AppMotion {
 }
 
 object AppRadius {
-    val tag = 4.dp
-    val chip = 8.dp
-    val card = 16.dp
+    val xs = 6.dp
+    val sm = 8.dp
+    val md = 10.dp
+    val lg = 16.dp
     val full = 999.dp
 }
 
-object AppSize {
-    val input = 50.dp
-    val chip = 35.dp
-    val iconButton = 44.dp
-    val tag = 21.dp
-    val row = 52.dp
-    val checkbox = 20.dp
-}
-
-/** Keylines: text in a surface starts at inset + leading + gap. */
+/** Keylines and sizes. Text keyline = rowPad + leading + gap. */
 object AppLayout {
-    val inset = 16.dp
+    val windowGap = 8.dp
+    val minWidth = 640.dp
+    val minHeight = 520.dp
+    val compactBreak = 860.dp
+    val sidebar = 232.dp
+    val sidebarCompact = 60.dp
+    val sidebarPad = 12.dp
+    val navRow = 32.dp
+    val contentMax = 680.dp
+    val contentPad = 40.dp
+    val contentPadCompact = 20.dp
+    val headerTop = 56.dp
+    val sectionGap = 24.dp
+    val row = 44.dp
+    val groupRow = 36.dp
+    val rowPad = 10.dp
     val leading = 20.dp
     val gap = 12.dp
-    val trailingInset = 8.dp
-    val highlightInset = 4.dp
     val tight = 4.dp
     val stack = 8.dp
-    val section = 32.dp
-    val pageTop = 48.dp
-    val pageSide = 40.dp
-    val pageSideCompact = 24.dp
-    val pageBottom = 96.dp
-    val contentMax = 760.dp
-    val sidebar = 248.dp
-    val sidebarCompact = 64.dp
-    val sidebarInset = 12.dp
-    val navGap = 4.dp
-    val button = 36.dp
-    val quietButton = 28.dp
-    val control = 32.dp
-    val sectionRow = 40.dp
-    val footerRow = 44.dp
-    val aside = 200.dp
+    val control = 28.dp
+    val button = 32.dp
+    val buttonSm = 28.dp
+    val kbd = 20.dp
+    val checkbox = 20.dp
+    val icon = 16.dp
+    val iconSm = 14.dp
+    val ring = 16.dp
+    val emptyIcon = 52.dp
+    val composer = 52.dp
+    val dockBottom = 20.dp
+    val toast = 44.dp
+    val palette = 600.dp
+    val paletteTop = 120.dp
+    val paletteInput = 52.dp
+    val paletteRow = 40.dp
+    val paletteMaxRows = 8.dp
+    val toolbar = 56.dp
+    val pageTop = 24.dp
+    val chip = 32.dp
+    val headerGap = 20.dp
+    val search = 240.dp
 }

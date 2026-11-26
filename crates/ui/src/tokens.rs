@@ -2,57 +2,199 @@
 #![allow(dead_code)]
 #![cfg_attr(rustfmt, rustfmt::skip)]
 
-/// Raw sRGB colors (0xRRGGBB). Dark-only palette measured from the reference.
+pub const FONT_FAMILY: &str = "Be Vietnam Pro";
+
+/// Colour roles (0xRRGGBBAA). Same roles in every theme; meaning in docs/DESIGN.md.
+#[derive(Clone, Copy)]
 pub struct ColorTokens {
-    pub background: u32,
-    pub raised_fill: u32,
-    pub stroke_top: u32,
-    pub stroke_bottom: u32,
-    pub hairline: u32,
+    pub canvas: u32,
+    pub surface: u32,
+    pub raised: u32,
     pub hover: u32,
-    pub backdrop_sheen: u32,
-    pub text_primary: u32,
+    pub canvas_hover: u32,
+    pub selected: u32,
+    pub border: u32,
+    pub text: u32,
     pub text_secondary: u32,
     pub text_tertiary: u32,
+    pub icon: u32,
     pub control: u32,
     pub accent: u32,
-    pub on_primary: u32,
+    pub accent_text: u32,
+    pub on_accent: u32,
+    pub focus_ring: u32,
+    pub star: u32,
+    pub danger: u32,
+    pub scrim: u32,
+    pub brand: u32,
+    pub on_brand: u32,
+    pub done: u32,
+    pub on_done: u32,
+    pub star_fill: u32,
+    pub danger_fill: u32,
+    pub on_fill: u32,
 }
 
-pub const COLORS: ColorTokens = ColorTokens {
-    background: 0x000000,
-    raised_fill: 0x1C1C1E,
-    stroke_top: 0x272729,
-    stroke_bottom: 0x161618,
-    hairline: 0x1F1F21,
-    hover: 0x1F1F21,
-    backdrop_sheen: 0x101012,
-    text_primary: 0xF5F0E8,
-    text_secondary: 0x898683,
-    text_tertiary: 0x62605F,
-    control: 0x7D7A76,
-    accent: 0xD75931,
-    on_primary: 0x000000,
+/// One layer of a box shadow.
+#[derive(Clone, Copy)]
+pub struct ShadowToken {
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub color: u32,
+}
+
+#[derive(Clone, Copy)]
+pub struct ThemeTokens {
+    pub colors: ColorTokens,
+    /// Floating layers (toast, palette, menus, composer).
+    pub overlay_shadow: &'static [ShadowToken],
+    /// The content panel: a 1px ring instead of a border.
+    pub panel_shadow: &'static [ShadowToken],
+}
+
+pub const LIGHT: ThemeTokens = ThemeTokens {
+    colors: ColorTokens {
+        canvas: 0xF7F7F8FF,
+        surface: 0xFFFFFFFF,
+        raised: 0xFFFFFFFF,
+        hover: 0xF4F4F5FF,
+        canvas_hover: 0xEDEDEFFF,
+        selected: 0xEDEDEFFF,
+        border: 0xE7E7EAFF,
+        text: 0x18181BFF,
+        text_secondary: 0x6B6B74FF,
+        text_tertiary: 0x8E8E97FF,
+        icon: 0x71717AFF,
+        control: 0x82828BFF,
+        accent: 0x18181BFF,
+        accent_text: 0x18181BFF,
+        on_accent: 0xFFFFFFFF,
+        focus_ring: 0x18181B1F,
+        star: 0xB47200FF,
+        danger: 0xD1343FFF,
+        scrim: 0x18181B33,
+        brand: 0xCCF54AFF,
+        on_brand: 0x0A0A0BFF,
+        done: 0x18181BFF,
+        on_done: 0xCCF54AFF,
+        star_fill: 0xA35F00FF,
+        danger_fill: 0xC42B36FF,
+        on_fill: 0xFFFFFFFF,
+    },
+    overlay_shadow: &[
+        ShadowToken { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: 0x18181B0F },
+        ShadowToken { x: 0.0, y: 2.0, blur: 4.0, spread: 0.0, color: 0x18181B0A },
+        ShadowToken { x: 0.0, y: 12.0, blur: 32.0, spread: -8.0, color: 0x18181B29 },
+    ],
+    panel_shadow: &[
+        ShadowToken { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: 0x18181B0D },
+        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x18181B0A },
+    ],
 };
 
-pub const FONT_BODY: &str = "Inter";
-pub const FONT_DISPLAY: &str = "Playfair Display";
+pub const DARK: ThemeTokens = ThemeTokens {
+    colors: ColorTokens {
+        canvas: 0x09090BFF,
+        surface: 0x111113FF,
+        raised: 0x19191CFF,
+        hover: 0x1B1B1EFF,
+        canvas_hover: 0x151517FF,
+        selected: 0x232327FF,
+        border: 0x232327FF,
+        text: 0xEDEDEFFF,
+        text_secondary: 0xA1A1AAFF,
+        text_tertiary: 0x71717AFF,
+        icon: 0x8B8B94FF,
+        control: 0x71717AFF,
+        accent: 0xEDEDEFFF,
+        accent_text: 0xEDEDEFFF,
+        on_accent: 0x111113FF,
+        focus_ring: 0xEDEDEF1F,
+        star: 0xF2B33DFF,
+        danger: 0xFF6B6BFF,
+        scrim: 0x00000099,
+        brand: 0xCCF54AFF,
+        on_brand: 0x0A0A0BFF,
+        done: 0xCCF54AFF,
+        on_done: 0x111113FF,
+        star_fill: 0xA35F00FF,
+        danger_fill: 0xC42B36FF,
+        on_fill: 0xFFFFFFFF,
+    },
+    overlay_shadow: &[
+        ShadowToken { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: 0xFFFFFF12 },
+        ShadowToken { x: 0.0, y: 16.0, blur: 40.0, spread: -8.0, color: 0x000000B3 },
+    ],
+    panel_shadow: &[
+        ShadowToken { x: 0.0, y: 0.0, blur: 0.0, spread: 1.0, color: 0xFFFFFF0D },
+    ],
+};
 
-/// Surfaces: flat fill + one 1pt stroke (strokeTop → strokeBottom). No shadows/glow.
-pub mod surface {
-    pub const STROKE_WIDTH: f32 = 1.0;
+/// Type roles: (size, line height, weight).
+pub mod typescale {
+    pub const DISPLAY: (f32, f32, u16) = (28.0, 34.0, 600);
+    pub const HEADLINE: (f32, f32, u16) = (17.0, 24.0, 600);
+    pub const BODY: (f32, f32, u16) = (15.0, 22.0, 400);
+    pub const CALLOUT: (f32, f32, u16) = (14.0, 20.0, 400);
+    pub const CALLOUT_STRONG: (f32, f32, u16) = (14.0, 20.0, 500);
+    pub const CAPTION: (f32, f32, u16) = (12.0, 16.0, 400);
+    pub const CAPTION_STRONG: (f32, f32, u16) = (12.0, 16.0, 500);
 }
 
-/// Type scale: (size, line height, weight).
-pub mod typescale {
-    pub const DISPLAY: (f32, f32, u16) = (40.0, 44.0, 400);
-    pub const SECTION: (f32, f32, u16) = (28.0, 32.0, 400);
-    pub const BRAND: (f32, f32, u16) = (22.0, 26.0, 600);
-    pub const TITLE: (f32, f32, u16) = (17.0, 22.0, 600);
-    pub const BODY: (f32, f32, u16) = (16.0, 22.0, 400);
-    pub const SECONDARY: (f32, f32, u16) = (15.0, 20.0, 400);
-    pub const CAPTION: (f32, f32, u16) = (13.0, 18.0, 400);
-    pub const OVERLINE: (f32, f32, u16) = (12.0, 16.0, 500);
+pub mod radius {
+    pub const XS: f32 = 6.0;
+    pub const SM: f32 = 8.0;
+    pub const MD: f32 = 10.0;
+    pub const LG: f32 = 16.0;
+    pub const FULL: f32 = 999.0;
+}
+
+/// Keylines and sizes (px). Text keyline = ROW_PAD + LEADING + GAP.
+pub mod layout {
+    pub const WINDOW_GAP: f32 = 8.0;
+    pub const MIN_WIDTH: f32 = 640.0;
+    pub const MIN_HEIGHT: f32 = 520.0;
+    pub const COMPACT_BREAK: f32 = 860.0;
+    pub const SIDEBAR: f32 = 232.0;
+    pub const SIDEBAR_COMPACT: f32 = 60.0;
+    pub const SIDEBAR_PAD: f32 = 12.0;
+    pub const NAV_ROW: f32 = 32.0;
+    pub const CONTENT_MAX: f32 = 680.0;
+    pub const CONTENT_PAD: f32 = 40.0;
+    pub const CONTENT_PAD_COMPACT: f32 = 20.0;
+    pub const HEADER_TOP: f32 = 56.0;
+    pub const SECTION_GAP: f32 = 24.0;
+    pub const ROW: f32 = 44.0;
+    pub const GROUP_ROW: f32 = 36.0;
+    pub const ROW_PAD: f32 = 10.0;
+    pub const LEADING: f32 = 20.0;
+    pub const GAP: f32 = 12.0;
+    pub const TIGHT: f32 = 4.0;
+    pub const STACK: f32 = 8.0;
+    pub const CONTROL: f32 = 28.0;
+    pub const BUTTON: f32 = 32.0;
+    pub const BUTTON_SM: f32 = 28.0;
+    pub const KBD: f32 = 20.0;
+    pub const CHECKBOX: f32 = 20.0;
+    pub const ICON: f32 = 16.0;
+    pub const ICON_SM: f32 = 14.0;
+    pub const RING: f32 = 16.0;
+    pub const EMPTY_ICON: f32 = 52.0;
+    pub const COMPOSER: f32 = 52.0;
+    pub const DOCK_BOTTOM: f32 = 20.0;
+    pub const TOAST: f32 = 44.0;
+    pub const PALETTE: f32 = 600.0;
+    pub const PALETTE_TOP: f32 = 120.0;
+    pub const PALETTE_INPUT: f32 = 52.0;
+    pub const PALETTE_ROW: f32 = 40.0;
+    pub const PALETTE_MAX_ROWS: f32 = 8.0;
+    pub const TOOLBAR: f32 = 56.0;
+    pub const PAGE_TOP: f32 = 24.0;
+    pub const CHIP: f32 = 32.0;
+    pub const HEADER_GAP: f32 = 20.0;
+    pub const SEARCH: f32 = 240.0;
 }
 
 pub mod motion {
@@ -62,47 +204,4 @@ pub mod motion {
     pub const EASE_STANDARD: [f32; 4] = [0.2, 0.0, 0.0, 1.0];
     pub const EASE_DECELERATE: [f32; 4] = [0.05, 0.7, 0.1, 1.0];
     pub const EASE_ACCELERATE: [f32; 4] = [0.3, 0.0, 0.8, 0.15];
-}
-
-pub mod radius {
-    pub const TAG: f32 = 4.0;
-    pub const CHIP: f32 = 8.0;
-    pub const CARD: f32 = 16.0;
-    pub const FULL: f32 = 999.0;
-}
-
-pub mod size {
-    pub const INPUT: f32 = 50.0;
-    pub const CHIP: f32 = 35.0;
-    pub const ICON_BUTTON: f32 = 44.0;
-    pub const TAG: f32 = 21.0;
-    pub const ROW: f32 = 52.0;
-    pub const CHECKBOX: f32 = 20.0;
-}
-
-/// Keylines: see tokens.json `layout`. Text in a surface starts at INSET + LEADING + GAP.
-pub mod layout {
-    pub const INSET: f32 = 16.0;
-    pub const LEADING: f32 = 20.0;
-    pub const GAP: f32 = 12.0;
-    pub const TRAILING_INSET: f32 = 8.0;
-    pub const HIGHLIGHT_INSET: f32 = 4.0;
-    pub const TIGHT: f32 = 4.0;
-    pub const STACK: f32 = 8.0;
-    pub const SECTION: f32 = 32.0;
-    pub const PAGE_TOP: f32 = 48.0;
-    pub const PAGE_SIDE: f32 = 40.0;
-    pub const PAGE_SIDE_COMPACT: f32 = 24.0;
-    pub const PAGE_BOTTOM: f32 = 96.0;
-    pub const CONTENT_MAX: f32 = 760.0;
-    pub const SIDEBAR: f32 = 248.0;
-    pub const SIDEBAR_COMPACT: f32 = 64.0;
-    pub const SIDEBAR_INSET: f32 = 12.0;
-    pub const NAV_GAP: f32 = 4.0;
-    pub const BUTTON: f32 = 36.0;
-    pub const QUIET_BUTTON: f32 = 28.0;
-    pub const CONTROL: f32 = 32.0;
-    pub const SECTION_ROW: f32 = 40.0;
-    pub const FOOTER_ROW: f32 = 44.0;
-    pub const ASIDE: f32 = 200.0;
 }

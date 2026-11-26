@@ -1,56 +1,51 @@
-//! Design system for the desktop app.
+//! Theme: colour roles for the active appearance, text roles, keylines and the few
+//! drawing primitives every component shares. Private to `app_ui`: screens never see a
+//! colour, they pick a component and a variant.
 //!
-//! Values come from `tokens.rs`, generated from `design/tokens.json` by
-//! `scripts/gen-tokens.py`. Never hard-code a color, duration or radius in a screen.
+//! Values come from `tokens.rs`, generated from `design/tokens.json`.
 
 use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
 use gpui_kit::component::h_flex;
 use gpui_kit::*;
 
-use crate::tokens::{self, ColorTokens, surface, typescale};
+use crate::tokens::{self, ColorTokens, ShadowToken, ThemeTokens, typescale};
 
-pub const FONT_FAMILY: &str = tokens::FONT_BODY;
-/// Editorial serif for display titles (Playfair Display, full Vietnamese coverage).
-pub const FONT_DISPLAY: &str = tokens::FONT_DISPLAY;
+pub const FONT_FAMILY: &str = tokens::FONT_FAMILY;
 
-/// Registers the bundled fonts (SIL OFL): Inter (UI) and Playfair Display (titles).
+/// Registers the bundled Be Vietnam Pro (SIL OFL, designed for Vietnamese).
 pub fn load_fonts(cx: &mut App) {
     let fonts: Vec<Cow<'static, [u8]>> = vec![
         Cow::Borrowed(include_bytes!(
-            "../../../design/fonts/Inter/Inter-Regular.ttf"
+            "../../../design/fonts/BeVietnamPro/BeVietnamPro-Regular.ttf"
         )),
         Cow::Borrowed(include_bytes!(
-            "../../../design/fonts/Inter/Inter-Medium.ttf"
+            "../../../design/fonts/BeVietnamPro/BeVietnamPro-Medium.ttf"
         )),
         Cow::Borrowed(include_bytes!(
-            "../../../design/fonts/Inter/Inter-SemiBold.ttf"
-        )),
-        Cow::Borrowed(include_bytes!("../../../design/fonts/Inter/Inter-Bold.ttf")),
-        Cow::Borrowed(include_bytes!(
-            "../../../design/fonts/PlayfairDisplay/PlayfairDisplay-Regular.ttf"
+            "../../../design/fonts/BeVietnamPro/BeVietnamPro-SemiBold.ttf"
         )),
         Cow::Borrowed(include_bytes!(
-            "../../../design/fonts/PlayfairDisplay/PlayfairDisplay-SemiBold.ttf"
+            "../../../design/fonts/BeVietnamPro/BeVietnamPro-Bold.ttf"
         )),
     ];
     cx.text_system()
         .add_fonts(fonts)
-        .expect("failed to load Inter");
+        .expect("failed to load Be Vietnam Pro");
 }
 
 // ---------------------------------------------------------------------------------------
-// Assets: Lucide catalog + our own icons (e.g. a filled star Lucide does not ship)
+// Assets: Lucide catalog + our own icons (Lucide ships no filled star)
 // ---------------------------------------------------------------------------------------
 
 pub struct AppAssets;
 
+pub const STAR_FILLED: &str = "icons/app/star-filled.svg";
+
 const OWN_ICONS: &[(&str, &str)] = &[(
-    "icons/app/star-filled.svg",
+    STAR_FILLED,
     r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11a.56.56 0 0 0 .48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.18.56l1.28 5.39a.56.56 0 0 1-.84.61l-4.73-2.89a.56.56 0 0 0-.59 0l-4.73 2.89a.56.56 0 0 1-.84-.61l1.28-5.39a.56.56 0 0 0-.18-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .48-.35z"/></svg>"#,
 )];
-
-pub const STAR_FILLED: &str = "icons/app/star-filled.svg";
 
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
@@ -65,173 +60,268 @@ impl AssetSource for AppAssets {
     }
 }
 
-/// Keeps gpui-component widgets (Input, Tooltip) in our palette.
-pub fn sync_component_theme(cx: &mut App) {
-    use gpui_kit::component::{Theme, ThemeMode};
-    Theme::change(ThemeMode::Dark, None, cx);
-    let p = Palette::get();
-    let theme = Theme::global_mut(cx);
-    theme.font_family = FONT_FAMILY.into();
-    theme.font_size = px(typescale::BODY.0);
-    theme.foreground = p.text_primary;
-    theme.muted_foreground = p.text_tertiary; // placeholder
-    theme.caret = p.text_primary;
-    theme.selection = p.control.opacity(0.35);
-    theme.background = p.raised_fill;
-    theme.popover = p.raised_fill;
-    theme.popover_foreground = p.text_primary;
-    theme.border = p.hairline;
+// ---------------------------------------------------------------------------------------
+// Theme
+// ---------------------------------------------------------------------------------------
+
+/// What the user chose.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ThemeMode {
+    #[default]
+    System,
+    Light,
+    Dark,
 }
 
-// ---------------------------------------------------------------------------------------
-// Color — one dark palette, measured from the reference (tokens.json `color` + `roles`)
-// ---------------------------------------------------------------------------------------
+/// What is on screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Appearance {
+    Light,
+    Dark,
+}
 
+fn hsla(c: u32) -> Hsla {
+    rgba(c).into()
+}
+
+/// Colour roles (docs/DESIGN.md). Private to the crate.
 #[derive(Clone, Copy)]
-pub struct Palette {
-    pub background: Hsla,
-    pub raised_fill: Hsla,
-    pub stroke_top: Hsla,
-    pub stroke_bottom: Hsla,
-    pub hairline: Hsla,
+pub struct Colors {
+    pub canvas: Hsla,
+    pub surface: Hsla,
+    pub raised: Hsla,
     pub hover: Hsla,
-    pub backdrop_sheen: Hsla,
-    /// Titles, item text, primary button fill (cream).
-    pub text_primary: Hsla,
-    /// Every informative secondary text (subtitles, counts, dates, done items).
+    pub canvas_hover: Hsla,
+    pub selected: Hsla,
+    pub border: Hsla,
+    pub text: Hsla,
     pub text_secondary: Hsla,
-    /// Placeholder, disabled, decorative only — never information.
     pub text_tertiary: Hsla,
-    /// Ghost chip text, icon buttons, checkbox ring.
+    pub icon: Hsla,
     pub control: Hsla,
-    /// Brand word, feature icons, starred, error text. Never buttons/focus/selection.
     pub accent: Hsla,
-    pub on_primary: Hsla,
+    pub accent_text: Hsla,
+    pub on_accent: Hsla,
+    pub focus_ring: Hsla,
+    pub star: Hsla,
+    pub danger: Hsla,
+    pub scrim: Hsla,
+    /// Identity colour (chanh): logo, celebration. A fill only, under `on_brand`.
+    pub brand: Hsla,
+    pub on_brand: Hsla,
+    /// The moment of completion (checkbox, progress): branded and ≥ 3:1 in both themes.
+    pub done: Hsla,
+    pub on_done: Hsla,
 }
 
-fn hex(v: u32) -> Hsla {
-    rgb(v).into()
-}
-
-impl Palette {
-    pub fn get() -> Self {
-        let t: &ColorTokens = &tokens::COLORS;
+impl From<&ColorTokens> for Colors {
+    fn from(t: &ColorTokens) -> Self {
         Self {
-            background: hex(t.background),
-            raised_fill: hex(t.raised_fill),
-            stroke_top: hex(t.stroke_top),
-            stroke_bottom: hex(t.stroke_bottom),
-            hairline: hex(t.hairline),
-            hover: hex(t.hover),
-            backdrop_sheen: hex(t.backdrop_sheen),
-            text_primary: hex(t.text_primary),
-            text_secondary: hex(t.text_secondary),
-            text_tertiary: hex(t.text_tertiary),
-            control: hex(t.control),
-            accent: hex(t.accent),
-            on_primary: hex(t.on_primary),
+            canvas: hsla(t.canvas),
+            surface: hsla(t.surface),
+            raised: hsla(t.raised),
+            hover: hsla(t.hover),
+            canvas_hover: hsla(t.canvas_hover),
+            selected: hsla(t.selected),
+            border: hsla(t.border),
+            text: hsla(t.text),
+            text_secondary: hsla(t.text_secondary),
+            text_tertiary: hsla(t.text_tertiary),
+            icon: hsla(t.icon),
+            control: hsla(t.control),
+            accent: hsla(t.accent),
+            accent_text: hsla(t.accent_text),
+            on_accent: hsla(t.on_accent),
+            focus_ring: hsla(t.focus_ring),
+            star: hsla(t.star),
+            danger: hsla(t.danger),
+            scrim: hsla(t.scrim),
+            brand: hsla(t.brand),
+            on_brand: hsla(t.on_brand),
+            done: hsla(t.done),
+            on_done: hsla(t.on_done),
         }
     }
 }
 
-/// Linear interpolation between two colors (for animated color changes).
-pub fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
-    let a = a.to_rgb();
-    let b = b.to_rgb();
-    let l = |x: f32, y: f32| x + (y - x) * t;
-    Rgba {
-        r: l(a.r, b.r),
-        g: l(a.g, b.g),
-        b: l(a.b, b.b),
-        a: l(a.a, b.a),
+pub struct Theme {
+    pub mode: ThemeMode,
+    pub appearance: Appearance,
+    pub colors: Colors,
+    overlay_shadow: &'static [ShadowToken],
+    panel_shadow: &'static [ShadowToken],
+}
+
+impl Global for Theme {}
+
+fn box_shadows(tokens: &[ShadowToken]) -> Vec<BoxShadow> {
+    tokens
+        .iter()
+        .map(|s| BoxShadow {
+            color: hsla(s.color),
+            offset: point(px(s.x), px(s.y)),
+            blur_radius: px(s.blur),
+            spread_radius: px(s.spread),
+            inset: false,
+        })
+        .collect()
+}
+
+impl Theme {
+    fn build(mode: ThemeMode, appearance: Appearance) -> Self {
+        let tokens: &ThemeTokens = match appearance {
+            Appearance::Light => &tokens::LIGHT,
+            Appearance::Dark => &tokens::DARK,
+        };
+        Self {
+            mode,
+            appearance,
+            colors: Colors::from(&tokens.colors),
+            overlay_shadow: tokens.overlay_shadow,
+            panel_shadow: tokens.panel_shadow,
+        }
     }
-    .into()
+
+    pub fn of(cx: &App) -> &Theme {
+        cx.global::<Theme>()
+    }
+
+    /// The colour roles of the active appearance (cheap copy).
+    pub fn colors(cx: &App) -> Colors {
+        cx.global::<Theme>().colors
+    }
+
+    /// Floating layers: the first layer is a 1px ring, the rest soft depth.
+    pub fn overlay_shadow(&self) -> Vec<BoxShadow> {
+        box_shadows(self.overlay_shadow)
+    }
+
+    /// Overlay depth with the ring recoloured (focus / error on a floating field).
+    pub fn overlay_shadow_with_ring(&self, ring: Hsla) -> Vec<BoxShadow> {
+        let mut shadows = self.overlay_shadow();
+        if let Some(first) = shadows.first_mut() {
+            first.color = ring;
+        }
+        shadows
+    }
+
+    /// The content panel: a hairline ring (and a touch of depth in light mode).
+    pub fn panel_shadow(&self) -> Vec<BoxShadow> {
+        box_shadows(self.panel_shadow)
+    }
+}
+
+fn resolve(mode: ThemeMode, window: Option<&Window>) -> Appearance {
+    match mode {
+        ThemeMode::Light => Appearance::Light,
+        ThemeMode::Dark => Appearance::Dark,
+        ThemeMode::System => match window.map(|w| w.appearance()) {
+            Some(WindowAppearance::Dark | WindowAppearance::VibrantDark) => Appearance::Dark,
+            _ => Appearance::Light,
+        },
+    }
+}
+
+/// Installs the theme (call once at startup).
+pub fn init_theme(mode: ThemeMode, cx: &mut App) {
+    cx.set_global(Theme::build(mode, resolve(mode, None)));
+    sync_component_theme(cx);
+}
+
+/// Changes the mode (e.g. from a command) and redraws.
+pub fn set_mode(mode: ThemeMode, window: &mut Window, cx: &mut App) {
+    cx.set_global(Theme::build(mode, resolve(mode, Some(window))));
+    sync_component_theme(cx);
+    window.refresh();
+}
+
+/// Re-resolves `System` against the window (on open and when the OS appearance changes).
+pub fn sync_window(window: &mut Window, cx: &mut App) {
+    let mode = Theme::of(cx).mode;
+    let appearance = resolve(mode, Some(window));
+    if appearance != Theme::of(cx).appearance {
+        cx.set_global(Theme::build(mode, appearance));
+    }
+    sync_component_theme(cx);
+    window.refresh();
+}
+
+/// gpui-component widgets (text input, tooltip, popup menu) read their own theme; keep it
+/// in our roles.
+fn sync_component_theme(cx: &mut App) {
+    use gpui_kit::component::{Theme as ComponentTheme, ThemeMode as ComponentMode};
+    let (appearance, c) = (Theme::of(cx).appearance, Theme::colors(cx));
+    let shadow = !Theme::of(cx).overlay_shadow.is_empty();
+    ComponentTheme::change(
+        match appearance {
+            Appearance::Light => ComponentMode::Light,
+            Appearance::Dark => ComponentMode::Dark,
+        },
+        None,
+        cx,
+    );
+    let t = ComponentTheme::global_mut(cx);
+    t.font_family = FONT_FAMILY.into();
+    t.font_size = px(typescale::CALLOUT.0);
+    t.radius = px(tokens::radius::MD);
+    t.radius_lg = px(tokens::radius::LG);
+    t.shadow = shadow;
+    t.foreground = c.text;
+    t.muted_foreground = c.text_tertiary;
+    t.caret = c.accent;
+    t.selection = c.accent.opacity(0.28);
+    t.background = c.surface;
+    t.popover = c.raised;
+    t.popover_foreground = c.text;
+    t.border = c.border;
+    t.input = c.border;
+    t.ring = c.accent;
+    t.accent = c.hover;
+    t.accent_foreground = c.text;
 }
 
 // ---------------------------------------------------------------------------------------
-// Surfaces — measured (tokens.json `surface`):
-//   raised = flat fill + ONE 1pt stroke, strokeTop at the top → strokeBottom at the bottom
-//   ghost  = transparent + uniform 1pt hairline
-//   tag    = raised fill, no stroke
-//   NO drop shadows, NO inner shadows, NO glow, NO gradient fills.
+// Text roles (tokens.json `type`)
 // ---------------------------------------------------------------------------------------
 
-/// The stroke of a raised surface. GPUI borders are single-colour, so the gradient
-/// stroke is a 1px-padded gradient frame around the fill: the same pixels as a stroke.
-/// `focus` replaces the gradient with a solid colour of the same width.
-/// Put the content in a child styled with [`Surface::raised_fill`].
-pub fn frame(p: &Palette, radius: Pixels, focus: Option<Hsla>) -> Div {
-    let stroke: Background = match focus {
-        Some(color) => color.into(),
-        None => linear_gradient(
-            180.,
-            linear_color_stop(p.stroke_top, 0.),
-            linear_color_stop(p.stroke_bottom, 1.),
-        ),
-    };
-    div()
-        .rounded(radius)
-        .p(px(surface::STROKE_WIDTH))
-        .bg(stroke)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextRole {
+    Display,
+    Headline,
+    Body,
+    Callout,
+    CalloutStrong,
+    Caption,
+    CaptionStrong,
 }
 
-pub trait Surface: Styled + Sized {
-    /// Flat fill inside a [`frame`] with outer radius `radius`.
-    fn raised_fill(self, p: &Palette, radius: Pixels) -> Self {
-        self.bg(p.raised_fill)
-            .rounded(radius - px(surface::STROKE_WIDTH))
-    }
-
-    /// Transparent control with a uniform 1pt hairline.
-    fn ghost(self, p: &Palette) -> Self {
-        self.border_1().border_color(p.hairline)
-    }
-
-    /// 1pt hairline on the trailing edge (e.g. sidebar | content).
-    fn hairline_right(self, p: &Palette) -> Self {
-        self.border_r_1().border_color(p.hairline)
-    }
-
-    /// Primary action: cream fill, black label.
-    fn primary(self, p: &Palette) -> Self {
-        self.bg(p.text_primary).text_color(p.on_primary)
-    }
-
-    /// Ghost on top of a raised surface. The measured hairline (#1F1F21) is for the
-    /// black page and disappears on #1C1C1E, so on a surface the ring uses strokeTop.
-    fn ghost_on_surface(self, p: &Palette) -> Self {
-        self.border_1().border_color(p.stroke_top)
-    }
-
-    /// Disabled primary (it sits on the input surface): ghost ring + tertiary label.
-    fn primary_disabled(self, p: &Palette) -> Self {
-        self.ghost_on_surface(p).text_color(p.text_tertiary)
+impl TextRole {
+    fn spec(self) -> (f32, f32, u16) {
+        match self {
+            Self::Display => typescale::DISPLAY,
+            Self::Headline => typescale::HEADLINE,
+            Self::Body => typescale::BODY,
+            Self::Callout => typescale::CALLOUT,
+            Self::CalloutStrong => typescale::CALLOUT_STRONG,
+            Self::Caption => typescale::CAPTION,
+            Self::CaptionStrong => typescale::CAPTION_STRONG,
+        }
     }
 }
 
-impl<T: Styled> Surface for T {}
-
-/// 1pt divider *inside* a raised surface, inset to the text column. Uses strokeBottom
-/// (the surface's own darker edge tone): the page hairline is invisible on the fill.
-pub fn hairline_divider(p: &Palette, inset: Pixels) -> Div {
-    div()
-        .w_full()
-        .pl(inset)
-        .flex_shrink_0()
-        .child(div().h(px(surface::STROKE_WIDTH)).bg(p.stroke_bottom))
+pub trait TypeScale: Styled + Sized {
+    fn text_role(self, role: TextRole) -> Self {
+        let (size, line, weight) = role.spec();
+        self.text_size(px(size))
+            .line_height(px(line))
+            .font_weight(FontWeight(weight as f32))
+    }
 }
 
-/// The reference page is black with a faint neutral sheen at the top. Background only.
-pub fn backdrop(p: &Palette) -> impl IntoElement {
-    div().absolute().inset_0().bg(linear_gradient(
-        180.,
-        linear_color_stop(p.backdrop_sheen, 0.),
-        linear_color_stop(p.background, 0.4),
-    ))
-}
+impl<T: Styled> TypeScale for T {}
 
 // ---------------------------------------------------------------------------------------
-// Radius, size & type (tokens.json `radius`, `size`, `type`)
+// Shape, keylines, primitives
 // ---------------------------------------------------------------------------------------
 
 pub mod radius {
@@ -239,42 +329,33 @@ pub mod radius {
 
     use crate::tokens::radius as t;
 
-    pub const CHIP: Pixels = px(t::CHIP);
-    pub const CARD: Pixels = px(t::CARD);
+    pub const XS: Pixels = px(t::XS);
+    pub const SM: Pixels = px(t::SM);
+    pub const MD: Pixels = px(t::MD);
+    pub const LG: Pixels = px(t::LG);
 }
 
-pub mod size {
-    pub use crate::tokens::size::*;
-}
-
-/// Keylines (tokens.json `layout`). Measured from a surface's fill edge.
+/// Keylines and sizes (tokens.json `layout`).
 pub mod layout {
     pub use crate::tokens::layout::*;
 
-    /// Where text starts inside any surface (rows, composer, section header, footer).
-    pub const TEXT: f32 = INSET + LEADING + GAP;
+    /// Where text starts in a line, from the column edge.
+    pub const TEXT: f32 = ROW_PAD + LEADING + GAP;
 }
 
-/// One line of content inside a surface — the only place the keylines are applied:
-/// `[INSET][LEADING column, glyph centred][GAP][content…][trailing][TRAILING_INSET]`.
-/// The leading column is always reserved, so text lands on `layout::TEXT` with or
-/// without an icon. `in_highlight`: the line sits in a highlight chip that is already
-/// `HIGHLIGHT_INSET` from the surface edge.
-pub fn line(height: f32, leading: Option<AnyElement>, in_highlight: bool) -> Div {
-    let shift = if in_highlight {
-        layout::HIGHLIGHT_INSET
-    } else {
-        0.
-    };
+/// One line of content — the only place the keylines are applied:
+/// `[ROW_PAD][LEADING column, glyph centred][GAP][content…][ROW_PAD]`.
+/// The leading column is always reserved, so text lands on `layout::TEXT`.
+pub fn line(height: f32, leading: Option<AnyElement>) -> Div {
     h_flex()
         .h(px(height))
         .flex_shrink_0()
-        .pl(px(layout::INSET - shift))
-        .pr(px(layout::TRAILING_INSET - shift))
+        .px(px(layout::ROW_PAD))
         .gap(px(layout::GAP))
         .child(
             div()
                 .w(px(layout::LEADING))
+                .h_full()
                 .flex_shrink_0()
                 .flex()
                 .items_center()
@@ -283,55 +364,24 @@ pub fn line(height: f32, leading: Option<AnyElement>, in_highlight: bool) -> Div
         )
 }
 
-pub trait TypeScale: Styled + Sized {
-    fn type_style(self, (size, line, weight): (f32, f32, u16)) -> Self {
-        self.text_size(px(size))
-            .line_height(px(line))
-            .font_weight(FontWeight(weight as f32))
-    }
-    /// Editorial serif page title (Playfair Display).
-    fn t_display(self) -> Self {
-        self.font_family(FONT_DISPLAY)
-            .type_style(typescale::DISPLAY)
-    }
-    fn t_brand(self) -> Self {
-        self.font_family(FONT_DISPLAY).type_style(typescale::BRAND)
-    }
-    fn t_title(self) -> Self {
-        self.type_style(typescale::TITLE)
-    }
-    fn t_body(self) -> Self {
-        self.type_style(typescale::BODY)
-    }
-    fn t_secondary(self) -> Self {
-        self.type_style(typescale::SECONDARY)
-    }
-    fn t_caption(self) -> Self {
-        self.type_style(typescale::CAPTION)
-    }
-    /// Uppercase, widely spaced label (the reference tagline style).
-    fn t_overline(self) -> Self {
-        self.type_style(typescale::OVERLINE)
-    }
+/// A layer floating above content (toast, palette, menu, composer): raised fill, a 1px
+/// ring and soft depth — all from the shadow, so no border shifts the content.
+pub fn overlay_surface(theme: &Theme) -> Div {
+    div()
+        .bg(theme.colors.raised)
+        .rounded(radius::LG)
+        .shadow(theme.overlay_shadow())
 }
 
-impl<T: Styled> TypeScale for T {}
-
-/// GPUI has no letter-spacing, so wide uppercase labels insert a hair space (U+200A)
-/// between letters. iOS/Android use real tracking.
-pub fn tracked(text: &str) -> String {
-    let upper = text.to_uppercase();
-    let mut out = String::with_capacity(upper.len() * 4);
-    for (i, ch) in upper.chars().enumerate() {
-        if i > 0 {
-            out.push('\u{200A}');
-        }
-        out.push(ch);
-        if ch == ' ' {
-            out.push('\u{200A}');
-        }
-    }
-    out
+/// Focus: accent border + a soft 3px ring outside. Error uses the danger colour.
+pub fn focus_ring<E: Styled>(el: E, color: Hsla, ring: Hsla) -> E {
+    el.border_color(color).shadow(vec![BoxShadow {
+        color: ring,
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: px(3.),
+        inset: false,
+    }])
 }
 
 /// Stable element id from a name and two numbers (animations replay when it changes).
@@ -411,6 +461,19 @@ pub mod motion {
             Curve::Accelerate => anim.with_easing(cubic_bezier(t::EASE_ACCELERATE)),
             Curve::Spring => anim.with_easing(back_out),
         }
+    }
+
+    /// Linear colour interpolation (for colour tweens).
+    pub fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
+        let (a, b) = (Rgba::from(a), Rgba::from(b));
+        let l = |x: f32, y: f32| x + (y - x) * t;
+        Rgba {
+            r: l(a.r, b.r),
+            g: l(a.g, b.g),
+            b: l(a.b, b.b),
+            a: l(a.a, b.a),
+        }
+        .into()
     }
 
     /// Transform amount scaled to 0 when motion is reduced (keep only the fade).

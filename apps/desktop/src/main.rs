@@ -4,24 +4,27 @@
 //! components. See docs/ARCHITECTURE.md.
 //!
 //! ```text
-//! app_desktop                     normal app
-//! app_desktop --scenario <name>   open a fixed state (see scenarios.rs)
-//! app_desktop --gallery           every component in every state
-//! app_desktop --list              print scenario names
-//! app_desktop ... --size WxH      override the window size
+//! app_desktop                          normal app (theme follows the OS)
+//! app_desktop --scenario <name>        open a fixed state (see scenarios.rs)
+//! app_desktop --gallery                every component in every state
+//! app_desktop --list                   print scenario names
+//! app_desktop ... --theme light|dark   force a theme
+//! app_desktop ... --size WxH           override the window size
 //! ```
 
+mod commands;
 mod scenarios;
 mod todo;
 
 use std::sync::Arc;
 
 use app_core::TodoStore;
+use app_ui::{ThemeMode, layout};
 use gpui_kit::*;
 
 use scenarios::Scenario;
 
-const GALLERY_SIZE: (f32, f32) = (1100., 1900.);
+const GALLERY_SIZE: (f32, f32) = (1120., 2300.);
 
 enum Mode {
     App,
@@ -31,6 +34,7 @@ enum Mode {
 
 struct Args {
     mode: Mode,
+    theme: ThemeMode,
     size: Option<(f32, f32)>,
 }
 
@@ -38,6 +42,7 @@ fn parse_args() -> Result<Args, String> {
     let mut args = std::env::args().skip(1);
     let mut out = Args {
         mode: Mode::App,
+        theme: ThemeMode::System,
         size: None,
     };
     while let Some(arg) = args.next() {
@@ -56,14 +61,22 @@ fn parse_args() -> Result<Args, String> {
             "--gallery" => out.mode = Mode::Gallery,
             "--scenario" => {
                 let name = args.next().ok_or("--scenario needs a name (see --list)")?;
-                if name == "gallery" {
-                    out.mode = Mode::Gallery;
+                out.mode = if name == "gallery" {
+                    Mode::Gallery
                 } else {
-                    out.mode = Mode::Scenario(
+                    Mode::Scenario(
                         scenarios::find(&name)
                             .ok_or(format!("unknown scenario '{name}' (see --list)"))?,
-                    );
-                }
+                    )
+                };
+            }
+            "--theme" => {
+                out.theme = match args.next().as_deref() {
+                    Some("light") => ThemeMode::Light,
+                    Some("dark") => ThemeMode::Dark,
+                    Some("system") => ThemeMode::System,
+                    _ => return Err("--theme needs light, dark or system".into()),
+                };
             }
             "--size" => {
                 let v = args.next().ok_or("--size needs WxH")?;
@@ -95,7 +108,7 @@ fn window_options(title: &str, (w, h): (f32, f32), fixed_origin: bool, cx: &App)
             ..Default::default()
         }),
         window_bounds: Some(bounds),
-        window_min_size: Some(size(px(640.), px(520.))),
+        window_min_size: Some(size(px(layout::MIN_WIDTH), px(layout::MIN_HEIGHT))),
         ..Default::default()
     }
 }
@@ -109,7 +122,7 @@ fn main() {
     gpui_kit::application()
         .with_assets(app_ui::assets())
         .run(move |cx: &mut App| {
-            app_ui::init(cx);
+            app_ui::init(args.theme, cx);
             todo::bind_keys(cx);
 
             let opened = match args.mode {
@@ -117,7 +130,6 @@ fn main() {
                     let opts =
                         window_options("Gallery", args.size.unwrap_or(GALLERY_SIZE), true, cx);
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        app_ui::sync_window(window, cx);
                         cx.new(|cx| app_ui::gallery::Gallery::new(window, cx))
                     })
                     .map(|_| ())
@@ -128,14 +140,9 @@ fn main() {
                     let opts = window_options(s.name, args.size.unwrap_or(s.size), true, cx);
                     gpui_kit::open_window(opts, cx, |window, cx| {
                         cx.new(|cx| {
-                            let mut screen = todo::TodoScreen::new(
-                                store.clone(),
-                                scenarios::fixed_date(),
-                                window,
-                                cx,
-                            );
+                            let mut screen = todo::TodoScreen::new(store.clone(), window, cx);
                             let ui = (s.setup)(&store, &mut screen.model);
-                            screen.prepare(ui.composer, ui.focus, window, cx);
+                            screen.prepare(&ui, window, cx);
                             screen
                         })
                     })
@@ -145,15 +152,10 @@ fn main() {
                     // In a real app this would be your session / dependency container.
                     let store = Arc::new(TodoStore::new());
                     scenarios::seed_default(&store);
-                    let today = chrono::Local::now().date_naive();
-                    let opts = window_options(
-                        "Việc cần làm",
-                        args.size.unwrap_or(scenarios::WIDE),
-                        false,
-                        cx,
-                    );
+                    let opts =
+                        window_options("xong", args.size.unwrap_or(scenarios::WIDE), false, cx);
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        cx.new(|cx| todo::TodoScreen::new(store, today, window, cx))
+                        cx.new(|cx| todo::TodoScreen::new(store, window, cx))
                     })
                     .map(|_| ())
                 }

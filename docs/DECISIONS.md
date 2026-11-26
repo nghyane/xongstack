@@ -4,49 +4,77 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Quy trình thiết kế
 
-- **Thiết kế = style + hình học; cả hai là token.** — Nguyên nhân gốc của nhiều vòng "sửa mãi vẫn lệch": chỉ màu/viền được đo và đưa vào token; vị trí thì mỗi component tự chọn padding bằng mắt (~40 giá trị `pl_4`, `pl_5`, `px_3`, `pr_1p5`…). Thang `space` có trong `tokens.json` nhưng bộ sinh chưa từng xuất ra nên không ai dùng. Kết quả đo: một card có 5 cột chữ (17/39/49/61), 3 tâm icon, sidebar 3 mép trái, hai cột bắt đầu ở hai độ cao. Sửa: token `layout` + một primitive `line()`; cấu trúc dòng nằm ở một chỗ nên không thể lệch riêng lẻ.
-- **Đánh giá giao diện bằng số đo, không bằng ảnh thu nhỏ.** — Ảnh tổng nhìn "ổn" trong khi cột chữ lệch 12px; `tools/keylines.py` in ra từng keyline.
+- **Thiết kế từ sản phẩm, không chép một app khác loại.** — Nhiều vòng trước đo và chép từng pixel style của một app đọc truyện (EasyComix): nền đen, viền 1pt gradient, chữ kem, accent chỉ cho logo. Đo đúng nhưng **sai mục đích**: một app quản lý việc cần tương tác rõ (chọn, focus, tick), cần sáng/tối, cần mật độ khác. Ảnh tham chiếu chỉ để lấy cảm hứng; nguyên tắc và vai trò viết ra trước (`docs/DESIGN.md`), rồi mới chọn số.
+- **Viết spec trước khi viết code** (nguyên tắc → vai trò màu → chữ → keyline → component → UX). — Vá dần theo phản hồi làm style trộn và lệch.
+- **Thiết kế = style + hình học; cả hai là token.** — Từng có ~40 padding chọn bằng mắt; một card có 5 cột chữ. Nay `tokens.json > layout` + một primitive `line()`.
+- **Chọn màu bằng tính toán**: mọi cặp chữ/nền và viền điều khiển có luật WCAG trong `tokens.json > contrast`, kiểm cho **mọi theme**. — Sao vàng trên hàng đang chọn (sáng) chỉ 2.79:1 bị bắt trước khi lên màn hình.
+- **Đánh giá giao diện bằng số đo + ảnh ở kích thước thật**, không bằng ảnh thu nhỏ: `tools/keylines.py`, `tools/snap.py`.
+- **Sửa ở gốc (token, component), không thêm checker cấm pattern trong màn hình.** — Màn hình không chạm được màu nên không cần checker.
 
-- **Có ảnh tham chiếu thì đo toàn bộ trước** (nền, mặt, viền, chữ ×3, accent + nơi dùng, bo góc, kích thước, font), ghi `design/reference-spec.md`, đánh dấu phần *suy ra*. — Ba vòng sửa theo cảm nhận ("nhìn như 3D" → thêm bóng, ánh sáng trong, glow) đều sai; style thật chỉ là mặt phẳng + viền 1pt.
-- **Đo theo màu phổ biến của từng vùng, đủ RGB, trên ảnh gốc**; chữ thì lấy lõi nét. — Đo kênh đỏ vài pixel, trên ảnh thu nhỏ, đã cho kết luận "khớp" khi nhiệt độ màu và accent lệch hẳn.
-- **Đổi style = viết lại tầng hiển thị theo spec**, không vá dần. — Vá từng thuộc tính làm style trộn (glow tím + chữ lạnh + accent khắp nơi).
-- **Sửa ở gốc (token, component), không thêm checker cấm pattern trong màn hình.** — Checker regex chỉ bắt điều mình đã nghĩ ra và vẫn xanh khi giao diện sai; màn hình nay không chạm được màu.
+## Thương hiệu
+
+- **Tên "xong", thương hiệu xoay quanh khoảnh khắc tick xong.** — "Việc cần làm" là mô tả, không phải tên; một app minimal cần một ý tưởng nhận ra được.
+- **Một màu thương hiệu (chanh), chỉ ở khoảnh khắc "xong".** — Accent phủ khắp giao diện từng bị chê "cũ"; màu hiếm thì có nghĩa.
+- **Chanh không bao giờ là chữ/đường mảnh trên nền sáng** (1.26:1). Cặp `done`/`onDone` đổi chỗ theo theme: sáng = mực + ✓ chanh, tối = chanh + ✓ mực (≥ 15:1).
+- **Logo là checkbox đã tick — nhưng trong app chỉ xuất hiện ở nơi nghĩa là "xong".** — Đặt cạnh tên app, nó giống hệt checkbox đã tick ở theme sáng: người dùng hỏi "dấu tích có tác dụng gì?". Nguyên tắc *một hình, một nghĩa*; thanh trên chỉ còn chữ `xong`. Chấm xong dùng cho icon app và ăn mừng.
+- **Nút tìm kiếm phải trông như ô tìm và phải tìm được.** — Nút ghost "Tìm kiếm" đọc như nhãn chữ, và chỉ mở danh sách lệnh: gõ tên việc không ra gì. Nay `SearchField` (viên nang, kính lúp) + bảng tìm trả về việc (không dấu) trước, lệnh sau; chọn việc thì đưa nó ra (`TodoModel::reveal`).
+- **Be Vietnam Pro** thay Inter: font Việt cho thương hiệu Việt. — GitHub bị chặn khi tải; lấy TTF từ gói npm `@expo-google-fonts/be-vietnam-pro`, kiểm giấy phép OFL + 134 ký tự trước khi đưa vào repo.
+- **Tài sản thương hiệu sinh bằng script** (`tools/brand.py`) từ token + font, không vẽ tay.
 
 ## Style
 
-- **Bề mặt = mặt phẳng + một viền 1pt gradient trên→dưới.** GPUI viền đơn màu nên vẽ bằng khung đệm 1px (`theme::frame`).
-- **Không bóng, glow, ánh sáng trong, gradient fill, Liquid Glass.**
-- **Accent chỉ cho thương hiệu, icon tính năng, sao, lỗi.**
-- **Đường chia trong bề mặt dùng `strokeBottom`, thụt thẳng hàng chữ (48) hoặc 16 giữa các phần.** — Hairline trang (`#1F1F21`) chỉ 1.04:1 trên mặt, vô hình.
-- **Ghost trên bề mặt dùng `strokeTop`** (cùng lý do).
-- **Highlight trong card là chip lùi 4px, bo `CHIP`.** — GPUI chỉ cắt theo hình chữ nhật; nền hàng tràn cạnh làm vuông góc bo của card.
-- **`textTertiary` không mang thông tin**; mọi chữ phụ có nghĩa dùng `textSecondary`.
+- **Minimal đơn sắc.** — Bản có accent xanh, ô nhập có viền, thanh tiến độ, icon danh sách nhiều màu, công tắc theme 3 nút bị đánh giá "quá cũ so với minimal 2026". Nay: tương tác dùng màu chữ (đen/trắng); màu chỉ mang nghĩa (sao vàng, lỗi đỏ).
+- **Sáng và tối từ cùng vai trò**, theo hệ thống, đổi được lúc chạy.
+- **Ít khung**: tấm nội dung không viền (vòng 1px bằng bóng), không ô/nút có viền trên màn hình chính, Kbd là nền mờ không viền.
+- **Chiều sâu bằng tông màu**: canvas → surface → raised. **Bóng chỉ cho lớp nổi** (ô nhập nổi, toast, bảng lệnh, menu, hàng đang sửa).
+- **Ô nhập là viên nang nổi ở đáy**, cùng keyline với danh sách; luôn trong tầm tay khi cuộn.
+- **Tiến độ là bánh tròn nhỏ, không phải cung tròn.** — Cung 25% trông như biểu tượng đang tải.
+- **Danh sách không bọc card, không kẻ dòng**; hover/chọn là nền bo của cả dòng.
+- **Một font (Inter), không viết hoa giãn chữ.** — GPUI không có letter-spacing; chèn ký tự để giả lập là mẹo.
 - **Trạng thái không chỉ bằng màu**: sao tô đặc, checkbox có ✓, việc xong gạch ngang.
-- **Font phải đủ tiếng Việt** (Inter, Playfair Display). — Instrument Serif thiếu 92 glyph, chữ "Việc" trộn hai font.
-- **GPUI không có letter-spacing** → `tracked()` chèn hair space.
+- **Font phải đủ tiếng Việt.** — `check-design.py` kiểm 134 ký tự.
+
+## Bố cục
+
+- **Một cột, không sidebar cho 4 bộ lọc cố định.** — Đo: sidebar chiếm 21% bề ngang cho 4 mục, phần lớn để trống. Bộ lọc thành chip dưới tiêu đề (cùng cấu trúc với iOS/Android). Sidebar giữ trong design system cho khi có danh sách do người dùng tạo.
+- **Ô nhập ngay trên danh sách (desktop).** — Đo: ô nhập dock ở đáy cách việc cuối 342px; thao tác chính bị tách khỏi nội dung nó tác động. Mobile vẫn để ô nhập ở đáy (tầm ngón cái).
+- **Không control trùng việc đứng cạnh nhau.** — Nút "Thêm việc" trong empty state bị bỏ khi ô nhập đã nằm ngay trên.
+- **Số 0 là nhiễu**: chip chỉ hiện số khi > 0.
+- **Thanh trên thẳng cột nội dung**, không thẳng mép cửa sổ: cả trang đọc như một cột.
+
+## Hình học
+
+- **Mọi dòng dựng bằng `line()`**: `[10][cột icon 20][12] chữ… [10]` → chữ luôn ở 42 từ mép cột; icon/checkbox/chevron/`+` chung tâm. Tiêu đề trang thẳng mép checkbox.
+- **Viền của lớp nổi vẽ bằng bóng (vòng 1px)**, không phải border → không đẩy chữ lệch keyline. Nơi buộc phải có border (ô `boxed`, nút `secondary`) thì trừ 1px vào padding.
+- **Control trong capsule/ô nhập đặt đồng tâm** (cách đều mọi phía).
+- **Widget ngoài (gpui-component `Input`) tự đệm chữ → triệt tiêu ở component** (`.px(0)`), keyline do `line()` quyết định.
 
 ## Motion
 
 - **Thay đổi layout dùng `standard`, không `accelerate`.** — Xoá với accelerate: 60% thời gian không thấy gì, rồi một khung trống.
-- **Xoá: mờ trong nửa đầu, thu chiều cao suốt thời gian, commit vào core sau animation + 1 frame.** Hàng đã bị core xoá thì không còn để animate.
-- **Item đổi vị trí sau thao tác đứng yên ~640ms (settle) rồi mới chuyển**, vào chỗ mới bằng enter. — Tick xong nhảy ngay xuống nhóm, người dùng không thấy phản hồi.
+- **Xoá: mờ trong nửa đầu, thu chiều cao suốt thời gian, commit vào core sau animation + 1 frame.**
+- **Item đổi vị trí sau thao tác đứng yên ~640ms (settle) rồi mới chuyển.** — Tick xong nhảy ngay xuống nhóm, người dùng không thấy phản hồi.
 - **Quyết định animate từ diff, trước khi áp; `generation` làm id animation đổi để phát lại đúng một lần.** Lần render đầu không animate.
 - **Luôn hỗ trợ giảm chuyển động** (desktop `APP_REDUCE_MOTION=1`, iOS Reduce Motion, Android animator scale 0).
 
 ## Tương tác
 
-- **Thao tác phá huỷ có hoàn tác, logic ở core** (`Removal` / `restore`). Không hỏi xác nhận.
-- **Ẩn hành động = không render**, giữ chỗ bằng khoảng trống. — `opacity(0)` để lại vùng bấm vô hình.
-- **Focus chỉ hiện khi dùng bàn phím**; mouse-down trong danh sách tắt nó.
-- **Phím một ký tự chỉ bind trong context danh sách**, không ở tổ tiên ô nhập. — Gõ "s" vào ô nhập từng bị nuốt.
+- **Mọi thao tác là một `Command`** (phím, bảng lệnh, menu, nút) → một chỗ xử lý, một nhãn, một phím hiển thị.
+- **Thao tác phá huỷ có hoàn tác, logic ở core.** Không hỏi xác nhận.
+- **Sửa tên tại chỗ** (double-click / Enter / F2); Enter lưu, Esc huỷ, rời ô thì giữ bản hợp lệ. Validate tên dùng chung với "thêm" ở core.
+- **Ẩn hành động = không render.** — `opacity(0)` để lại vùng bấm vô hình.
+- **Hàng chọn chỉ hiện khi danh sách có focus**; click cũng chọn.
+- **Phím một ký tự chỉ bind trong context danh sách.** — Gõ "s" vào ô nhập từng bị nuốt.
+- **Bảng lệnh tìm không dấu** ("xoa" ra "Xoá").
 
 ## Kiểm chứng
 
-- **Mọi trạng thái cần review là một scenario**; ảnh chụp bằng `tools/snap.py`, xác định (ngày cố định, giảm chuyển động, cửa sổ ở góc trên-trái, con trỏ nằm ngoài cửa sổ).
-- **Luôn `cargo build` trước khi chụp** (`snap.py` tự làm). — Từng chụp binary cũ sau khi chỉ chạy clippy.
-- **Mỗi lần chụp một Xvfb riêng, display ≥ 140.** — Display `:99` trùng Xvfb đang chạy, chụp nhầm màn hình khác.
-- **Motion soi từng khung** (`tools/capture-motion.py`), không xem GIF tốc độ thật.
-- **Tách lỗi app với lỗi bài test** trước khi sửa. — "Undo hỏng" thật ra là toast đã tự đóng sau 5s vì bài test chậm.
+- **Mọi trạng thái cần review là một scenario**, chụp ở **cả hai theme** (`tools/snap.py`), xác định: cửa sổ ở góc, con trỏ ngoài cửa sổ, giảm chuyển động.
+- **Luôn build binary trước khi chụp** (`snap.py` tự làm; `--no-build` chỉ khi chắc chắn). — Hai lần chụp nhầm binary cũ (sau `clippy`, sau `cargo test`).
+- **Mỗi lần chụp một Xvfb riêng, display ≥ 140.** — `:99` trùng Xvfb đang chạy.
+- **Cắt ảnh theo vị trí thật của cửa sổ** (`xdotool getwindowgeometry`). — Không có window manager, cửa sổ nằm ở x=2: ảnh từng có 2px đen bên trái và mất 2px bên phải.
+- **Công cụ đo phải đúng cho mọi theme.** — `keylines.py` ban đầu coi "mực" là pixel sáng, ra rỗng trên theme sáng; nay đo theo khác biệt với màu nền.
+- **Tách lỗi app với lỗi bài test** trước khi sửa.
 - **Ghi rõ phần chưa kiểm được** (UI iOS/Android chưa build ở đây).
 
 ## GPUI (gpui-kit 0.7)
@@ -55,10 +83,10 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 |---|---|
 | `with_animation` chạy một lần theo `ElementId` | Gắn generation vào id |
 | Không có layout animation | Settle + enter ở chỗ mới |
-| Cắt nội dung chỉ theo hình chữ nhật | Highlight lùi vào trong bề mặt bo góc |
-| `Input` tự đệm chữ 10px | `.px(px(0.))` trên `Input` (style của caller áp sau); `line()` đặt vị trí |
-| `Text` của GPUI trùng tên khi glob import | Component chữ tên `Label` |
-| `gen` là từ khoá (edition 2024) | `generation` |
-| `use gpui_kit::*` che `#[test]` | Import tường minh trong `mod tests` |
-| Xvfb không có WM: không áp min size | Kiểm breakpoint bằng scenario có `size` |
-| `xdotool` không khớp tiêu đề có dấu; `type` mất dấu cách | So tên trong code; truyền cả chuỗi một đối số |
+| Cắt nội dung chỉ theo hình chữ nhật | Không đặt nền sát góc bo; nội dung có lề trong tấm |
+| `Text` của GPUI trùng tên khi glob import | Component chữ tên `Label` (đã lặp lỗi này 2 lần) |
+| `on_action` cần kiểu action cụ thể | Helper `TodoScreen::on::<A>(Command)` |
+| Menu hiện binding đăng ký **sau cùng** | Đăng ký phím phụ trước, phím chính sau |
+| `xdotool` không di chuột trên Xvfb trống | Màn Xvfb gấp đôi cửa sổ: con trỏ (giữa màn) nằm ngoài cửa sổ |
+| `gen` là từ khoá (edition 2024); `use gpui_kit::*` che `#[test]` | `generation`; import tường minh trong test |
+| `IconName` sinh lúc build | Tra `target/debug/build/gpui-kit-assets-*/out/icon_name.rs` |

@@ -1,22 +1,25 @@
-//! Todo screen view: wires the core store, the model and the window together, and
-//! composes `app_ui` components. No styling here — if something needs a new look,
-//! change or add a component in `crates/ui`, never style inline.
+//! Todo screen view: wires the core store, the model, focus and timers together and
+//! composes `app_ui` components. No styling here — a new look means a new component or
+//! variant in `crates/ui`.
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use app_core::{TodoId, TodoStore};
-use chrono::NaiveDate;
 use futures_util::StreamExt;
+use gpui_kit::component::h_flex;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 
 use app_ui::{
-    Brand, Button, Card, Checkbox, ComposerField, EmptyState, FieldState, Glyph, IconButton,
-    IconName, ListFooter, ListRow, NavItem, Page, PageHeader, Progress, RowAnimation,
-    SectionHeader, Sidebar, Toast, motion,
+    AppBrand, AppShell, Button, ButtonSize, Checkbox, Chip, CommandPalette, EmptyState, Fade,
+    FieldState, GroupHeader, Icon, IconButton, IconName, Label, ListRow, PageHeader, PaletteItem,
+    PopupMenu, ProgressRing, RowAnimation, SearchField, TextField, ThemeMode, Toast, Tone, layout,
+    motion,
 };
 
 use super::model::{DeleteTarget, Effect, Entry, Filter, RowSpec, SAMPLE_TASKS, TodoModel};
+use crate::commands::{self, Command};
 
 actions!(
     todo,
@@ -25,15 +28,25 @@ actions!(
         SelectPrev,
         ToggleSelected,
         StarSelected,
+        RenameSelected,
         DeleteSelected,
         FocusComposer,
         FocusList,
-        Undo
+        Undo,
+        OpenPalette,
+        ClosePalette,
+        PaletteNext,
+        PalettePrev,
+        CancelEdit,
+        ShowAll,
+        ShowActive,
+        ShowImportant,
+        ShowCompleted
     ]
 );
 
-/// Keyboard map. "TodoList" bindings fire only while the list has focus, so typing
-/// "s" or space in the composer is never intercepted.
+/// Key map; the hints shown in the UI come from `Command::keys`. Single-key bindings
+/// live in "TodoList" only, so typing in a text field is never intercepted.
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new("down", SelectNext, Some("TodoList")),
@@ -41,36 +54,34 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("up", SelectPrev, Some("TodoList")),
         KeyBinding::new("k", SelectPrev, Some("TodoList")),
         KeyBinding::new("space", ToggleSelected, Some("TodoList")),
-        KeyBinding::new("enter", ToggleSelected, Some("TodoList")),
+        // Alternates first: menus show the binding registered last.
+        KeyBinding::new("f2", RenameSelected, Some("TodoList")),
+        KeyBinding::new("enter", RenameSelected, Some("TodoList")),
         KeyBinding::new("s", StarSelected, Some("TodoList")),
-        KeyBinding::new("delete", DeleteSelected, Some("TodoList")),
         KeyBinding::new("backspace", DeleteSelected, Some("TodoList")),
+        KeyBinding::new("delete", DeleteSelected, Some("TodoList")),
         KeyBinding::new("n", FocusComposer, Some("TodoList")),
         KeyBinding::new("secondary-n", FocusComposer, Some("TodoScreen")),
-        // Inside the text field the Input's own ctrl/cmd-z (text undo) wins: deeper context.
+        KeyBinding::new("secondary-k", OpenPalette, Some("TodoScreen")),
+        // Inside a text field the Input's own ctrl/cmd-z (text undo) wins: deeper context.
         KeyBinding::new("secondary-z", Undo, Some("TodoScreen")),
+        KeyBinding::new("secondary-1", ShowAll, Some("TodoScreen")),
+        KeyBinding::new("secondary-2", ShowActive, Some("TodoScreen")),
+        KeyBinding::new("secondary-3", ShowImportant, Some("TodoScreen")),
+        KeyBinding::new("secondary-4", ShowCompleted, Some("TodoScreen")),
         KeyBinding::new("escape", FocusList, Some("TodoComposer > Input")),
         KeyBinding::new("down", FocusList, Some("TodoComposer > Input")),
+        KeyBinding::new("escape", CancelEdit, Some("RowEditor > Input")),
+        KeyBinding::new("escape", ClosePalette, Some("Palette > Input")),
+        KeyBinding::new("down", PaletteNext, Some("Palette > Input")),
+        KeyBinding::new("up", PalettePrev, Some("Palette > Input")),
     ]);
-}
-
-/// Breakpoints (spec: "Co giãn").
-const COMPACT_SIDEBAR: f32 = 900.;
-const COMPACT_HEADER: f32 = 760.;
-
-fn filter_icon(f: Filter) -> IconName {
-    match f {
-        Filter::All => IconName::Inbox,
-        Filter::Active => IconName::Circle,
-        Filter::Important => IconName::Star,
-        Filter::Completed => IconName::CircleCheck,
-    }
 }
 
 fn empty_icon(f: Filter) -> IconName {
     match f {
         Filter::All => IconName::Sparkles,
-        Filter::Active => IconName::CircleCheck,
+        Filter::Active => IconName::PartyPopper,
         Filter::Important => IconName::Star,
         Filter::Completed => IconName::ListTodo,
     }
@@ -85,44 +96,69 @@ pub enum InitialFocus {
     List,
 }
 
+struct PaletteState {
+    query: Entity<InputState>,
+    selected: usize,
+    return_focus: Option<FocusHandle>,
+    _events: Subscription,
+}
+
 pub struct TodoScreen {
     store: Arc<TodoStore>,
     pub model: TodoModel,
-    input: Entity<InputState>,
+    composer: Entity<InputState>,
+    editor: Entity<InputState>,
     list_focus: FocusHandle,
+    palette: Option<PaletteState>,
     _toast_timer: Option<Task<()>>,
     _updates: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl TodoScreen {
-    pub fn new(
-        store: Arc<TodoStore>,
-        today: NaiveDate,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let input = cx.new(|cx| InputState::new(window, cx).placeholder("Thêm một việc cần làm…"));
+    pub fn new(store: Arc<TodoStore>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let composer = cx.new(|cx| InputState::new(window, cx).placeholder("Việc gì tiếp theo?"));
+        let editor = cx.new(|cx| InputState::new(window, cx));
         let subscriptions = vec![
-            cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
-                InputEvent::PressEnter { .. } => this.add(window, cx),
-                // Typing clears a stale validation error and re-evaluates the Add button.
+            cx.subscribe_in(
+                &composer,
+                window,
+                |this, _, event, window, cx| match event {
+                    InputEvent::PressEnter { .. } => this.add(window, cx),
+                    // Typing clears a stale error and re-evaluates the Add button.
+                    InputEvent::Change => {
+                        this.model.error = None;
+                        cx.notify();
+                    }
+                    InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                },
+            ),
+            cx.subscribe_in(&editor, window, |this, _, event, window, cx| match event {
+                InputEvent::PressEnter { .. } => this.commit_edit(window, cx),
                 InputEvent::Change => {
-                    this.model.error = None;
+                    this.model.edit_error = None;
                     cx.notify();
                 }
-                InputEvent::Focus | InputEvent::Blur => cx.notify(),
+                // Leaving the field keeps a valid edit and drops an invalid one.
+                InputEvent::Blur => {
+                    if this.model.editing.is_some() {
+                        this.commit_edit(window, cx);
+                        this.model.cancel_edit();
+                        cx.notify();
+                    }
+                }
+                InputEvent::Focus => {}
             }),
+            app_ui::attach_window(window, cx),
         ];
 
         // Snapshot + diff stream, taken atomically by the core.
         let (items, mut stream) = store.subscribe();
-        let model = TodoModel::new(items, today);
         let updates = cx.spawn(async move |this, cx| {
             while let Some(batch) = stream.next().await {
                 let alive = this.update(cx, |this, cx| {
                     let effects = this.model.apply_batch(batch);
-                    this.run(effects, cx);
+                    this.run_effects(effects, cx);
                     cx.notify();
                 });
                 if alive.is_err() {
@@ -131,38 +167,51 @@ impl TodoScreen {
             }
         });
 
-        app_ui::sync_window(window, cx);
         Self {
             store,
-            model,
-            input,
+            model: TodoModel::new(items),
+            composer,
+            editor,
             list_focus: cx.focus_handle(),
+            palette: None,
             _toast_timer: None,
             _updates: updates,
             _subscriptions: subscriptions,
         }
     }
 
-    /// Scenario hook: composer text and initial focus.
+    /// Scenario hook: composer text, focus, open palette, start renaming.
     pub fn prepare(
         &mut self,
-        composer: &str,
-        focus: InitialFocus,
+        ui: &crate::scenarios::Ui,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !composer.is_empty() {
-            let text = composer.to_string();
-            self.input
+        if !ui.composer.is_empty() {
+            let text = ui.composer.to_string();
+            self.composer
                 .update(cx, |input, cx| input.set_value(text, window, cx));
             self.model.error = None;
         }
-        match focus {
+        match ui.focus {
             InitialFocus::None => {}
-            InitialFocus::Composer => self.input.update(cx, |input, cx| input.focus(window, cx)),
+            InitialFocus::Composer => self
+                .composer
+                .update(cx, |input, cx| input.focus(window, cx)),
             InitialFocus::List => {
                 window.focus(&self.list_focus, cx);
                 self.model.focus_list();
+            }
+        }
+        if ui.rename {
+            self.begin_edit(window, cx);
+        }
+        if let Some(query) = ui.palette {
+            self.open_palette(window, cx);
+            if let Some(p) = &self.palette {
+                p.query.update(cx, |input, cx| {
+                    input.set_value(query.to_string(), window, cx)
+                });
             }
         }
         if let Some(id) = self.model.toast.as_ref().map(|t| t.id) {
@@ -170,7 +219,7 @@ impl TodoScreen {
         }
     }
 
-    fn run(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
+    fn run_effects(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
         for effect in effects {
             match effect {
                 Effect::Settle(id) => {
@@ -188,13 +237,90 @@ impl TodoScreen {
         }
     }
 
-    // -- actions -------------------------------------------------------------------------
+    // -- commands ------------------------------------------------------------------------
+
+    /// Every user action ends here (keys, palette, menus, buttons).
+    fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        match command {
+            Command::ShowList(f) => self.model.set_filter(f),
+            Command::NewTask => self
+                .composer
+                .update(cx, |input, cx| input.focus(window, cx)),
+            Command::ToggleSelected => self.on_selected(|s, id| {
+                let _ = s.toggle(id);
+            }),
+            Command::StarSelected => self.on_selected(|s, id| {
+                let _ = s.toggle_important(id);
+            }),
+            Command::RenameSelected => self.begin_edit(window, cx),
+            Command::DeleteSelected => {
+                if let Some(id) = self.model.selected {
+                    self.delete(DeleteTarget::One(id), cx);
+                }
+            }
+            Command::ClearCompleted => self.delete(DeleteTarget::Completed, cx),
+            Command::Undo => {
+                if let Some(removal) = self.model.take_undo() {
+                    self.store.restore(removal);
+                }
+            }
+            Command::Theme(mode) => app_ui::set_theme_mode(mode, window, cx),
+            Command::AddSamples => {
+                for title in SAMPLE_TASKS {
+                    let _ = self.store.add(title);
+                }
+                self.model.set_filter(Filter::All);
+            }
+        }
+        cx.notify();
+    }
+
+    /// Action handler that runs a command.
+    fn on<A: Action>(
+        command: Command,
+    ) -> impl Fn(&mut Self, &A, &mut Window, &mut Context<Self>) + 'static {
+        move |this, _, window, cx| this.run(command, window, cx)
+    }
+
+    fn on_selected(&self, f: impl FnOnce(&TodoStore, TodoId)) {
+        if let Some(id) = self.model.selected {
+            f(&self.store, id);
+        }
+    }
 
     fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let title = self.input.read(cx).value();
+        let title = self.composer.read(cx).value();
+        // Enter keeps the focus in the composer so the next task can be typed right away.
         if self.model.added(self.store.add(&title)) {
-            self.input
+            self.composer
                 .update(cx, |input, cx| input.set_value("", window, cx));
+        }
+        cx.notify();
+    }
+
+    fn focus_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.list_focus, cx);
+        self.model.focus_list();
+        cx.notify();
+    }
+
+    fn begin_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(title) = self.model.begin_edit() {
+            self.editor.update(cx, |input, cx| {
+                input.set_value(title, window, cx);
+                input.focus(window, cx);
+            });
+        }
+        cx.notify();
+    }
+
+    fn commit_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.model.editing else { return };
+        let title = self.editor.read(cx).value();
+        if self.model.renamed(self.store.rename(id, &title))
+            && !self.list_focus.contains_focused(window, cx)
+        {
+            window.focus(&self.list_focus, cx);
         }
         cx.notify();
     }
@@ -237,101 +363,189 @@ impl TodoScreen {
         }));
     }
 
-    fn undo(&mut self, cx: &mut Context<Self>) {
-        if let Some(removal) = self.model.take_undo() {
-            self.store.restore(removal);
+    // -- palette -------------------------------------------------------------------------
+
+    fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.palette.is_some() {
+            return;
+        }
+        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Tìm việc hoặc lệnh…"));
+        let events = cx.subscribe_in(&query, window, |this, _, event, window, cx| match event {
+            InputEvent::PressEnter { .. } => this.run_palette_selection(window, cx),
+            InputEvent::Change => {
+                if let Some(p) = &mut this.palette {
+                    p.selected = 0;
+                }
+                cx.notify();
+            }
+            _ => {}
+        });
+        query.update(cx, |input, cx| input.focus(window, cx));
+        self.palette = Some(PaletteState {
+            query,
+            selected: 0,
+            return_focus: window.focused(cx),
+            _events: events,
+        });
+        cx.notify();
+    }
+
+    fn close_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(p) = self.palette.take() {
+            match p.return_focus {
+                Some(handle) => window.focus(&handle, cx),
+                None => window.focus(&self.list_focus, cx),
+            }
         }
         cx.notify();
     }
 
-    fn on_selected(&mut self, f: impl FnOnce(&TodoStore, TodoId)) {
-        if let Some(id) = self.model.selected {
-            f(&self.store, id);
+    fn palette_entries(&self, cx: &App) -> Vec<commands::Entry> {
+        match &self.palette {
+            Some(p) => commands::search(&p.query.read(cx).value(), &self.model),
+            None => Vec::new(),
+        }
+    }
+
+    /// A palette result: reveal a task, or run a command.
+    fn open_entry(&mut self, entry: commands::Entry, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_palette(window, cx);
+        match entry {
+            commands::Entry::Task { id, .. } => {
+                if self.model.reveal(id) {
+                    window.focus(&self.list_focus, cx);
+                }
+                cx.notify();
+            }
+            commands::Entry::Run(command) => self.run(command, window, cx),
+        }
+    }
+
+    fn move_palette(&mut self, delta: isize, cx: &mut Context<Self>) {
+        let len = self.palette_entries(cx).len();
+        if let Some(p) = &mut self.palette
+            && len > 0
+        {
+            p.selected = (p.selected as isize + delta).rem_euclid(len as isize) as usize;
+            cx.notify();
+        }
+    }
+
+    fn run_palette_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let index = self.palette.as_ref().map_or(0, |p| p.selected);
+        if let Some(entry) = self.palette_entries(cx).get(index).cloned() {
+            self.open_entry(entry, window, cx);
         }
     }
 
     // -- composition -----------------------------------------------------------------------
 
-    fn sidebar(&self, compact: bool, cx: &mut Context<Self>) -> Sidebar {
-        let items = Filter::ALL.map(|f| {
-            NavItem::new(
-                SharedString::from(format!("nav-{f:?}")),
-                filter_icon(f),
-                f.label(),
-            )
-            .count(self.model.count(f))
-            .selected(f == self.model.filter)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.set_filter(f);
-                cx.notify();
-            }))
-        });
-        Sidebar::new(Brand::new("Việc", "cần làm"))
-            .label("Danh sách")
-            .items(items)
-            .footer(format!("Rust core v{} · GPUI", env!("CARGO_PKG_VERSION")))
-            .compact(compact)
+    /// Top bar: app name left; search and theme right.
+    fn toolbar(&self, compact: bool, cx: &mut Context<Self>) -> (AppBrand, AnyElement) {
+        let open_palette = cx.listener(|this, _, window, cx| this.open_palette(window, cx));
+        let search = if compact {
+            IconButton::new("search", Icon::new(IconName::Search))
+                .tooltip("Tìm việc hoặc lệnh (Ctrl K)")
+                .on_click(open_palette)
+                .into_any_element()
+        } else {
+            SearchField::new("search", "Tìm việc hoặc lệnh")
+                .kbd("Ctrl K")
+                .on_click(open_palette)
+                .into_any_element()
+        };
+        // One quiet control cycles the theme; every mode is also in the palette.
+        let mode = app_ui::theme_mode(cx);
+        let next = match mode {
+            ThemeMode::System => ThemeMode::Light,
+            ThemeMode::Light => ThemeMode::Dark,
+            ThemeMode::Dark => ThemeMode::System,
+        };
+        let theme = IconButton::new("theme", Icon::new(Command::Theme(mode).icon()))
+            .tooltip(format!(
+                "{} → {}",
+                Command::Theme(mode).label_for(None),
+                Command::Theme(next).label_for(None)
+            ))
+            .on_click(
+                cx.listener(move |this, _, window, cx| this.run(Command::Theme(next), window, cx)),
+            );
+        (
+            AppBrand::new("xong"),
+            h_flex().child(search).child(theme).into_any_element(),
+        )
     }
 
-    fn header(&self, compact: bool) -> PageHeader {
+    /// The four lists as chips under the title (same structure as iOS / Android).
+    fn filters(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        h_flex()
+            .flex_wrap()
+            .gap(px(layout::TIGHT))
+            .children(Filter::ALL.map(|f| {
+                Chip::new(
+                    SharedString::from(format!("filter-{f:?}")),
+                    commands::list_icon(f),
+                    f.label(),
+                )
+                .count(self.model.count(f))
+                .selected(f == self.model.filter)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.run(Command::ShowList(f), window, cx)
+                }))
+            }))
+    }
+
+    fn header(&self) -> PageHeader {
         let h = self.model.header();
         let (from, generation) = h.progress_tween;
-        PageHeader::new(h.date, h.title, h.subtitle)
-            .aside(
-                Progress::new("Tiến độ", h.progress)
-                    .tween(from, generation)
-                    .full_width(compact),
-            )
-            .compact(compact)
+        PageHeader::new(h.title, h.subtitle).meta(
+            h.progress
+                .map(|p| ProgressRing::new(p).tween(from, generation)),
+        )
     }
 
-    fn composer(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let focused = self.input.read(cx).focus_handle(cx).is_focused(window);
-        let empty = self.input.read(cx).value().trim().is_empty();
+    fn composer(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let focused = self.composer.read(cx).focus_handle(cx).is_focused(window);
+        let empty = self.composer.read(cx).value().trim().is_empty();
+        let add = (!empty).then(|| {
+            IconButton::new("add", Icon::new(IconName::ArrowUp))
+                .filled()
+                .tooltip("Thêm (Enter)")
+                .on_click(cx.listener(|this, _, window, cx| this.add(window, cx)))
+        });
         div()
             .key_context("TodoComposer")
-            .on_action(cx.listener(|this, _: &FocusList, window, cx| {
-                window.focus(&this.list_focus, cx);
-                this.model.focus_list();
-                cx.notify();
-            }))
+            .on_action(cx.listener(|this, _: &FocusList, window, cx| this.focus_list(window, cx)))
             .child(
-                ComposerField::new(&self.input)
+                TextField::filled(&self.composer)
+                    .leading(Icon::new(IconName::Plus))
                     .state(if focused {
                         FieldState::Focused
                     } else {
                         FieldState::Idle
                     })
                     .error(self.model.error.clone().map(Into::into))
-                    .trailing(
-                        Button::primary("add", "Thêm")
-                            .disabled(empty)
-                            .on_click(cx.listener(|this, _, window, cx| this.add(window, cx))),
-                    ),
+                    .trailing(div().children(add)),
             )
     }
 
-    fn row(&self, spec: RowSpec, cx: &mut Context<Self>) -> ListRow {
+    fn row(&self, spec: RowSpec, cx: &mut Context<Self>) -> AnyElement {
         let id = spec.todo.id;
         let (toggle, star) = (self.store.clone(), self.store.clone());
         let star_button = spec.show_star.then(|| {
-            let glyph = if spec.todo.important {
-                Glyph::star_filled().pop(id, spec.star_animation)
+            let icon = if spec.todo.important {
+                Icon::star_filled().pop(id, spec.star_animation)
             } else {
-                Glyph::new(IconName::Star)
+                Icon::new(IconName::Star)
             };
-            IconButton::new(("star", id), glyph)
-                .tooltip(if spec.todo.important {
-                    "Bỏ gắn sao (S)"
-                } else {
-                    "Gắn sao (S)"
-                })
+            IconButton::new(("star", id), icon)
+                .tooltip(Command::StarSelected.label_for(Some(&spec.todo)))
                 .on_click(move |_, _, _| {
                     let _ = star.toggle_important(id);
                 })
         });
         let delete_button = spec.show_delete.then(|| {
-            IconButton::new(("remove", id), Glyph::new(IconName::Trash))
+            IconButton::new(("remove", id), Icon::new(IconName::Trash))
                 .tooltip("Xoá (Delete)")
                 .on_click(cx.listener(move |this, _, _, cx| this.delete(DeleteTarget::One(id), cx)))
         });
@@ -340,7 +554,49 @@ impl TodoScreen {
             (false, Some(g)) => RowAnimation::Enter(g),
             _ => RowAnimation::None,
         };
-        ListRow::new(id, spec.todo.title.clone())
+        let editor = spec.editing.then(|| {
+            div()
+                .flex_1()
+                .key_context("RowEditor")
+                .on_action(cx.listener(|this, _: &CancelEdit, window, cx| {
+                    this.model.cancel_edit();
+                    this.focus_list(window, cx);
+                }))
+                .child(TextField::inline(&self.editor))
+        });
+
+        // Context menu: the same commands as the keyboard, dispatched to the list.
+        let focus = self.list_focus.clone();
+        let todo = spec.todo.clone();
+        let menu = Rc::new(
+            move |menu: PopupMenu, _: &mut Window, _: &mut Context<PopupMenu>| {
+                let label = |c: Command| c.label_for(Some(&todo));
+                menu.action_context(focus.clone())
+                    .menu_with_icon(
+                        label(Command::ToggleSelected),
+                        Command::ToggleSelected.icon(),
+                        Box::new(ToggleSelected),
+                    )
+                    .menu_with_icon(
+                        label(Command::StarSelected),
+                        Command::StarSelected.icon(),
+                        Box::new(StarSelected),
+                    )
+                    .menu_with_icon(
+                        label(Command::RenameSelected),
+                        Command::RenameSelected.icon(),
+                        Box::new(RenameSelected),
+                    )
+                    .separator()
+                    .menu_with_icon(
+                        label(Command::DeleteSelected),
+                        Command::DeleteSelected.icon(),
+                        Box::new(DeleteSelected),
+                    )
+            },
+        );
+
+        let row = ListRow::new(id, spec.todo.title.clone())
             .checkbox(
                 Checkbox::new(id, spec.todo.done)
                     .animate(spec.done_animation)
@@ -349,78 +605,85 @@ impl TodoScreen {
                     }),
             )
             .done(spec.todo.done, spec.done_animation)
-            .actions(star_button, delete_button)
+            .editor(editor)
+            .action(star_button)
+            .action(delete_button)
             .selected(spec.selected)
-            .divider(spec.divider)
             .animation(animation)
+            .menu(menu)
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                 this.model.hover(id, *hovered);
                 cx.notify();
             }))
-            .on_click(cx.listener(move |this, _, window, cx| {
-                this.model.selected = Some(id);
-                this.model.keyboard_nav = false;
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                this.model.select(id);
                 window.focus(&this.list_focus, cx);
+                if event.click_count() >= 2 {
+                    this.begin_edit(window, cx);
+                }
                 cx.notify();
             }))
+            .on_right_mouse_down(cx.listener(move |this, _, window, cx| {
+                this.model.select(id);
+                window.focus(&this.list_focus, cx);
+                cx.notify();
+            }));
+
+        match (spec.editing, self.model.edit_error.clone()) {
+            (true, Some(error)) => div()
+                .child(row)
+                .child(
+                    div()
+                        .pl(px(layout::TEXT))
+                        .pb(px(layout::TIGHT))
+                        .child(Label::caption(error).tone(Tone::Danger)),
+                )
+                .into_any_element(),
+            _ => row.into_any_element(),
+        }
     }
 
     fn list(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let list_focused = self.list_focus.is_focused(window);
+        let list_focused = self.list_focus.contains_focused(window, cx);
         let entries = self.model.entries(list_focused);
         let filter = self.model.filter;
-        let footer = self.model.footer();
+        // The composer sits right above, so the empty state carries no button of its own.
         let empty = entries.is_empty().then(|| {
             let (title, body) = filter.empty_copy();
-            EmptyState::new(empty_icon(filter), title, body).key(self.model.filter_generation)
+            EmptyState::new(empty_icon(filter), title, body)
+                .celebrate(self.model.celebrates())
+                .key(self.model.filter_generation)
         });
+        let can_clear = self.model.can_clear_completed();
         let rows: Vec<AnyElement> = entries
             .into_iter()
             .map(|e| match e {
-                Entry::Row(spec) => self.row(spec, cx).into_any_element(),
-                Entry::CompletedGroup {
-                    count,
-                    open,
-                    divider,
-                } => SectionHeader::new("completed-group", format!("Đã xong · {count}"))
-                    .open(open)
-                    .divider(divider)
-                    .on_toggle(cx.listener(|this, _, _, cx| {
-                        this.model.show_completed = !this.model.show_completed;
-                        cx.notify();
-                    }))
+                Entry::Row(spec) => self.row(spec, cx),
+                Entry::CompletedGroup { count, open } => div()
+                    .pt(px(layout::STACK))
+                    .child(
+                        GroupHeader::new("completed-group", "Đã xong", count)
+                            .open(open)
+                            .action(can_clear.then(|| {
+                                Button::ghost("clear", "Xoá hết")
+                                    .size(ButtonSize::Sm)
+                                    .on_click(cx.listener(|this, _, window, cx| {
+                                        this.run(Command::ClearCompleted, window, cx)
+                                    }))
+                            }))
+                            .on_toggle(cx.listener(|this, _, _, cx| {
+                                this.model.show_completed = !this.model.show_completed;
+                                cx.notify();
+                            })),
+                    )
                     .into_any_element(),
             })
             .collect();
-
-        let samples = cfg!(debug_assertions).then(|| {
-            Button::quiet("samples", "Thêm việc mẫu").on_click(cx.listener(|this, _, _, cx| {
-                for title in SAMPLE_TASKS {
-                    let _ = this.store.add(title);
-                }
-                this.model.set_filter(Filter::All);
-                cx.notify();
-            }))
-        });
-        let clear = footer.can_clear.then(|| {
-            Button::quiet("clear", "Xoá việc đã xong")
-                .on_click(cx.listener(|this, _, _, cx| this.delete(DeleteTarget::Completed, cx)))
-        });
 
         div()
             .id("todo-list")
             .track_focus(&self.list_focus)
             .key_context("TodoList")
-            // Pointer use inside the list hides the keyboard focus indicator again.
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    if this.model.keyboard_nav {
-                        this.model.keyboard_nav = false;
-                        cx.notify();
-                    }
-                }),
-            )
             .on_action(cx.listener(|this, _: &SelectNext, _, cx| {
                 this.model.move_selection(1);
                 cx.notify();
@@ -429,43 +692,65 @@ impl TodoScreen {
                 this.model.move_selection(-1);
                 cx.notify();
             }))
-            .on_action(cx.listener(|this, _: &ToggleSelected, _, _| {
-                this.on_selected(|s, id| {
-                    let _ = s.toggle(id);
-                })
-            }))
-            .on_action(cx.listener(|this, _: &StarSelected, _, _| {
-                this.on_selected(|s, id| {
-                    let _ = s.toggle_important(id);
-                })
-            }))
-            .on_action(cx.listener(|this, _: &DeleteSelected, _, cx| {
-                if let Some(id) = this.model.selected {
-                    this.delete(DeleteTarget::One(id), cx);
-                }
-            }))
-            .child(
-                Card::new()
-                    .focused(list_focused && self.model.keyboard_nav)
-                    .crossfade(self.model.filter_generation)
-                    .children(empty)
-                    .children(rows)
-                    .child(
-                        ListFooter::new(footer.summary)
-                            .action(samples)
-                            .action(clear),
+            .on_action(cx.listener(Self::on::<ToggleSelected>(Command::ToggleSelected)))
+            .on_action(cx.listener(Self::on::<StarSelected>(Command::StarSelected)))
+            .on_action(cx.listener(Self::on::<RenameSelected>(Command::RenameSelected)))
+            .on_action(cx.listener(Self::on::<DeleteSelected>(Command::DeleteSelected)))
+            .child(self.composer(window, cx))
+            .child(div().h(px(layout::STACK)))
+            .children(empty)
+            .child(Fade::new(self.model.filter_generation).children(rows))
+    }
+
+    fn palette(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+        let p = self.palette.as_ref()?;
+        let items: Vec<PaletteItem> = self
+            .palette_entries(cx)
+            .into_iter()
+            .enumerate()
+            .map(|(i, entry)| {
+                let item = match &entry {
+                    commands::Entry::Task { title, done, .. } => PaletteItem::new(
+                        entry.group(),
+                        if *done {
+                            IconName::CircleCheck
+                        } else {
+                            IconName::Circle
+                        },
+                        title.clone(),
                     ),
-            )
+                    commands::Entry::Run(c) => {
+                        PaletteItem::new(c.group(), c.icon(), c.label(&self.model)).keys(c.keys())
+                    }
+                };
+                item.selected(i == p.selected)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_entry(entry.clone(), window, cx)
+                    }))
+            })
+            .collect();
+        Some(
+            div()
+                .key_context("Palette")
+                .on_action(
+                    cx.listener(|this, _: &ClosePalette, window, cx| {
+                        this.close_palette(window, cx)
+                    }),
+                )
+                .on_action(cx.listener(|this, _: &PaletteNext, _, cx| this.move_palette(1, cx)))
+                .on_action(cx.listener(|this, _: &PalettePrev, _, cx| this.move_palette(-1, cx)))
+                .child(CommandPalette::new(&p.query).items(items)),
+        )
     }
 
     fn toast(&self, cx: &mut Context<Self>) -> Option<Toast> {
         let toast = self.model.toast.as_ref()?;
-        let view = Toast::new(toast.id, toast.message.clone());
+        let view = Toast::new(toast.id, toast.message.clone()).icon(IconName::Trash);
         Some(match toast.removal {
             Some(_) => view.action(
                 "Hoàn tác",
                 "Ctrl Z",
-                cx.listener(|this, _, _, cx| this.undo(cx)),
+                cx.listener(|this, _, window, cx| this.run(Command::Undo, window, cx)),
             ),
             None => view,
         })
@@ -474,25 +759,36 @@ impl TodoScreen {
 
 impl Render for TodoScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let width = window.viewport_size().width;
-        let compact_sidebar = width < px(COMPACT_SIDEBAR);
-        let compact_header = width < px(COMPACT_HEADER);
-
+        let compact = window.viewport_size().width < px(layout::COMPACT_BREAK);
+        let (brand, actions) = self.toolbar(compact, cx);
         div()
             .size_full()
             .key_context("TodoScreen")
-            .on_action(cx.listener(|this, _: &FocusComposer, window, cx| {
-                this.input.update(cx, |input, cx| input.focus(window, cx));
-            }))
-            .on_action(cx.listener(|this, _: &Undo, _, cx| this.undo(cx)))
+            .on_action(cx.listener(Self::on::<FocusComposer>(Command::NewTask)))
+            .on_action(cx.listener(Self::on::<Undo>(Command::Undo)))
+            .on_action(cx.listener(Self::on::<ShowAll>(Command::ShowList(Filter::All))))
+            .on_action(cx.listener(Self::on::<ShowActive>(Command::ShowList(Filter::Active))))
+            .on_action(cx.listener(Self::on::<ShowImportant>(Command::ShowList(
+                Filter::Important,
+            ))))
+            .on_action(cx.listener(Self::on::<ShowCompleted>(Command::ShowList(
+                Filter::Completed,
+            ))))
+            .on_action(
+                cx.listener(|this, _: &OpenPalette, window, cx| this.open_palette(window, cx)),
+            )
             .child(
-                Page::new()
-                    .compact(compact_sidebar)
-                    .sidebar(self.sidebar(compact_sidebar, cx))
-                    .child(self.header(compact_header))
-                    .child(self.composer(window, cx))
+                AppShell::new()
+                    .compact(compact)
+                    .toolbar(brand, actions)
+                    .header(self.header())
+                    .child(self.filters(cx))
                     .child(self.list(window, cx))
-                    .overlay(self.toast(cx)),
+                    .toast(self.toast(cx))
+                    .modal(
+                        self.palette(cx),
+                        cx.listener(|this, _, window, cx| this.close_palette(window, cx)),
+                    ),
             )
     }
 }

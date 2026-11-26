@@ -1,15 +1,15 @@
-use gpui_kit::component::Icon;
+use gpui_kit::component::Icon as LucideIcon;
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use super::OnClick;
 use crate::IconName;
 use crate::theme::{
-    Palette, eid, mix,
+    Theme, eid, layout,
     motion::{self, Curve, Speed},
-    size,
 };
 
-/// Round checkbox. Open: 1pt `control` ring. Done: cream fill + black check.
+/// Round checkbox. Open: ring in `control` (hover: text). Done: the brand moment —
+/// `done` fill + `on_done` check (black + lime in light, lime + black in dark).
 /// `animate(Some(generation))` plays the completion animation once per generation.
 #[derive(IntoElement)]
 pub struct Checkbox {
@@ -39,12 +39,13 @@ impl Checkbox {
 }
 
 impl RenderOnce for Checkbox {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = Palette::get();
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::colors(cx);
         let id = self.id;
+        let check = 12.;
         let base = div()
             .id(eid("check", id, 0))
-            .size(px(size::CHECKBOX))
+            .size(px(layout::CHECKBOX))
             .flex_shrink_0()
             .rounded_full()
             .flex()
@@ -59,37 +60,28 @@ impl RenderOnce for Checkbox {
             });
         if !self.checked {
             return base
-                .border_1()
-                .border_color(p.control)
-                .hover(move |s| s.border_color(p.text_primary))
+                .border(px(1.5))
+                .border_color(c.control)
+                .hover(move |s| s.border_color(c.accent))
                 .into_any_element();
         }
+        let icon = LucideIcon::new(IconName::Check)
+            .size(px(check))
+            .text_color(c.on_done);
         match self.animate {
             Some(g) => base
-                .child(
-                    Icon::new(IconName::Check)
-                        .size(px(13.))
-                        .text_color(p.on_primary)
-                        .with_animation(
-                            eid("check-icon", id, g),
-                            motion::animation(Speed::Base, Curve::Spring),
-                            |icon, d| icon.size(px(13. * motion::scale(0.4, d))),
-                        ),
-                )
+                .child(icon.with_animation(
+                    eid("check-icon", id, g),
+                    motion::animation(Speed::Base, Curve::Spring),
+                    move |i, d| i.size(px(check * motion::scale(0.4, d))),
+                ))
                 .with_animation(
                     eid("check-fill", id, g),
                     motion::animation(Speed::Base, Curve::Standard),
-                    move |el, d| el.bg(mix(p.raised_fill, p.text_primary, d)),
+                    move |el, d| el.bg(c.done.opacity(d)),
                 )
                 .into_any_element(),
-            None => base
-                .bg(p.text_primary)
-                .child(
-                    Icon::new(IconName::Check)
-                        .size(px(13.))
-                        .text_color(p.on_primary),
-                )
-                .into_any_element(),
+            None => base.bg(c.done).child(icon).into_any_element(),
         }
     }
 }

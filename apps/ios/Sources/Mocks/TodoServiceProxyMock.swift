@@ -13,9 +13,12 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
         itemsPublisher = .init(items)
     }
 
+    /// Same rule as the core (`validate_title`): trimmed, not empty, at most 200 characters.
+    static let maxTitleLength = 200
+
     func add(title: String) -> Result<TodoItem, TodoServiceProxyError> {
-        let title = title.trimmingCharacters(in: .whitespaces)
-        guard !title.isEmpty else { return .failure(.emptyTitle) }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let error = Self.validationError(title) { return .failure(error) }
         nextID += 1
         let item = TodoItem(id: nextID, title: title, done: false, important: false)
         itemsPublisher.value.append(item)
@@ -31,6 +34,14 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError> {
         guard let i = itemsPublisher.value.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
         itemsPublisher.value[i].important.toggle()
+        return .success(itemsPublisher.value[i])
+    }
+
+    func rename(id: UInt64, title: String) -> Result<TodoItem, TodoServiceProxyError> {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let error = Self.validationError(title) { return .failure(error) }
+        guard let i = itemsPublisher.value.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
+        itemsPublisher.value[i].title = title
         return .success(itemsPublisher.value[i])
     }
 
@@ -56,6 +67,12 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {
         for i in 1...max(count, 1) { _ = add(title: "Việc mẫu \(i)") }
         return .success(count)
+    }
+
+    private static func validationError(_ trimmedTitle: String) -> TodoServiceProxyError? {
+        if trimmedTitle.isEmpty { return .emptyTitle }
+        if trimmedTitle.count > maxTitleLength { return .titleTooLong(max: maxTitleLength) }
+        return nil
     }
 }
 

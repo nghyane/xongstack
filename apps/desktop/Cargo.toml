@@ -6,6 +6,6 @@ edition = "2024"
 [dependencies]
 app_core.workspace = true
 app_ui.workspace = true
-chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+
 futures-util.workspace = true
 gpui-kit = "0.7"

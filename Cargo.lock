@@ -205,7 +205,6 @@ version = "0.1.0"
 dependencies = [
  "app_core",
  "app_ui",
- "chrono",
  "futures-util",
  "gpui-kit",
 ]

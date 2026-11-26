@@ -1,32 +1,28 @@
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
-use super::{Glyph, Label, OnClick, Tone};
+use super::{BrandMark, Button, ButtonSize, ButtonVariant, Icon, Label, OnClick, Tone};
 use crate::IconName;
 use crate::theme::{
-    Palette, Surface as _, eid, frame, layout,
+    Theme, eid, layout,
     motion::{self, Curve, Speed},
-    size,
+    overlay_surface,
 };
-use crate::tokens::surface::STROKE_WIDTH;
 
-/// Progress with a label: hairline track, cream fill. `tween(from, generation)` animates
+/// Completion pie: a thin outline with the done share filled from 12 o'clock. A pie
+/// reads as progress; a bare arc reads as "loading". `tween(from, generation)` animates
 /// from the previous value once per generation (never under reduced motion).
 #[derive(IntoElement)]
-pub struct Progress {
-    label: SharedString,
+pub struct ProgressRing {
     value: f32,
     tween: Option<(f32, u64)>,
-    full_width: bool,
 }
 
-impl Progress {
-    pub fn new(label: impl Into<SharedString>, value: f32) -> Self {
+impl ProgressRing {
+    pub fn new(value: f32) -> Self {
         Self {
-            label: label.into(),
             value: value.clamp(0., 1.),
             tween: None,
-            full_width: false,
         }
     }
     pub fn tween(mut self, from: f32, generation: u64) -> Self {
@@ -35,58 +31,82 @@ impl Progress {
         }
         self
     }
-    pub fn full_width(mut self, on: bool) -> Self {
-        self.full_width = on;
-        self
-    }
 }
 
-impl RenderOnce for Progress {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = Palette::get();
+fn pie_canvas(value: f32, outline: Hsla, fill: Hsla) -> impl IntoElement {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+    let size = layout::RING;
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let stroke = 1.5;
+            let c = point(
+                bounds.origin.x + px(size / 2.),
+                bounds.origin.y + px(size / 2.),
+            );
+            let at =
+                |r: f32, angle: f32| point(c.x + px(r * angle.cos()), c.y + px(r * angle.sin()));
+            let top = -FRAC_PI_2;
+            // Outline.
+            let r = (size - stroke) / 2.;
+            let mut ring = PathBuilder::stroke(px(stroke));
+            ring.move_to(at(r, top));
+            ring.arc_to(point(px(r), px(r)), px(0.), false, true, at(r, top + PI));
+            ring.arc_to(point(px(r), px(r)), px(0.), false, true, at(r, top));
+            if let Ok(p) = ring.build() {
+                window.paint_path(p, outline);
+            }
+            // Filled wedge, inset from the outline.
+            if value <= 0.001 {
+                return;
+            }
+            let r = size / 2. - stroke - 1.5;
+            let radii = point(px(r), px(r));
+            let mut pie = PathBuilder::fill();
+            if value >= 0.999 {
+                pie.move_to(at(r, top));
+                pie.arc_to(radii, px(0.), false, true, at(r, top + PI));
+                pie.arc_to(radii, px(0.), false, true, at(r, top));
+            } else {
+                pie.move_to(c);
+                pie.line_to(at(r, top));
+                pie.arc_to(radii, px(0.), value > 0.5, true, at(r, top + value * TAU));
+                pie.close();
+            }
+            if let Ok(p) = pie.build() {
+                window.paint_path(p, fill);
+            }
+        },
+    )
+    .size(px(size))
+}
+
+impl RenderOnce for ProgressRing {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::colors(cx);
         let to = self.value;
-        let fill = div().h_full().rounded_full().bg(p.text_primary);
-        let fill = match self.tween {
-            Some((from, g)) if !motion::reduced() => fill
+        let base = div().size(px(layout::RING)).flex_shrink_0();
+        match self.tween {
+            Some((from, g)) if !motion::reduced() => base
                 .with_animation(
-                    eid("progress", g, 0),
+                    eid("ring", g, 0),
                     motion::animation(Speed::Slow, Curve::Standard),
-                    move |el, d| el.w(relative(from + (to - from) * d)),
+                    move |el, d| el.child(pie_canvas(from + (to - from) * d, c.control, c.done)),
                 )
                 .into_any_element(),
-            _ => fill.w(relative(to)).into_any_element(),
-        };
-        v_flex()
-            .map(|el| {
-                if self.full_width {
-                    el.w_full()
-                } else {
-                    el.w(px(layout::ASIDE))
-                }
-            })
-            .gap(px(layout::STACK))
-            .child(
-                h_flex()
-                    .justify_between()
-                    .child(Label::caption(self.label))
-                    .child(Label::caption(format!("{:.0}%", to * 100.)).tone(Tone::Primary)),
-            )
-            .child(
-                div()
-                    .h(px(4.))
-                    .w_full()
-                    .rounded_full()
-                    .bg(p.hairline)
-                    .child(fill),
-            )
+            _ => base
+                .child(pie_canvas(to, c.control, c.done))
+                .into_any_element(),
+        }
     }
 }
 
-/// Bottom toast: capsule surface, message, optional action ("Hoàn tác") with a key hint.
+/// Floating message at the bottom of the panel, optionally with an action and its key.
 /// Animates in once per `id`.
 #[derive(IntoElement)]
 pub struct Toast {
     id: u64,
+    icon: Option<IconName>,
     message: SharedString,
     action: Option<(SharedString, SharedString, OnClick)>,
 }
@@ -95,55 +115,48 @@ impl Toast {
     pub fn new(id: u64, message: impl Into<SharedString>) -> Self {
         Self {
             id,
+            icon: None,
             message: message.into(),
             action: None,
         }
     }
+    pub fn icon(mut self, icon: IconName) -> Self {
+        self.icon = Some(icon);
+        self
+    }
     pub fn action(
         mut self,
         label: impl Into<SharedString>,
-        hint: impl Into<SharedString>,
+        keys: impl Into<SharedString>,
         f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     ) -> Self {
-        self.action = Some((label.into(), hint.into(), Box::new(f)));
+        self.action = Some((label.into(), keys.into(), Box::new(f)));
         self
     }
 }
 
 impl RenderOnce for Toast {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = Palette::get();
-        let r = px(size::INPUT / 2.);
-        let inner = size::INPUT - 2. * STROKE_WIDTH;
-        frame(&p, r, None)
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let theme = Theme::of(cx);
+        let inner = layout::TOAST;
+        overlay_surface(theme)
+            .rounded_full()
             .relative()
             .child(
-                // Capsule like the composer: same height, text at the surface inset,
-                // the action concentric (same inset on every side).
                 h_flex()
                     .h(px(inner))
-                    .gap(px(layout::INSET))
-                    .pl(px(layout::INSET))
-                    .pr(px((inner - layout::CONTROL) / 2.))
-                    .raised_fill(&p, r)
-                    .child(Label::secondary(self.message).tone(Tone::Primary))
-                    .when_some(self.action, |el, (label, hint, f)| {
+                    .pl(px(layout::ROW_PAD + layout::STACK))
+                    .pr(px((inner - layout::BUTTON_SM) / 2.))
+                    .gap(px(layout::GAP))
+                    .when_some(self.icon, |el, icon| el.child(Icon::new(icon).small()))
+                    .child(Label::callout(self.message))
+                    .when_some(self.action, |el, (label, keys, f)| {
                         el.child(
-                            h_flex()
-                                .id(eid("toast-action", self.id, 0))
-                                .h(px(layout::CONTROL))
-                                .gap(px(layout::STACK))
-                                .px(px(layout::GAP))
-                                .rounded_full()
-                                .cursor_pointer()
-                                .hover(move |s| s.bg(p.hover))
-                                .child(Glyph::new(IconName::Undo2).size(14.))
-                                .child(
-                                    div()
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .child(Label::secondary(label).tone(Tone::Primary)),
-                                )
-                                .child(Label::caption(hint).tone(Tone::Tertiary))
+                            Button::ghost(("toast-action", self.id), label)
+                                .size(ButtonSize::Sm)
+                                .variant(ButtonVariant::Ghost)
+                                .icon(IconName::Undo2)
+                                .kbd(keys)
                                 .on_click(f),
                         )
                     }),
@@ -156,12 +169,15 @@ impl RenderOnce for Toast {
     }
 }
 
-/// Empty list: feature icon (accent) in a ghost circle, title, hint.
+/// Empty list: icon in a soft circle, title, hint, optional action. `celebrate()` swaps
+/// the icon for the lime brand mark — the "everything is done" moment.
 #[derive(IntoElement)]
 pub struct EmptyState {
     icon: IconName,
+    celebrate: bool,
     title: SharedString,
     body: SharedString,
+    action: Option<Button>,
     key: u64,
 }
 
@@ -173,10 +189,20 @@ impl EmptyState {
     ) -> Self {
         Self {
             icon,
+            celebrate: false,
             title: title.into(),
             body: body.into(),
+            action: None,
             key: 0,
         }
+    }
+    pub fn celebrate(mut self, on: bool) -> Self {
+        self.celebrate = on;
+        self
+    }
+    pub fn action(mut self, button: Option<Button>) -> Self {
+        self.action = button;
+        self
     }
     /// Replays the entrance animation when the key changes (e.g. filter switch).
     pub fn key(mut self, key: u64) -> Self {
@@ -186,28 +212,73 @@ impl EmptyState {
 }
 
 impl RenderOnce for EmptyState {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let p = Palette::get();
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let c = Theme::colors(cx);
         v_flex()
             .items_center()
-            .py(px(layout::SECTION * 2.))
-            .gap(px(layout::GAP))
-            .child(
+            .py(px(layout::SECTION_GAP * 3.))
+            .gap(px(layout::STACK))
+            .child(div().mb(px(layout::STACK)).child(if self.celebrate {
+                BrandMark::new(layout::EMPTY_ICON)
+                    .identity()
+                    .into_any_element()
+            } else {
                 div()
-                    .size(px(size::ICON_BUTTON))
+                    .size(px(layout::EMPTY_ICON))
                     .rounded_full()
-                    .ghost(&p)
+                    .bg(c.hover)
                     .flex()
                     .items_center()
                     .justify_center()
-                    .child(Glyph::new(self.icon).tone(Tone::Accent).size(20.)),
-            )
-            .child(Label::title(self.title))
-            .child(Label::secondary(self.body))
+                    .child(Icon::new(self.icon))
+                    .into_any_element()
+            }))
+            .child(Label::headline(self.title))
+            .child(Label::callout(self.body).tone(Tone::Secondary))
+            .when_some(self.action, |el, b| {
+                el.child(div().mt(px(layout::STACK)).child(b))
+            })
             .with_animation(
                 eid("empty", self.key, 0),
                 motion::animation(Speed::Slow, Curve::Decelerate),
                 |el, d| el.opacity(d).top(px(motion::travel(6., d))),
             )
+    }
+}
+
+/// Fades its content in when `key` changes (e.g. switching lists); 0 = no animation.
+#[derive(IntoElement)]
+pub struct Fade {
+    key: u64,
+    children: Vec<AnyElement>,
+}
+
+impl Fade {
+    pub fn new(key: u64) -> Self {
+        Self {
+            key,
+            children: Vec::new(),
+        }
+    }
+    pub fn children(mut self, els: impl IntoIterator<Item = impl IntoElement>) -> Self {
+        self.children
+            .extend(els.into_iter().map(IntoElement::into_any_element));
+        self
+    }
+}
+
+impl RenderOnce for Fade {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let content = v_flex().children(self.children);
+        match self.key {
+            0 => content.into_any_element(),
+            k => content
+                .with_animation(
+                    eid("fade", k, 0),
+                    motion::animation(Speed::Fast, Curve::Standard),
+                    |el, d| el.opacity(d),
+                )
+                .into_any_element(),
+        }
     }
 }

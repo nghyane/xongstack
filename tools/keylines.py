@@ -15,7 +15,7 @@ from collections import Counter
 
 from PIL import Image, ImageDraw
 
-THRESHOLD = 55  # ink vs the darkest surfaces (#1C1C1E etc.)
+THRESHOLD = 40  # ink = this far (max channel difference) from the box's background
 GAP = 7         # px of background that separates two elements on a line
 TOLERANCE = 1   # px
 EDGE = 10       # ignore ink this close to the box sides: surface strokes, not content
@@ -25,8 +25,12 @@ RUN = 0.6       # a horizontal ink run over this share of the box width is a str
 CURVE = 26      # rounded ends of such a stroke reach this far in from the box sides
 
 
+BG = (0, 0, 0)  # set per box in main(): the most common colour, i.e. the surface
+
+
 def ink(img, x, y):
-    return max(img.getpixel((x, y))) > THRESHOLD
+    p = img.getpixel((x, y))
+    return max(abs(p[i] - BG[i]) for i in range(3)) > THRESHOLD
 
 
 def stroke_mask(img, x0, y0, x1, y1):
@@ -80,6 +84,10 @@ def main():
     a = ap.parse_args()
     img = Image.open(a.png).convert("RGB")
     x0, y0, x1, y1 = a.box
+    global BG
+    region = img.crop((x0, y0, x1, y1))
+    pixels = region.get_flattened_data() if hasattr(region, "get_flattened_data") else region.getdata()
+    BG = Counter(pixels).most_common(1)[0][0]
     masked = stroke_mask(img, x0, y0, x1, y1)
     rows = []
     for ya, yb in lines(img, x0, y0, x1, y1, masked):

@@ -24,6 +24,8 @@ interface TodoRepository {
     fun add(title: String): Result<Todo>
     fun toggle(id: Long): Result<Todo>
     fun toggleImportant(id: Long): Result<Todo>
+    /** Renames an item; the title is validated (trimmed, not empty, not too long) like [add]. */
+    fun rename(id: Long, title: String): Result<Todo>
     /** Removes an item; the repository keeps an undo token for [undoLastRemoval]. */
     fun remove(id: Long): Result<Unit>
     /** Removes finished items, returns how many were removed (undoable). */

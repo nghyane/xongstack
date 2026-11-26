@@ -1,97 +1,79 @@
-# Màn hình: Danh sách công việc (Todo list)
+# Màn hình: Danh sách công việc (xong)
 
-Spec chung cho cả 3 nền tảng. Cách vẽ từng phần: `docs/DESIGN.md` (component) và mục Style bên dưới.
+Copy theo giọng văn trong `docs/BRAND.md`.
+
+Spec hành vi chung cho cả 3 nền tảng. Cách vẽ: `docs/DESIGN.md`. Trạng thái để review (desktop): `apps/desktop/src/scenarios.rs`.
 
 ## Dữ liệu (từ core)
-- `TodoStore.subscribe()` → snapshot + diff. Mỗi item: `id`, `title`, `done`, `important`.
-- Hành động: `add(title)`, `toggle(id)`, `toggle_important(id)`, `remove(id)`, `clear_completed()`, `import_samples(n)` (async).
-- Lỗi validate từ core (`EmptyTitle`, `TitleTooLong`) hiển thị dưới ô nhập (chữ accent, viền ô nhập accent).
+- `TodoStore.subscribe()` → snapshot + diff. Mỗi việc: `id`, `title`, `done`, `important`.
+- Hành động: `add`, `toggle`, `toggle_important`, `rename`, `remove`, `clear_completed`, `restore`, `import_samples` (async).
+- Lỗi validate (`EmptyTitle`, `TitleTooLong`) — cùng một luật cho thêm và sửa tên — hiện dưới ô đang nhập, chữ `danger`.
 
-## Bộ lọc (smart lists) — thuần UI, không đổi core
-| Key | Nhãn | Icon | Điều kiện |
+## Danh sách thông minh (lọc hiển thị, không đổi core)
+| Danh sách | Icon | Điều kiện | Phím |
 |---|---|---|---|
-| all | Tất cả | inbox | mọi item |
-| active | Đang làm | circle | `!done` |
-| important | Quan trọng | star | `important` |
-| completed | Đã xong | circle-check | `done` |
+| Tất cả | inbox | mọi việc | Ctrl 1 |
+| Đang làm | circle | `!done` | Ctrl 2 |
+| Quan trọng | star | `important` | Ctrl 3 |
+| Đã xong | circle-check | `done` | Ctrl 4 |
 
-Mỗi mục có badge đếm số lượng.
+Icon đơn sắc (`icon`, mục đang chọn → `text`).
 
-## Bố cục
-- **Desktop (≥ 900px)**: sidebar 248px (logo, smart lists, phiên bản core) + vùng nội dung, rộng tối đa 760px, canh giữa.
-- **Mobile**: navigation title lớn = tên bộ lọc; bộ lọc là segmented control / chip ở trên danh sách.
+Mỗi mục có số đếm. "Tất cả" và "Quan trọng" gom việc đã xong xuống nhóm **Đã xong · n** (thu gọn được, có nút "Xoá hết").
 
 ## Thành phần
-1. **Header** (`PageHeader` + `Progress`): overline ngày (`THỨ NĂM, 26 THÁNG 11`), tiêu đề display = tên bộ lọc, phụ đề `3 việc còn lại · 2 đã xong`, thanh tiến độ + phần trăm.
-2. **Composer** (`ComposerField` + `Button::primary`): icon `+`, ô nhập, nút "Thêm". Enter = thêm.
-3. **Danh sách** (`Card` + `ListRow`): hàng cao 52px, đường chia thụt thẳng hàng chữ.
-   - Checkbox tròn 20px: chưa xong = vòng 1pt `control`; xong = nền kem + dấu đen.
-   - Tiêu đề `body`; xong → gạch ngang + `textSecondary`.
-   - Sao: luôn hiện nếu `important` (tô đặc, accent), còn lại chỉ hiện khi hover/chọn (desktop).
-   - Xoá: icon thùng rác, chỉ hiện khi hover/chọn (desktop) / vuốt (mobile).
-4. **Empty state** (`EmptyState`): icon accent trong vòng ghost, tiêu đề, mô tả theo từng bộ lọc.
-5. **Footer card** (`ListFooter`): "Xoá việc đã xong" (ẩn khi không có việc xong) + "Thêm việc mẫu" (chỉ bản debug).
+1. **Tiêu đề**: tên danh sách; dòng phụ: bánh tiến độ nhỏ + `Còn 3 việc · xong 1` (xong hết: `Xong cả 4 việc`; trống: chỉ "Chưa có việc nào").
+2. **Bộ lọc**: chip dưới tiêu đề (icon · tên · số, số ẩn khi 0).
+3. **Ô nhập**: desktop ngay trên danh sách (nền nhạt, focus thì nổi lên); mobile nổi ở đáy. `+` · "Việc gì tiếp theo?"; có chữ → nút gửi tròn. Enter thêm và **giữ focus**.
+4. **Hàng việc**: checkbox · tên · sao (luôn hiện nếu quan trọng, tô đặc) · thùng rác (chỉ khi hover/chọn). Việc xong: gạch ngang, chữ phụ.
+5. **Trống**: icon trong vòng nền nhạt, tiêu đề, mô tả theo danh sách (không nút — ô nhập ngay trên). "Đang làm" trống vì đã xong hết → **ăn mừng**: chấm xong chanh, "Xong hết rồi · Nghỉ tay chút đi."
+6. **Toast**: viên nang nổi ở đáy: "Đã xoá “…”" + "Hoàn tác (Ctrl Z)", tự đóng 5s.
+7. **Tìm** (desktop, Ctrl K hoặc ô tìm trên thanh trên): gõ → việc khớp tên trước (tối đa 6, không dấu), rồi lệnh đang dùng được (nhóm Danh sách / Thao tác / Giao diện). Chọn việc → chuyển sang danh sách chứa nó, mở nhóm "Đã xong" nếu cần, chọn việc đó.
+8. **Menu ngữ cảnh**: chuột phải (desktop) / nhấn giữ (mobile): đánh dấu xong, gắn sao, sửa tên, xoá.
 
 ## Hành vi
-- **Xoá có hoàn tác**: xoá 1 việc hoặc "Xoá việc đã xong" → toast `Đã xoá “…” · Hoàn tác` ở đáy, tự đóng sau 5s. Hoàn tác đưa item về đúng vị trí cũ (core: `remove`/`clear_completed` trả `Removal`, `restore`). Không hỏi xác nhận.
-- **Việc đã xong**: trong "Tất cả" và "Quan trọng", việc xong gom xuống nhóm `ĐÃ XONG · n` thu gọn được. Việc vừa tick **đứng yên tại chỗ ~640ms** (settle) rồi mới chuyển nhóm, để người dùng thấy phản hồi.
-- **Ô nhập**: focus → viền 1pt `control`; lỗi xoá ngay khi gõ lại; ô trống → nút "Thêm" dạng ghost, không bấm được.
-- **Hành động ẩn** (sao, xoá trên desktop): chỉ *render* khi hover/chọn — không để vùng bấm vô hình. Sao đã gắn luôn hiện, dạng **tô đặc** (không chỉ đổi màu).
-- "Thêm việc mẫu" chỉ có ở bản debug.
+- **Xoá có hoàn tác**, không hỏi xác nhận; hoàn tác đưa việc về đúng chỗ.
+- **Việc vừa xong đứng yên ~640ms** rồi mới vào nhóm "Đã xong".
+- **Sửa tên tại chỗ**: double-click, Enter hoặc F2 (desktop) / chạm tên (mobile). Enter lưu, Esc huỷ, rời ô thì giữ nếu hợp lệ.
+- **Chọn**: click hoặc phím; hàng chọn có nền `selected` khi danh sách có focus và hiện hành động.
+- **Hành động ẩn = không render** (không có vùng bấm vô hình).
+- **Theme**: theo hệ thống; nút ☀/☾ trên thanh trên xoay vòng Theo hệ thống → Sáng → Tối; cả ba cũng có trong bảng lệnh.
+- "Thêm việc mẫu" chỉ ở bản debug (bảng lệnh).
 
 ## Bàn phím (desktop)
 | Phím | Ngữ cảnh | Hành động |
 |---|---|---|
-| ↑/↓, k/j | danh sách | chọn hàng (thanh kem bên trái, viền card `control`) |
-| Space / Enter | danh sách | tick / bỏ tick |
+| ↑ ↓ / k j | danh sách | chọn hàng |
+| Space | danh sách | tick / bỏ tick |
+| Enter, F2 | danh sách | sửa tên |
 | S | danh sách | gắn / bỏ sao |
-| Delete / Backspace | danh sách | xoá (có hoàn tác) |
-| N, Ctrl/Cmd+N | mọi nơi | focus ô nhập |
+| Delete, Backspace | danh sách | xoá (có hoàn tác) |
+| N, Ctrl N | danh sách / mọi nơi | focus ô nhập |
 | Esc, ↓ | ô nhập | về danh sách |
-| Ctrl/Cmd+Z | ngoài ô nhập | hoàn tác xoá |
+| Esc | đang sửa tên | huỷ |
+| Ctrl K | mọi nơi | tìm việc hoặc lệnh (↑ ↓ chọn, Enter mở/chạy, Esc đóng) |
+| Ctrl 1–4 | mọi nơi | chuyển danh sách |
+| Ctrl Z | ngoài ô nhập | hoàn tác xoá |
 
 ## Co giãn (desktop)
-- Kích thước tối thiểu 640×520.
-- < 900px: sidebar thu thành cột icon 64px (tooltip có tên + số đếm).
-- < 760px: thanh tiến độ xuống dòng dưới tiêu đề.
+Một cột rộng tối đa 680 cho mọi cỡ. Tối thiểu 640×520. < 860px: lề 40 → 20, nút tìm kiếm chỉ còn icon.
 
-## Motion (token `motion` trong tokens.json)
+## Motion (`tokens.json > motion`)
 | Sự kiện | Hiệu ứng |
 |---|---|
-| Tick xong | nền checkbox fade (base, standard) + dấu ✓ pop (spring); chữ chuyển sang `textSecondary` |
+| Tick | nền checkbox → `done` (base, standard) + ✓ pop (spring); chữ → phụ |
 | Gắn sao | sao pop (spring) |
-| Thêm việc / hoàn tác | hàng fade + trượt lên 8px (slow, decelerate) |
-| Xoá | mờ trong nửa đầu, thu chiều cao suốt thời gian (base, **standard**) → rồi mới commit vào core |
-| Tiến độ | tween độ rộng (slow); không animate khi giảm chuyển động |
-| Đổi bộ lọc | crossfade danh sách (fast) |
-| Toast | fade + trượt 12px (base, decelerate) |
-| Giảm chuyển động | bỏ transform/scale/height, chỉ fade 100ms (desktop: `APP_REDUCE_MOTION=1`; iOS: Reduce Motion; Android: animator scale = 0) |
-
-## Trạng thái để review (desktop `scenarios.rs`)
-default · empty · many · long-titles · completed-collapsed · filter-important · filter-active-empty · typing · error · toast · keyboard · narrow · minimum — chụp bằng `tools/snap.py`.
+| Thêm / hoàn tác | hàng fade + trượt lên 8px (slow, decelerate) |
+| Xoá | mờ nửa đầu, thu chiều cao (base, **standard**) → rồi commit vào core |
+| Tiến độ | bánh tròn tween (slow); không animate khi giảm chuyển động |
+| Đổi danh sách | crossfade (fast) |
+| Toast / bảng lệnh | fade + trượt (base / fast, decelerate) |
+| Giảm chuyển động | chỉ fade 100ms (desktop `APP_REDUCE_MOTION=1`; iOS Reduce Motion; Android animator scale 0) |
 
 ## Accessibility
-- Mọi cặp màu chữ/nền đạt WCAG AA, kiểm tự động (`scripts/check-design.py`).
-- Trạng thái không chỉ dựa vào màu (sao tô đặc, checkbox có dấu ✓, gạch ngang).
-- Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá.
-
-## Style (theo `design/reference-spec.md`)
-Chỉ chế độ tối. Nền đen + vệt sáng trung tính mờ phía trên.
-
-| Thành phần | Cách vẽ |
-|---|---|
-| Ô nhập | capsule cao 50, mặt `#1C1C1E` + viền 1pt gradient; icon `+` màu `control`; focus → viền `control`, lỗi → viền accent + chữ lỗi accent dưới ô |
-| Nút "Thêm" | nền kem, chữ đen; ô trống → ghost (viền `strokeTop`) + chữ mờ |
-| Card danh sách, toast | mặt + viền 1pt gradient, card bo 16, toast capsule |
-| Đường chia hàng | 1pt `strokeBottom`, thụt thẳng hàng chữ (48 desktop / 52 Android); giữa các phần thụt 16 |
-| Checkbox | vòng 1pt `control`; xong → nền kem + dấu đen |
-| Việc đã xong | chữ `textSecondary` + gạch ngang |
-| Sao | gắn → sao đặc accent; chưa → viền `control` (chỉ hiện khi hover/chọn) |
-| Mục sidebar / chip bộ lọc | chọn → mặt + hairline, chữ kem; chưa → chữ `textSecondary`/`control`; chip bo 8, cao 35 |
-| Tên app | serif: "Việc" kem + "cần làm" accent (như "Easy" + "Comix") |
-| Tiêu đề | serif 40 thường; nhãn ngày / "ĐÃ XONG" viết hoa giãn rộng, `textSecondary` |
-| Thanh tiến độ | track hairline cao 4, fill kem |
-| Cấm | bóng, glow, gradient fill, accent làm nền/nút/focus |
+- Mọi cặp chữ/nền đạt WCAG AA ở **cả sáng và tối** (`scripts/check-design.py`).
+- Trạng thái không chỉ dựa vào màu.
+- Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá, sửa tên.
 
 ## Ngôn ngữ
-Giao diện tiếng Việt (Inter, Playfair hỗ trợ đầy đủ dấu tiếng Việt).
+Giao diện tiếng Việt (Inter đủ dấu; iOS dùng SF Pro).

@@ -8,7 +8,17 @@
   - Listener: `SDKListener.onMainActor { ... }` (thêm extension cho mỗi callback interface mới) và **giữ `TaskHandle`**.
 - Màn hình `Screens/<Name>/`: `<Name>ScreenModels.swift` (ViewState + ViewAction), `<Name>ScreenViewModel.swift` (`@Observable`, `send(_:)`), `View/<Name>Screen.swift`.
 - View chỉ đọc `viewModel.state` và gọi `viewModel.send(...)`.
-- Style qua `DS`: màu/motion/radius sinh trong `DesignTokens.swift` (không sửa tay), typography + component trong `DesignSystem.swift`. Animation qua `DS.Motion.standard/pop(reduceMotion:)`, luôn đọc `@Environment(\.accessibilityReduceMotion)`.
+- Style qua `DS` (spec: `docs/DESIGN.md`, cột Mobile):
+  - `DesignTokens.swift` **sinh ra** (không sửa tay): `DS.Colors.<vai trò>` (sáng/tối theo hệ thống), `DS.Typescale`, `DS.Radius`, `DS.Layout`, `DS.Motion`.
+  - `DesignSystem.swift` viết tay: `DS.Typography` (vai trò chữ; giữ Dynamic Type), keyline iOS (`DS.Layout.screenPad/textKeyline/touchTarget`), `DS.Motion.standard/decelerate/pop/progress(reduceMotion:)`, component: `DSCheckbox`, `DSBrandMark`, `DSChip`, `DSProgressRing` (bánh), `DSPrimaryButtonStyle` / `DSGhostButtonStyle` / `DSRoundButtonStyle`, `DSToast`, `DSEmptyState` (`celebrate`), `.dsOverlaySurface(in:stroke:)`.
+  - Đơn sắc: `accent` = màu chữ, cho thứ người dùng tác động (nút chính, focus). Việc đã xong (checkbox, bánh tiến độ) dùng `done`/`onDone`. Icon dùng `icon`; màu khác chỉ mang nghĩa: `star` (chính ngôi sao), `danger` (lỗi, xoá); nền hành động tô đặc (vuốt) dùng `starFill`/`dangerFill` + `onFill`.
+  - Chiều sâu bằng tông: nội dung trên `surface`, không viền hàng/nhóm, không kẻ dòng. Chỉ lớp nổi (ô nhập dạng viên thuốc, toast) có `raised` + viền + bóng. Không gradient.
+  - Theme theo hệ thống (không `preferredColorScheme` trong app); tint app = `DS.Colors.accent`.
+  - Màn hình chỉ ghép component; thiếu kiểu → thêm vào `DesignSystem.swift`. Animation luôn đọc `@Environment(\.accessibilityReduceMotion)` (giảm chuyển động = chỉ fade). Vùng chạm ≥ 44pt.
+- Thương hiệu **xong** (`docs/BRAND.md`): copy phải giống hệt desktop (`apps/desktop/src/todo/model.rs`), giọng ngắn, không chấm than.
+  - Font: Be Vietnam Pro (`Resources/Fonts`, khai báo `UIAppFonts` trong `project.yml`) **chỉ** cho chữ hiển thị: tiêu đề lớn/thu gọn (`TodoApp`), `DS.Typography.display/headline`, wordmark. Nội dung giữ SF Pro.
+  - `DSBrandMark` (chấm xong) trùng hình checkbox đã tick → trong app chỉ dùng ở empty state ăn mừng (`identity`); không đặt cạnh tên app. Tên trong app = chữ "xong".
+  - Icon app: `Resources/Assets.xcassets/AppIcon` = `design/brand/app-icon-1024.png` (sinh bởi `tools/brand.py`) đổ nền mực #0A0A0B, bỏ alpha (iOS tự bo góc). Đổi icon: chạy lại `tools/brand.py`, rồi tạo lại bản phẳng (PIL `alpha_composite` lên #0A0A0B → RGB). Tên hiển thị: `CFBundleDisplayName: xong`.
 - Thao tác phá huỷ: proxy giữ token hoàn tác (`undoLastRemoval()`); ViewModel hiện toast 5s.
-- Mỗi màn hình có `#Preview` sáng + tối dùng mock.
+- Mỗi màn hình có `#Preview` (có dữ liệu + trống) × (sáng + tối) dùng mock.
 - Test: Swift Testing trong `UnitTests/`, dùng mock proxy (không cần Rust).

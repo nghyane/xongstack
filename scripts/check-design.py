@@ -6,9 +6,8 @@ left to verify are the inputs the design system is built from.
     python3 -I scripts/check-design.py
 
 1. generated   tokens.rs / DesignTokens.swift / DesignTokens.kt match tokens.json
-2. reference   colours, radii, sizes equal the values measured on the reference
-3. contrast    every pair in `contrast.rules` meets its WCAG minimum
-4. fonts       bundled fonts cover Vietnamese (skipped without `pip install fonttools`)
+2. contrast    every pair in `contrast.rules` meets its WCAG minimum, in every theme
+3. fonts       bundled fonts cover Vietnamese (skipped without `pip install fonttools`)
 """
 import json
 import subprocess
@@ -31,19 +30,6 @@ def generated():
     return [] if r.returncode == 0 else [(r.stdout + r.stderr).strip() or "generated tokens are stale"]
 
 
-def reference():
-    ref, out = TOKENS["reference"], []
-    for key, value in ref["color"].items():
-        actual = TOKENS["color"].get(key)
-        if actual is None or actual.upper() != value.upper():
-            out.append(f"color.{key}: token {actual} != measured {value}")
-    for group in ("radius", "size"):
-        for key, value in ref[group].items():
-            if TOKENS[group].get(key) != value:
-                out.append(f"{group}.{key}: token {TOKENS[group].get(key)} != measured {value}")
-    return out
-
-
 def luminance(hex_color):
     h = hex_color.lstrip("#")
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -52,12 +38,15 @@ def luminance(hex_color):
 
 
 def contrast():
-    out, color = [], TOKENS["color"]
-    for fg, bg, minimum in TOKENS["contrast"]["rules"]:
-        a, b = luminance(color[fg]), luminance(color[bg])
-        ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
-        if ratio < minimum:
-            out.append(f"{fg} on {bg}: {ratio:.2f} < {minimum}")
+    out = []
+    for theme, color in TOKENS["theme"].items():
+        if theme.startswith("$"):
+            continue
+        for fg, bg, minimum in TOKENS["contrast"]["rules"]:
+            a, b = luminance(color[fg][:7]), luminance(color[bg][:7])
+            ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+            if ratio < minimum:
+                out.append(f"{theme}: {fg} on {bg}: {ratio:.2f} < {minimum}")
     return out
 
 
@@ -78,7 +67,7 @@ def fonts():
 
 def main():
     failed = 0
-    for name, check in [("generated", generated), ("reference", reference), ("contrast", contrast), ("fonts", fonts)]:
+    for name, check in [("generated", generated), ("contrast", contrast), ("fonts", fonts)]:
         problems = check()
         if problems is None:
             print(f"skip {name} (pip install fonttools)")

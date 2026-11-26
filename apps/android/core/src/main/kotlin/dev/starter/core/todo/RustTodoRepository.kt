@@ -51,6 +51,7 @@ class RustTodoRepository(
     override fun add(title: String) = catching { service.add(title).toTodo() }
     override fun toggle(id: Long) = catching { service.toggle(id.toULong()).toTodo() }
     override fun toggleImportant(id: Long) = catching { service.toggleImportant(id.toULong()).toTodo() }
+    override fun rename(id: Long, title: String) = catching { service.rename(id.toULong(), title).toTodo() }
     override fun remove(id: Long) = catching { keep(service.remove(id.toULong())) }
     override fun clearCompleted(): Int = service.clearCompleted().let { keep(it); it.count().toInt() }
 
