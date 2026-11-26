@@ -98,7 +98,7 @@ Cùng ba tầng theo pattern Element X, cùng token sinh ra:
 - **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift` sinh ra, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery.
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối.
 
-Hai app mobile chưa được build trong môi trường tạo starter (không có Xcode / Android SDK); lớp Kotlin core chạy test trên JVM.
+App iOS chưa được build trong môi trường tạo starter (không có Xcode). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux: `scripts/setup-android-sdk.sh` rồi `scripts/test-android.sh`; chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
 
 ## Giới hạn hiện tại
 

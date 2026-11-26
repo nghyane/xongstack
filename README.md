@@ -66,4 +66,5 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 | Lớp Kotlin (`RustTodoRepository`) | `scripts/test-kotlin-jvm.sh` (JVM) |
 | Token, tương phản, font tiếng Việt | `scripts/check-design.py` |
 | Giao diện desktop | `tools/snap.py` (Xvfb, 2 theme) + `tools/keylines.py` (căn lề bằng số) |
-| UI iOS, Android | **Chưa build** trong môi trường tạo starter; chạy lần đầu trên máy có toolchain |
+| Android: build, Presenter, giao diện | `scripts/test-android.sh` (unit test JVM) + `tools/snap-android.sh` (Robolectric, 2 theme); chưa chạy trên emulator/máy thật |
+| UI iOS | **Chưa build** trong môi trường tạo starter; chạy lần đầu trên máy có toolchain |

@@ -28,3 +28,10 @@
 
 - Fake (không mockk) + Molecule + Turbine cho Presenter (`app/src/test`).
 - Kiểm tra lớp Kotlin core trên Linux không cần Android SDK: `scripts/test-kotlin-jvm.sh`.
+- Build + test thật trên Linux, không emulator, không `.so` Rust. Cài SDK một lần: `scripts/setup-android-sdk.sh` (→ `/opt/android-sdk`; Gradle đọc `ANDROID_HOME`, không commit `local.properties`). Gradle wrapper đã commit (`apps/android/gradlew`); JDK 21.
+  - `scripts/test-android.sh`: mọi unit test của `:app` (Presenter + ảnh render không ghi file) rồi chụp ảnh.
+  - `tools/snap-android.sh [scenario…]`: ảnh trên JVM (Robolectric native graphics + Roborazzi) → `target/snapshots-android/<name>-<light|dark>.png`, rồi **mở ảnh ra xem**. Máy 411×891dp, xhdpi: 1dp = 2px (chữ ở keyline 56dp = x 112).
+  - Hoặc `cd apps/android && ./gradlew :app:testDebugUnitTest` / `:app:assembleDebug`.
+- Thêm trạng thái để review = một `Scenario` trong `app/src/test/.../todolist/TodoListScreenshotTest.kt`, cùng tên scenario desktop khi cùng trạng thái. View stateless: dựng `TodoListState` trực tiếp, `eventSink = {}`.
+- Test chạy với `Application` trơn: không test nào chạm FFI hay `TodoApplication.todoRepository` (không có thư viện Rust trên JVM).
+- Đo keyline ảnh Android theo dp = px / 2: `tools/keylines.py` viết cho ảnh 1x (glyph đầu dòng ≤ 24px) nên coi checkbox 40px là chữ.

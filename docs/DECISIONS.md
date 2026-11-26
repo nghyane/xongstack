@@ -78,13 +78,19 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Kiểm chứng
 
-- **Mọi trạng thái cần review là một scenario**, chụp ở **cả hai theme** (`tools/snap.py`), xác định: cửa sổ ở góc, con trỏ ngoài cửa sổ, giảm chuyển động.
+- **Mọi trạng thái cần review là một scenario**, chụp ở **cả hai theme** (`tools/snap.py`), xác định: cửa sổ ở góc, con trỏ ngoài cửa sổ, giảm chuyển động. Android: `TodoListScreenshotTest` + `tools/snap-android.sh` (Robolectric trên JVM, không emulator), cùng tên khi cùng trạng thái.
 - **Luôn build binary trước khi chụp** (`snap.py` tự làm; `--no-build` chỉ khi chắc chắn). — Hai lần chụp nhầm binary cũ (sau `clippy`, sau `cargo test`).
 - **Mỗi lần chụp một Xvfb riêng, display ≥ 140.** — `:99` trùng Xvfb đang chạy.
 - **Cắt ảnh theo vị trí thật của cửa sổ** (`xdotool getwindowgeometry`). — Không có window manager, cửa sổ nằm ở x=2: ảnh từng có 2px đen bên trái và mất 2px bên phải.
 - **Công cụ đo phải đúng cho mọi theme.** — `keylines.py` ban đầu coi "mực" là pixel sáng, ra rỗng trên theme sáng; nay đo theo khác biệt với màu nền.
 - **Tách lỗi app với lỗi bài test** trước khi sửa.
-- **Ghi rõ phần chưa kiểm được** (UI iOS/Android chưa build ở đây).
+- **Ghi rõ phần chưa kiểm được** (UI iOS chưa build ở đây; app Android chưa chạy trên emulator/máy thật, chưa có `.so` Rust).
+- **Android SDK cài ngoài repo bằng `scripts/setup-android-sdk.sh`, cmdline-tools ghim 19.0 + SHA-1.** — Ở 23.0 (mới nhất), `sdkmanager` chỉ là vỏ của CLI `android` (native), mặc định gửi số liệu sử dụng.
+- **Setup cài đủ gói AGP cần: `platforms;android-36`, `build-tools;35.0.0`, `platform-tools`.** — Thiếu `platform-tools`, lần build đầu AGP tự tải nó giữa chừng.
+- **Toolchain Gradle là JDK 21, bytecode vẫn 17 (`compileOptions` + `jvmTarget` Kotlin).** — `jvmToolchain(17)` trên máy chỉ có JDK 21: "Cannot find a Java installation … languageVersion=17"; chỉ đổi toolchain thì vỡ "Inconsistent JVM-target" (Kotlin 21, javac 17). Robolectric cũng cần JDK 21: `android-all` của SDK 36 là class file 65 (Java 21).
+- **Gradle Android lấy Maven Central qua mirror của Google trước, Central làm dự phòng** (`apps/android/settings.gradle.kts`; Robolectric tải `android-all` lúc chạy test qua `robolectric.dependency.repo.url`). — Sau IP dùng chung, Central trả 429: "per-IP download limit for this file" cho jar lớn của Robolectric (`nativeruntime-dist-compat`), và "Your ip has exceeded rate limits" khi tải với cache Gradle trống (`kotlin-compiler-embeddable-2.2.21.pom`).
+- **Unit test Android dùng đúng phiên bản thư viện app ship** (`shouldResolveConsistentlyWith` trong `app/build.gradle.kts`). — Molecule kéo `androidx.core` 1.17 vào classpath test, app có 1.15: mọi ảnh vỡ `NoSuchFieldError: R$id.tag_compat_insets_dispatch`.
+- **Đo keyline ảnh Android (xhdpi) theo dp = px / 2.** — `tools/keylines.py` viết cho ảnh 1x: coi checkbox 40px là chữ, báo "text 36" cho mọi hàng.
 
 ## GPUI (gpui-kit 0.7)
 

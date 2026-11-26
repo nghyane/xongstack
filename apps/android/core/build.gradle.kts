@@ -3,6 +3,8 @@
 //  - src/main/jniLibs/<abi>/libapp_ffi.so          (built by scripts/build-android.sh)
 //  - dev.starter.core.todo.*                       (hand-written wrapper; the only code that
 //                                                   touches generated FFI types)
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -18,7 +20,11 @@ android {
     }
 }
 
-kotlin { jvmToolchain(17) }
+// Same JDK (21) and bytecode (Java 17) as :app, see app/build.gradle.kts.
+kotlin {
+    jvmToolchain(21)
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
 
 dependencies {
     // uniffi Kotlin bindings call Rust through JNA. Use the AAR so the native JNA lib is packaged.
