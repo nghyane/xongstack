@@ -1,6 +1,6 @@
 //! `app_ui` — the desktop design system (docs/DESIGN.md).
 //!
-//!   tokens.rs   generated from design/tokens.json — never edit
+//!   tokens.rs   design tokens (same names in iOS DesignTokens.swift, Android DesignTokens.kt)
 //!   theme.rs    private: colour roles per appearance, text roles, keylines, primitives
 //!   components  the only public way to draw: variants and states, no colours or sizes
 //!   gallery     every component in every state (`app_desktop --gallery`)
@@ -27,7 +27,7 @@ pub fn init(mode: ThemeMode, cx: &mut App) {
     theme::init_theme(mode, cx);
 }
 
-/// Asset source: the xong icon set (scripts/gen-icons.py), then gpui-kit's own assets
+/// Asset source: the xong icon set (`icons.rs`, assets/icons), then gpui-kit's own assets
 /// (used internally by gpui-component widgets).
 pub fn assets() -> impl AssetSource {
     theme::AppAssets

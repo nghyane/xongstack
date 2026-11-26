@@ -1,6 +1,0 @@
-{
-  "$comment": "Who the app is: the single source for its name and ids on every platform. Edit, then run `python3 -I scripts/gen-project.py` (renames everywhere, moves Kotlin packages). `--check` runs in scripts/test-all.sh.",
-  "name": "xong",
-  "appId": "dev.starter.app",
-  "package": "dev.starter"
-}

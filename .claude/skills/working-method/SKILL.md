@@ -48,7 +48,7 @@ Mỗi lời chê là một **triệu chứng**. Làm theo thứ tự:
 
 - Điều gì kiểm được thì kiểm trước khi trả lời, không trả lời theo trí nhớ.
   > Lỗi đã gặp: trả lời "không có viền"; đo lại thì có.
-- Bằng chứng phải phủ đúng điều mình khẳng định. Đo bốn pixel kênh đỏ không chứng minh được "khớp style". Đo trước các tín hiệu lớn nhất (nền, nhiệt độ màu, số màu, accent nằm ở đâu, số loại bề mặt), đủ RGB, ở nhiều vị trí.
+- Bằng chứng phải phủ đúng điều mình khẳng định. Với giao diện, bằng chứng đầu tiên là **nhìn ảnh và nghĩ** như một designer, rồi mới đến số đo, và chỉ đo chỗ mắt không chắc. Đo bốn pixel kênh đỏ không chứng minh được "khớp style"; nhìn cả ảnh thì thấy ngay bảng màu sai.
 - Luôn chạy bản build mới nhất. Xem ảnh ở kích thước thật, lấy toạ độ theo ảnh gốc chứ không theo ảnh thu nhỏ.
 - Trước khi sửa, tách lỗi của sản phẩm khỏi lỗi của công cụ đo.
 - Kiểm theo **đường thật của người dùng**: gõ phím vào app đang chạy, tắt rồi mở lại. Test logic và ảnh tĩnh có thể cùng xanh trong khi app hỏng.
@@ -65,7 +65,14 @@ Mỗi lời chê là một **triệu chứng**. Làm theo thứ tự:
   > Lỗi đã gặp: tự chấm giao diện 8/10; người dùng thấy "khá cơ bản".
 - Sai thì nhận ngắn gọn, nói nguyên nhân gốc và điều đã đổi để không lặp lại.
 
-## 7. Ghi nhớ đúng chỗ
+## 7. Đơn giản hoá, đừng dựng máy móc
+
+Agent viết code tốt; điểm yếu là kiểm chứng máy móc. Khi muốn "đảm bảo" điều gì bằng một script, checker hay công cụ đo, hỏi trước: một người có kinh nghiệm làm việc này thế nào? Thường câu trả lời là nhìn, dùng thử, nghĩ, rồi sửa thẳng trong code.
+- Không script cho việc sửa code làm được (đổi tên, tạo màn hình, đổi giá trị ở vài file).
+- Không test cho script, không công cụ đo chung.
+> Lỗi đã gặp: để "agent tự kiểm được", từng dựng 20 script, có cả script test script. Người dùng: dự án thật không có kiểu này, và cách kiểm thì máy móc, thiếu kinh nghiệm đơn giản hoá. Bỏ còn 8, không mất lỗi đáng kể nào.
+
+## 8. Ghi nhớ đúng chỗ
 
 - Quyết định đổi thì **sửa** dòng cũ và ghi lý do mới; không thêm một dòng mâu thuẫn. Tài liệu sai hại hơn thiếu tài liệu, vì agent sau sẽ làm theo nó.
 - Bẫy của công cụ hay môi trường (API, build, chụp ảnh) ghi thành bảng "vấn đề → cách làm" trong file quyết định.

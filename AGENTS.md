@@ -5,57 +5,60 @@
 ## Cách làm việc (mọi việc, mọi lần)
 
 1. **Đọc đúng yêu cầu.** Tách: người dùng *nói gì*, *muốn đạt gì*, mình *đang đoán gì*. Phạm vi thay đổi = phạm vi yêu cầu: hỏi về một nút thì không đổi cả style. Câu hỏi thì trả lời trước.
-2. **Hỏi khi lựa chọn đắt hoặc khó lùi** (bỏ một khả năng, đổi hướng thiết kế, xoá dữ liệu, push). Còn lại tự chọn mặc định hợp lý và nói rõ đã chọn gì.
+2. **Hỏi khi lựa chọn đắt hoặc khó lùi** (bỏ một khả năng, đổi hướng thiết kế, xoá dữ liệu). Còn lại tự chọn mặc định hợp lý và nói rõ đã chọn gì.
 3. **Viết spec trước code** khi việc lớn hơn một chỗ sửa. Vá theo từng lời chê làm style trộn.
-4. **Phản hồi là triệu chứng.** Hỏi "vì sao lỗi này *có thể* xảy ra?", sửa ở tầng sở hữu, tìm mọi chỗ cùng gốc (kể cả helper dùng chung). Một vùng bị chê lần hai → dừng vá, làm lại từ spec.
-5. **Kiểm bằng bằng chứng đúng tầm câu nói**: build mới, ảnh kích thước thật, cả hai theme, đo đủ RGB. Điều kiểm được thì kiểm, không trả lời theo trí nhớ.
+4. **Phản hồi là triệu chứng.** Hỏi "vì sao lỗi này *có thể* xảy ra?", sửa ở tầng sở hữu, tìm mọi chỗ cùng gốc. Một vùng bị chê lần hai → dừng vá, làm lại từ spec.
+5. **Kiểm bằng mắt và bằng tay, rồi mới bằng số.** Giao diện: chụp, mở ảnh, nhìn như người dùng, gọi tên chỗ tốt/chưa tốt, nghĩ vì sao, sửa, nhìn lại. Luồng chính: chạy app thật và làm thử. Chỉ đo khi mắt không chắc.
 6. **Báo cáo trung thực**: kết quả trước; đã kiểm gì, *chưa* kiểm gì; không tự chấm điểm khi chưa có chuẩn so.
-7. **Quyết định đổi → sửa đúng dòng cũ** trong `docs/DECISIONS.md`, không để hai luật mâu thuẫn.
+7. **Giữ codebase sạch như một dự án thật.** Không thêm script cho việc sửa code làm được (đổi tên app, tạo màn hình, đổi token ở ba file): làm thẳng trong code. Script chỉ cho việc máy làm, người không làm: build, sinh binding, chụp ảnh.
+8. **Quyết định đổi → sửa đúng dòng cũ** trong `docs/DECISIONS.md`, không để hai luật mâu thuẫn.
 
 Chi tiết và lỗi thật đằng sau từng mục: skill `working-method`, `ui-design`, `ui-architecture`, `ui-review` (`.claude/skills/`).
 
-## Nguyên tắc
+## Nguyên tắc code
 
-1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu"). Lỗi hiển thị lặp ở nhiều nơi → sửa component hoặc token, không vá màn hình.
+1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu" trong ARCHITECTURE). Lỗi hiển thị lặp ở nhiều nơi → sửa component hoặc token, không vá màn hình.
 2. **Màn hình chỉ ghép component.** Thiếu kiểu → thêm/sửa component + gallery. Khoảng cách chỉ từ `layout::*`.
-3. **Logic có test, giao diện có ảnh.** Quyết định nằm trong `model.rs` / `commands.rs` (unit test); trạng thái nhìn thấy nằm trong `scenarios.rs` (ảnh, cả hai theme).
-4. **Không sửa tay file sinh ra**: `apps/desktop/src/project.rs`, tên/id trong `apps/ios/project.yml`, `build.gradle.kts`, `strings.xml` (← `scripts/gen-project.py` từ `project.json`); `crates/ui/src/icons.rs`, `design/icons/svg/*`, `res/drawable/ic_*.xml`, `Assets.xcassets/Icons` (← `scripts/gen-icons.py`); `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
-5. Copy tiếng Việt. Sáng và tối luôn cùng được kiểm.
+3. **Logic có test, giao diện có ảnh.** Quyết định nằm trong `model.rs` / `commands.rs` (unit test); trạng thái nhìn thấy nằm trong `<screen>/scenarios.rs` (ảnh, cả hai theme).
+4. **Một giá trị, ba nền tảng, cùng tên**: token (`tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt`), icon (`crates/ui/assets/icons`, `res/drawable/ic_*`, `Assets.xcassets/Icons`), tên/id app (`project.rs`, `project.yml`, `build.gradle.kts` + `strings.xml`). Đổi một chỗ thì đổi cả ba trong cùng commit.
+5. Chỉ binding là sinh ra (`scripts/gen-bindings.sh` → `apps/ios/Generated/*`, `app_ffi.kt`): không sửa tay.
+6. Copy tiếng Việt. Sáng và tối luôn cùng được xem.
 
 ## Vòng làm việc
 
 ```bash
 # 1. sửa
-# 2. logic
+# 2. logic + tương tác
 cargo test --workspace
-# 3. giao diện: chụp (tự build), rồi MỞ ẢNH ra xem ở kích thước thật
-python3 -I tools/snap.py                      # mọi scenario + gallery, sáng + tối
+# 3. giao diện: chụp rồi MỞ ẢNH ra xem
+python3 -I tools/snap.py                      # mọi scenario + gallery, sáng + tối → target/snapshots/
 python3 -I tools/snap.py default --theme dark # chỉ một
-python3 -I tools/snap.py --compare DIR        # so với ảnh đã duyệt, xuất diff-*.png
-python3 -I tools/keylines.py target/snapshots/default-light.png --box 220 0 900 500   # căn lề bằng số
+python3 -I tools/snap.py --compare DIR        # đổi cấu trúc mà giao diện phải giữ nguyên: so từng pixel
 # 4. trước khi commit
 scripts/test-all.sh
 ```
 
-Thêm màn hình (desktop) = `python3 -I scripts/new-screen.py <tên> "<Tiêu đề>"` (khung chuẩn + nối vào app + scenario).
-Đổi tên / id app = sửa `project.json` rồi `python3 -I scripts/gen-project.py`.
-Sửa `gen-project.py` / `new-screen.py` / marker `@new-screen` → chạy `scripts/test-rename.sh` / `scripts/test-new-screen.sh` (bản sao, target riêng).
-Tương tác desktop (phím, focus, gõ chữ): test GPUI headless trong `apps/desktop/src/todo/view_tests.rs`; lỗi tương tác → viết test tái hiện **trước**, thấy nó đỏ, rồi mới sửa.
+Cách nhìn một ảnh (chi tiết: skill `ui-review`):
+1. Ba giây đầu: mắt đi đâu trước? Cái gì chói, lệch, thừa, khó hiểu? Cái gì đã tốt (giữ nguyên)?
+2. Gọi tên từng điểm: ở đâu, vì sao chưa tốt (so với `docs/DESIGN.md`, với nền tảng kia, với ảnh trước).
+3. Nghĩ gốc → sửa ở component/token → chụp lại, nhìn chỗ đó và cả màn hình.
+4. Mắt không chắc (lệch 1–2px, màu gần nhau) mới đo, và đo đúng chỗ đó.
 
-Thêm trạng thái để review = một mục trong `apps/desktop/src/<screen>/scenarios.rs`.
+Luồng chính (gõ, tick, xoá, hoàn tác, mở lại): chạy app thật, `cargo run -p app_desktop -- --data /tmp/thu.json`. Lỗi tương tác → viết test tái hiện trong `apps/desktop/src/todo/view_tests.rs` **trước**, thấy nó đỏ, rồi mới sửa.
+
+Thêm trạng thái để xem = một mục trong `apps/desktop/src/<screen>/scenarios.rs`.
 Thêm lệnh = một mục trong `apps/desktop/src/commands.rs` (+ nhánh `run`, + `bind_keys` nếu có phím).
-Motion: `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` rồi soi từng khung.
-Bộ icon (3 nền tảng): sửa `design/icons/icons.json` (+ SVG Lucide trong `design/icons/lucide/`) rồi `python3 -I scripts/gen-icons.py`; không dùng icon ngoài bộ.
-Tài sản thương hiệu (icon app, logo, bảng nhận diện): `python3 -I tools/brand.py` — đổi màu/font thương hiệu ở token rồi chạy lại, không sửa ảnh tay. Giọng văn: `docs/BRAND.md`.
+Màn hình mới = thư mục như `todo/` (model, view, scenarios) + một `Route` trong `app.rs` (xem ARCHITECTURE).
+Motion: `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` rồi xem từng khung.
 
 ## Một tính năng mới
 
 1. Spec: `spec/screens/*.md` (hành vi, phím, motion, co giãn); thiết kế mới → `docs/DESIGN.md` trước.
-2. Core + test → FFI → `scripts/gen-bindings.sh` → `tests/ffi_smoke.py` nếu API đổi.
-3. Desktop: model/commands + test → component (nếu cần) → view → scenario → snap (2 theme).
-4. iOS / Android theo `AGENTS.md` của app.
+2. Core + test → FFI → `scripts/gen-bindings.sh` → `scripts/test-kotlin-jvm.sh` nếu API đổi.
+3. Desktop: model/commands + test → component (nếu cần) → view → scenario → chụp, nhìn (2 theme).
+4. iOS / Android theo `AGENTS.md` của app; Android chụp được trên Linux (Robolectric), cũng mở ra nhìn.
 
 ## Môi trường cloud (Linux)
 
-Làm được: core, FFI, desktop (build, test, test tương tác headless, Xvfb, chụp, đo keyline, GIF, chạy app thật với `--data`), smoke Python + Kotlin JVM; Android sau `scripts/setup-android-sdk.sh`: build APK debug, unit test, ảnh Robolectric sáng + tối (`scripts/test-android.sh`, `tools/snap-android.sh`).
+Làm được: core, FFI, desktop (build, test, test tương tác headless, Xvfb, chụp, GIF, chạy app thật với `--data`), Kotlin JVM; Android sau `scripts/setup-android-sdk.sh`: build APK debug, unit test, ảnh Robolectric sáng + tối (xem `apps/android/AGENTS.md`).
 Không làm được: build iOS (cần macOS); chạy app Android thật (không emulator) và `.so` Rust cho Android (cần NDK, chưa cài).

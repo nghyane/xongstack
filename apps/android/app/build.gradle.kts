@@ -65,7 +65,7 @@ dependencies {
     testImplementation(libs.molecule)
     testImplementation(libs.turbine)
 
-    // Screenshot tests: src/test/.../*ScreenshotTest.kt, tools/snap-android.sh
+    // Screenshot tests: src/test/.../*ScreenshotTest.kt -> target/snapshots-android/
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

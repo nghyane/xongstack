@@ -65,7 +65,7 @@ Phím của danh sách chỉ chạy khi **chính danh sách** có focus, không 
 ## Co giãn (desktop)
 Một cột rộng tối đa 680 cho mọi cỡ. Tối thiểu 640×520. < 860px: lề 40 → 20, nút tìm kiếm chỉ còn icon.
 
-## Motion (`tokens.json > motion`)
+## Motion (token `motion`)
 | Sự kiện | Hiệu ứng |
 |---|---|
 | Tick | nền checkbox → `done` (base, standard) + ✓ pop (spring); chữ → phụ |
@@ -78,7 +78,7 @@ Một cột rộng tối đa 680 cho mọi cỡ. Tối thiểu 640×520. < 860px
 | Giảm chuyển động | chỉ fade 100ms (desktop `APP_REDUCE_MOTION=1`; iOS Reduce Motion; Android animator scale 0) |
 
 ## Accessibility
-- Mọi cặp chữ/nền đạt WCAG AA ở **cả sáng và tối** (`scripts/check-design.py`).
+- Mọi cặp chữ/nền đạt WCAG AA ở **cả sáng và tối** (kiểm khi chọn màu).
 - Trạng thái không chỉ dựa vào màu.
 - Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá, sửa tên.
 

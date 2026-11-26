@@ -2,7 +2,7 @@
 //! drawing primitives every component shares. Private to `app_ui`: screens never see a
 //! colour, they pick a component and a variant.
 //!
-//! Values come from `tokens.rs`, generated from `design/tokens.json`.
+//! Values come from `tokens.rs`.
 
 use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
@@ -269,7 +269,7 @@ fn sync_component_theme(cx: &mut App) {
 }
 
 // ---------------------------------------------------------------------------------------
-// Text roles (tokens.json `type`)
+// Text roles (`tokens::typescale`)
 // ---------------------------------------------------------------------------------------
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -323,7 +323,7 @@ pub mod radius {
     pub const LG: Pixels = px(t::LG);
 }
 
-/// Keylines and sizes (tokens.json `layout`).
+/// Keylines and sizes (`tokens::layout`).
 pub mod layout {
     pub use crate::tokens::layout::*;
 
@@ -378,7 +378,7 @@ pub fn eid(prefix: &str, a: u64, b: u64) -> ElementId {
 }
 
 // ---------------------------------------------------------------------------------------
-// Motion (`motion` in tokens.json)
+// Motion (`tokens::motion`)
 // ---------------------------------------------------------------------------------------
 
 pub mod motion {

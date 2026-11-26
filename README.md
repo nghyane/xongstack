@@ -45,14 +45,11 @@ python3 -I tools/snap.py                       # chụp mọi scenario, sáng + 
 
 ## Dùng làm khung cho dự án khác
 
-```bash
-# 1. Tên và id của app: sửa project.json (name, appId, package), rồi
-python3 -I scripts/gen-project.py     # đổi ở mọi nền tảng, chuyển package Kotlin
-python3 -I tools/brand.py             # wordmark, icon app
-# 2. Màu, chữ, khoảng cách, icon: design/tokens.json, design/icons/ → scripts/gen-tokens.py, gen-icons.py
-# 3. Màn hình mới (desktop): tạo khung chuẩn + nối vào app + scenario
-python3 -I scripts/new-screen.py settings "Cài đặt"
-```
+Mở Claude Code trong thư mục repo và nói việc cần làm; `CLAUDE.md` → `AGENTS.md` và các skill trong `.claude/skills/` được nạp sẵn. Ví dụ:
+- "Đổi tên app thành *Ghi chú*, id `com.example.notes`" — tên/id nằm ở `apps/desktop/src/project.rs`, `apps/ios/project.yml`, `apps/android` (`applicationId`, `strings.xml`, package Kotlin, `crates/ffi/uniffi.toml`).
+- "Thêm màn hình Cài đặt" — theo mẫu `apps/desktop/src/todo/` (model, view, scenarios) + một `Route` trong `app.rs`.
+- "Đổi màu chính" — token cùng tên ở `crates/ui/src/tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt`.
+
 Thay tính năng ví dụ (todo) bằng domain của bạn: giữ hình dạng `Store → subscribe() (snapshot + diff) → method trả Result`, lưu qua `TodoStorage` (`crates/core/src/storage.rs`).
 
 iOS: `scripts/build-ios.sh --debug`, rồi `cd apps/ios && xcodegen generate` (cần macOS + Xcode + xcodegen).
@@ -76,10 +73,7 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 |---|---|
 | Core (cả lưu file), FFI, design system, logic màn hình desktop | `cargo test --workspace` |
 | Tương tác desktop (phím, focus, gõ chữ) | test GPUI headless trong `cargo test -p app_desktop` |
-| Đổi tên app / tạo màn hình mới | `scripts/test-rename.sh`, `scripts/test-new-screen.sh` (chạy trên bản sao) |
-| Binding (object, lỗi, listener, async) | `tests/ffi_smoke.py` (Python) |
-| Lớp Kotlin (`RustTodoRepository`) | `scripts/test-kotlin-jvm.sh` (JVM) |
-| Token, tương phản, font tiếng Việt | `scripts/check-design.py` |
-| Giao diện desktop | `tools/snap.py` (Xvfb, 2 theme) + `tools/keylines.py` (căn lề bằng số) |
-| Android: build, Presenter, giao diện | `scripts/test-android.sh` (unit test JVM) + `tools/snap-android.sh` (Robolectric, 2 theme); chưa chạy trên emulator/máy thật |
+| Binding + lớp Kotlin (`RustTodoRepository`, lưu file) | `scripts/test-kotlin-jvm.sh` (JVM, thư viện Rust thật) |
+| Giao diện desktop | `tools/snap.py` (Xvfb, 2 theme) → **mở ảnh ra nhìn** |
+| Android: build, Presenter, giao diện | `./gradlew :app:testDebugUnitTest` (+ ảnh Robolectric 2 theme, xem `apps/android/AGENTS.md`); chưa chạy trên emulator/máy thật |
 | UI iOS | **Chưa build** trong môi trường tạo starter; chạy lần đầu trên máy có toolchain |

@@ -38,7 +38,7 @@ impl Tone {
     }
 }
 
-/// Text in a type role (tokens.json `type`).
+/// Text in a type role (`tokens.rs` type scale).
 #[derive(IntoElement)]
 pub struct Label {
     role: TextRole,
@@ -110,8 +110,8 @@ impl RenderOnce for Label {
     }
 }
 
-/// An icon from the xong set (`IconName`, scripts/gen-icons.py) in a tone. One size and
-/// one stroke weight everywhere (tokens.json `icon`), so icons never look mismatched.
+/// An icon from the xong set (`IconName`, `icons.rs`) in a tone. One size and
+/// one stroke weight everywhere (`tokens::icon`), so icons never look mismatched.
 #[derive(IntoElement)]
 pub struct Icon {
     name: IconName,

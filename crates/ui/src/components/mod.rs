@@ -1,5 +1,5 @@
 //! Public components. Each takes meaning (variant, state, content), never colours or
-//! sizes; styling comes from `theme` (private) and `design/tokens.json`.
+//! sizes; styling comes from `theme` (private) and `tokens.rs`.
 //! Catalogue: docs/DESIGN.md · live: `app_desktop --gallery [--theme light|dark]`.
 
 mod button;

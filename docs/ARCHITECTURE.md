@@ -3,37 +3,35 @@
 ## Thư mục
 
 ```
-project.json             tên app, appId, package Kotlin — nguồn duy nhất (scripts/gen-project.py)
 crates/                  Rust dùng chung
   core/                  logic + state + lưu (storage.rs) — không UI, không FFI
   ffi/                   bọc core cho Swift/Kotlin (uniffi, tokio, TaskHandle)
   uniffi-bindgen/        công cụ sinh binding
-  ui/                    design system desktop (GPUI): theme riêng tư → components → gallery
+  ui/                    design system desktop (GPUI): tokens · theme riêng tư → components → gallery · assets/icons
 apps/
   desktop/               app GPUI
     src/app.rs           gốc cửa sổ: giữ các màn hình, Route (--screen)
     src/commands.rs      mọi lệnh: nhãn, icon, phím, khi nào dùng được
     src/scenarios.rs     sổ đăng ký scenario của mọi màn hình
-    src/project.rs       tên + appId (sinh ra từ project.json)
+    src/project.rs       tên + appId (cùng giá trị với iOS/Android)
     src/todo/            một màn hình: model · view · view_tests · scenarios
   ios/                   SwiftUI: Services (proxy) → Screens (ViewModel → View) · Other (DS) · Generated
   android/               Compose: core (repository) · app (Presenter → View · designsystem)
-design/                  nguồn thiết kế: tokens.json · icons/ · brand/ · fonts/ · screenshots/
-scripts/                 sinh code (project, tokens, icons, bindings) · new-screen · check-design · build mobile · test-*
-tools/                   cho agent: snap · keylines · capture-motion · brand · measure-surface
-tests/                   smoke FFI (Python) · Kotlin JVM
+design/                  tài sản thiết kế: brand/ · fonts/ · screenshots/
+scripts/                 build iOS/Android · sinh binding · cài Android SDK · test-all · Kotlin JVM
+tools/                   mắt của agent: snap.py (ảnh mọi scenario) · capture-motion.py (GIF)
+tests/                   Kotlin JVM (binding + lớp bọc, thư viện Rust thật)
 spec/screens/            hành vi từng màn hình (phím, motion, co giãn, lưu)
 docs/                    ARCHITECTURE · DESIGN · BRAND · DECISIONS
 .claude/skills/          cách làm việc + thiết kế/kiến trúc/đánh giá UI (dùng được cho dự án khác)
 ```
 
-Ba loại thư mục: **nguồn** (`project.json`, `crates/core`, `design/`, `spec/`) là nơi quyết định; **nền tảng** (`crates/ui`, `apps/*`) chỉ hiện thực quyết định; **sinh ra** (xem AGENTS.md mục 4) không sửa tay.
+Quyết định nằm ở `crates/core` (rule), `docs/DESIGN.md` + token (giao diện), `spec/` (hành vi); `crates/ui` và `apps/*` hiện thực chúng. Chỉ binding là sinh ra (`scripts/gen-bindings.sh`); mọi thứ khác là code bình thường, sửa thẳng.
 
 ## Các lớp
 
 ```
-project.json ───gen-project.py──► project.rs · project.yml · build.gradle.kts · strings.xml · package Kotlin
-design/tokens.json ──gen-tokens.py──► tokens.rs · DesignTokens.swift · DesignTokens.kt
+token cùng tên: tokens.rs · DesignTokens.swift · DesignTokens.kt
                                          │
 crates/core ── logic, state, lưu ─┐      ▼
      │                            │   crates/ui (design system desktop)
@@ -50,7 +48,7 @@ Mỗi lớp chỉ phụ thuộc lớp dưới. Một thay đổi chạm **một*
 |---|---|---|
 | `crates/core` | State, rule nghiệp vụ (validate tên, hoàn tác `Removal`), snapshot + `VectorDiff`, lưu qua `TodoStorage` | UI, FFI, async runtime |
 | `crates/ffi` | Bọc mỏng: type mirror, map lỗi, `TaskHandle`, tokio | Logic |
-| `design/tokens.json` | Vai trò màu cho **sáng và tối**, bóng lớp nổi, chữ, bo góc, keyline, motion, luật tương phản | — |
+| `crates/ui/src/tokens.rs` (+ `DesignTokens.swift`, `DesignTokens.kt`) | Vai trò màu cho **sáng và tối**, bóng lớp nổi, chữ, bo góc, keyline, motion, icon — cùng tên ở ba nền tảng | — |
 | `crates/ui/src/theme.rs` | `Theme` (global: chế độ System/Light/Dark, appearance, màu), vai trò chữ, `line()`, lớp nổi, vòng focus, motion. **Riêng tư** | Nội dung |
 | `crates/ui/src/components/` | Component theo *ý nghĩa*: `Button::primary`, `ListRow`, `CommandPalette`… | Tham số màu/cỡ, tên app |
 | `apps/desktop/src/app.rs` | Màn hình nào đang hiện; giữ các màn hình | Nội dung màn hình |
@@ -86,13 +84,13 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 
 | Thay đổi | Sửa | Kiểm |
 |---|---|---|
-| Tên app, appId, package | `project.json` → `python3 -I scripts/gen-project.py` → `python3 -I tools/brand.py` | `gen-project.py --check` (test-all), `scripts/test-rename.sh` |
-| Màu, bo góc, cỡ, khoảng cách, duration | `design/tokens.json` → `python3 -I scripts/gen-tokens.py` | `check-design.py`, `snap.py` |
-| Thêm / đổi icon (cả 3 nền tảng) | `design/icons/icons.json` (+ SVG Lucide) → `python3 -I scripts/gen-icons.py` | `snap.py gallery` |
-| Thêm một theme | thêm khối vào `tokens.json > theme` (cùng vai trò) + `Appearance` | `check-design.py` kiểm tương phản mọi theme |
+| Tên app, appId, package | `project.rs`; `project.yml`; Android `applicationId`, `strings.xml`, package Kotlin + `uniffi.toml` | build 3 nền tảng, nhìn thanh trên |
+| Màu, bo góc, cỡ, khoảng cách, duration | token cùng tên ở `tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt` | chụp, nhìn cả hai theme |
+| Thêm / đổi icon (cả 3 nền tảng) | SVG Lucide nét 2.25 → `crates/ui/assets/icons` + `icons.rs`; `ic_*.xml`; imageset iOS | chụp gallery, nhìn icon mới cạnh bộ cũ |
+| Thêm một theme | một `ThemeTokens` mới (cùng vai trò) + `Appearance` | chụp mọi scenario ở theme đó, nhìn tương phản |
 | Một loại phần tử trông thế nào | `crates/ui/src/components/<x>.rs` | `snap.py gallery` + scenario |
 | Loại phần tử mới | component + `gallery.rs` + bảng trong `docs/DESIGN.md` | `snap.py gallery` |
-| Màn hình mới (desktop) | `python3 -I scripts/new-screen.py <tên> "<Tiêu đề>"` | `cargo test -p app_desktop`, `snap.py <tên>` |
+| Màn hình mới (desktop) | thư mục như `todo/` + `Route` trong `app.rs` (bên dưới) | `cargo test -p app_desktop`, chụp, nhìn |
 | Lệnh / phím tắt mới | `commands.rs` (một mục) + nhánh trong `TodoScreen::run` + `bind_keys` | `cargo test -p app_desktop` (có test tương tác) |
 | Hành vi màn hình | `<screen>/model.rs` + test cùng file | `cargo test -p app_desktop` |
 | Bố cục màn hình | `<screen>/view.rs` | `snap.py` |
@@ -101,10 +99,10 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 
 ## Thêm một màn hình (desktop)
 
-```bash
-python3 -I scripts/new-screen.py settings "Cài đặt"
-```
-Tạo `spec/screens/settings.md` (viết trước), `src/settings/{mod,model,view,scenarios}.rs` (model có test, view chỉ ghép component, hai scenario `settings` và `settings-empty`), rồi nối vào `main.rs`, `app.rs` (`Route`) và `scenarios.rs`. Mở bằng `--screen settings`. Cách đi tới màn hình (lệnh trong bảng lệnh, mục sidebar) là quyết định sản phẩm: gọi `AppRoot::show`. Script được kiểm bằng `scripts/test-new-screen.sh` (tạo trên bản sao, build, test, chụp).
+1. `spec/screens/<tên>.md`: mục đích, hành vi, phím, trạng thái cần chụp.
+2. `src/<tên>/`: `model.rs` (state + quyết định, không GPUI, có test), `view.rs` (chỉ ghép component `app_ui`), `scenarios.rs` (trạng thái đặt tên: có dữ liệu, trống, lỗi, hẹp), `mod.rs`.
+3. `main.rs`: `mod <tên>;` · `app.rs`: một biến thể `Route` + một trường + một nhánh `render` · `scenarios.rs`: nối `<tên>::scenarios::ALL`.
+4. `--screen <tên>` để mở; chụp các scenario, nhìn hai theme. Cách đi tới màn hình (lệnh trong bảng lệnh, mục sidebar) là quyết định sản phẩm: gọi `AppRoot::show`.
 
 ## iOS / Android
 
@@ -112,7 +110,7 @@ Cùng ba tầng theo pattern Element X, cùng token sinh ra:
 - **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift` sinh ra, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối. Dữ liệu: `openService(filesDir/todos.json)`.
 
-iOS chưa build trong môi trường này (cần macOS). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux: `scripts/setup-android-sdk.sh` rồi `scripts/test-android.sh`; chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
+iOS chưa build trong môi trường này (cần macOS). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux sau `scripts/setup-android-sdk.sh` (lệnh: `apps/android/AGENTS.md`); chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
 
 ## Giới hạn hiện tại
 

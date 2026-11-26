@@ -1,51 +1,54 @@
 ---
 name: ui-review
-description: Đánh giá giao diện trung thực, có bằng chứng. Chụp mọi trạng thái ở cả hai theme từ bản build mới, xem ở kích thước thật, đo bằng số (căn lề, màu đủ RGB, tương phản), kiểm ngữ nghĩa và độ nhất quán của từng phần tử, đặt cạnh tham chiếu để so, rồi báo cáo kèm phần chưa kiểm được. Dùng khi được nhờ review, đánh giá hay chấm điểm UI hoặc motion; khi người dùng hỏi "lệch không", "có viền không", "giống chưa", "đẹp chưa"; và trước khi báo một thay đổi giao diện là xong.
+description: Đánh giá và cải thiện giao diện như một designer có kinh nghiệm. Chụp, mở ảnh, nhìn như người dùng, gọi tên chỗ tốt và chưa tốt, nghĩ vì sao, sửa ở gốc, rồi nhìn lại; dùng thử app thật cho các luồng chính. Chỉ đo khi mắt không chắc. Dùng khi được nhờ review, đánh giá hay chấm UI hoặc motion; khi người dùng hỏi "lệch không", "có viền không", "giống chưa", "đẹp chưa", "sao trông kỳ"; khi vừa sửa giao diện; và trước khi báo một thay đổi giao diện là xong, trên bất kỳ nền tảng nào.
 ---
 
-# Đánh giá giao diện
+# Đánh giá giao diện: nhìn, nghĩ, sửa, nhìn lại
 
-## Chuẩn bị bằng chứng
+Kiểm giao diện không phải chạy một dây chuyền đo. Người có kinh nghiệm nhìn một ảnh là biết chỗ nào ổn, chỗ nào chưa, rồi nghĩ vì sao. Làm như vậy.
 
-1. Build bản mới nhất rồi mới chụp.
-   > Lỗi đã gặp: hai lần chụp nhầm binary cũ.
-2. Chụp **mọi trạng thái liên quan**: trống, nhiều, chữ dài, lỗi, đang gõ, đang chọn, cửa sổ hẹp hoặc tối thiểu, có lớp nổi. Mỗi trạng thái chụp ở **cả sáng và tối**.
-3. Mở ảnh ở kích thước thật và phóng to vùng nghi ngờ. Lấy toạ độ theo ảnh gốc.
-4. Với chuyển động thì quay GIF hoặc tách khung hình, rồi xem từng khung.
-5. Ảnh của **mọi nền tảng**, không chỉ nền tảng dễ chụp. Một luật thiết kế chỉ cài ở một nền tảng sẽ sai ở các nền tảng còn lại.
-   > Lỗi đã gặp: luật "số 0 là nhiễu" chỉ có trên desktop; Android và iOS hiện "Tất cả 0" cho tới khi có ảnh Android.
-6. Gõ phím, bấm và mở lại app thật cho các luồng chính. Ảnh tĩnh không thấy phím bị nuốt.
+> Lỗi đã gặp: dựng công cụ đo keyline, đo bề mặt, kiểm tương phản tự động. Chúng không bắt được những lỗi đáng kể nhất: toast lỗi mang icon thùng rác, chip "Tất cả 0", chip cuối chỉ lộ 3dp ở mép, phím bị nuốt khi gõ. Nhìn ảnh và dùng app thì bắt được ngay.
 
-## Đo trước, nhận xét sau
+## 1. Có ảnh thật
 
-- **Căn lề**: đo mép chữ và icon bằng số (công cụ keyline), không đo bằng mắt.
-- **Màu**: đo đủ RGB ở nhiều vị trí. Để trả lời "có viền không": một dải sáng hơn **cả hai** phía không thể là khử răng cưa.
-- **Tương phản**: mọi cặp chữ/nền và viền của control, ở mọi theme.
-- **So với tham chiếu**: đặt cạnh nhau. Đo các tín hiệu lớn trước (nền, nhiệt độ màu, số màu, accent nằm ở đâu, số loại bề mặt, bo góc), rồi mới đến chi tiết.
+- Build bản mới rồi mới chụp (từng chụp nhầm binary cũ). Chụp ở cả **sáng và tối**, ở **mọi nền tảng** chụp được.
+- Chụp đúng các trạng thái liên quan đến thay đổi: có dữ liệu, trống, chữ dài, lỗi, đang gõ, cửa sổ hẹp.
+- Mở ảnh ở kích thước thật. Motion thì xem từng khung.
 
-## Danh sách kiểm
+## 2. Nhìn như người dùng lần đầu
 
-**Ngữ nghĩa**
-- Mỗi phần tử là gì, bấm vào thì sao? Có hình nào đang mang hai nghĩa không?
-- Control có trông giống việc nó làm, và có làm được việc nó trông giống không?
-- Trạng thái có biểu hiện nào ngoài màu không?
+Trước khi nghĩ đến code, trả lời:
+- **Ba giây đầu** mắt đi đâu? Đó có phải điều quan trọng nhất của màn hình không?
+- Cái gì **chói**, **lệch**, **thừa**, **khó hiểu**? Cái gì trông như lỗi dù có chủ ý?
+- Mỗi phần tử: nó là gì, bấm vào thì sao? Có hình nào mang hai nghĩa không?
+- Cái gì **đã tốt**, cần giữ nguyên?
 
-**Nhất quán**
-- Có bao nhiêu màu, bao nhiêu bo góc, bao nhiêu loại bề mặt, bao nhiêu kiểu viền? Mỗi thứ có lý do không?
-- Icon có cùng bộ, cùng nét, cùng cỡ không? Widget thư viện có làm lọt icon hay kiểu lạ không?
-- Khoảnh khắc chính có phải là chi tiết mạnh nhất không?
+## 3. Gọi tên cụ thể
 
-**Bố cục**
-- Chữ, icon và checkbox có chung keyline không? Control nằm trong capsule có đồng tâm không?
-- Ở cỡ hẹp nhất còn dùng được không? Chữ dài có bị cắt đúng chỗ không?
+Mỗi điểm chưa tốt ghi một dòng: **ở đâu, thấy gì, vì sao chưa tốt**, so với nguyên tắc thiết kế của dự án, với nền tảng kia, với ảnh trước.
+- Tốt: "icon chip đầu lệch khỏi mép tiêu đề khoảng 8dp; các nền tảng khác thẳng hàng".
+- Không tốt: "layout chưa ổn".
 
-**Tương tác và motion**
-- Focus có nhìn thấy được không? Phím tắt có nuốt mất chữ khi đang gõ không? Thao tác phá huỷ có hoàn tác được không?
-- Motion có mục đích và dùng đúng easing không? Có tôn trọng chế độ giảm chuyển động không?
+## 4. Nghĩ gốc, sửa ở gốc
+
+Hỏi vì sao lỗi này có thể xảy ra, thay vì hỏi sửa pixel này thế nào. Thường thì component thiếu một luật mà nền tảng khác có, hoặc một khoảng cách không lấy từ token. Sửa ở component hoặc token, rồi xem những chỗ khác cùng gốc.
+
+## 5. Nhìn lại
+
+Chụp lại. Nhìn đúng chỗ vừa sửa, **rồi nhìn cả màn hình**: sửa chỗ này có làm hỏng chỗ khác không? Đổi cấu trúc mà giao diện phải giữ nguyên thì so ảnh trước và sau theo từng pixel.
+
+## 6. Dùng thử luồng chính
+
+Ảnh tĩnh không thấy phím bị nuốt hay dữ liệu mất khi mở lại. Chạy app thật: gõ một câu có dấu cách và chữ "s", "n"; tick; xoá; hoàn tác; tắt rồi mở lại.
+
+## Khi nào mới đo
+
+Chỉ khi mắt không chắc: lệch 1–2px, hai màu gần nhau, tương phản sát ngưỡng. Đo **đúng chỗ đang nghi**, một lần, trên ảnh gốc, đủ RGB. Đừng dựng công cụ đo chung.
+> Lỗi đã gặp: đo 4 pixel kênh đỏ rồi kết luận "khớp" trong khi nhiệt độ màu, accent và số màu đều sai. Mắt thấy ngay.
 
 ## Báo cáo
 
-- Câu đầu là kết luận. Sau đó liệt kê vấn đề theo mức độ nặng, mỗi vấn đề gồm: thấy gì → số đo hoặc ảnh → gốc nằm ở tầng nào → sửa ở đâu.
+- Câu đầu là kết luận. Sau đó các điểm theo mức nặng, mỗi điểm gồm: thấy gì → ở đâu → gốc → đã sửa hay đề xuất.
+- Nói cả cái đã tốt.
 - Ghi rõ phần **chưa** xem được (nền tảng chưa build, trạng thái chưa chụp).
-- Không chấm điểm cảm tính. Nếu cần chấm thì nói rõ đang so với chuẩn nào.
-- Không nói "khớp" hay "đúng" khi mới đo một phần.
+- Không chấm điểm cảm tính.

@@ -6,15 +6,15 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 - **Thiết kế từ sản phẩm, không chép một app khác loại.** — Nhiều vòng trước đo và chép từng pixel style của một app đọc truyện (EasyComix): nền đen, viền 1pt gradient, chữ kem, accent chỉ cho logo. Đo đúng nhưng **sai mục đích**: một app quản lý việc cần tương tác rõ (chọn, focus, tick), cần sáng/tối, cần mật độ khác. Ảnh tham chiếu chỉ để lấy cảm hứng; nguyên tắc và vai trò viết ra trước (`docs/DESIGN.md`), rồi mới chọn số.
 - **Viết spec trước khi viết code** (nguyên tắc → vai trò màu → chữ → keyline → component → UX). — Vá dần theo phản hồi làm style trộn và lệch.
-- **Thiết kế = style + hình học; cả hai là token.** — Từng có ~40 padding chọn bằng mắt; một card có 5 cột chữ. Nay `tokens.json > layout` + một primitive `line()`.
-- **Chọn màu bằng tính toán**: mọi cặp chữ/nền và viền điều khiển có luật WCAG trong `tokens.json > contrast`, kiểm cho **mọi theme**. — Sao vàng trên hàng đang chọn (sáng) chỉ 2.79:1 bị bắt trước khi lên màn hình.
-- **Đánh giá giao diện bằng số đo + ảnh ở kích thước thật**, không bằng ảnh thu nhỏ: `tools/keylines.py`, `tools/snap.py`.
+- **Thiết kế = style + hình học; cả hai là token.** — Từng có ~40 padding chọn bằng mắt; một card có 5 cột chữ. Nay token `layout` + một primitive `line()`.
+- **Màu mới: kiểm tương phản WCAG một lần khi chọn**, cho **mọi theme** (chữ ≥ 4.5:1, viền control ≥ 3:1). — Sao vàng trên hàng đang chọn (sáng) từng chỉ 2.79:1.
+- **Đánh giá giao diện bằng mắt, trên ảnh thật, rồi nghĩ.** Chụp (`tools/snap.py`), mở ảnh, nhìn như người dùng: chỗ nào tốt, chỗ nào chưa, vì sao; sửa ở gốc; nhìn lại. Đo chỉ khi mắt không chắc, và chỉ đo đúng chỗ đó. — Từng dựng công cụ đo keyline, đo bề mặt, kiểm tương phản tự động: chúng không bắt được những lỗi đáng kể nhất (toast lỗi mang icon thùng rác, chip "Tất cả 0", chip cuối lộ 3dp, phím bị nuốt); nhìn ảnh và dùng app thì bắt được. Một lần còn đo 4 pixel kênh đỏ rồi kết luận "khớp" trong khi cả bảng màu sai.
 - **Sửa ở gốc (token, component), không thêm checker cấm pattern trong màn hình.** — Màn hình không chạm được màu nên không cần checker.
 
 ## Dự án
 
-- **Danh tính app ở một chỗ: `project.json`** (tên, appId, package) → `scripts/gen-project.py` ghi ra mọi nền tảng và chuyển package Kotlin; `--check` trong test-all. — Tên/id từng rải ở 36 / 21 / 25 file; đổi tay là sót. Đã thử đổi thành "Ghi chú" / `com.example.notes` trên bản sao: build + test xanh, không còn tên cũ (`scripts/test-rename.sh`).
-- **Màn hình mới tạo bằng `scripts/new-screen.py`**, không chép tay. — Khung chuẩn (spec, model có test, view chỉ ghép component, scenario) và nối vào `app.rs`/`scenarios.rs` qua marker `@new-screen`; script được kiểm bằng `scripts/test-new-screen.sh`.
+- **Không script cho việc sửa code làm được.** Đổi tên app, tạo màn hình, đổi token ở ba file: agent sửa thẳng, như một dự án thật. Script chỉ cho việc máy làm: build mobile, sinh binding, cài SDK, chụp ảnh. — Từng có 20 script (sinh token, icon, tài sản thương hiệu, tên/id, khung màn hình; đo keyline, đo bề mặt, kiểm tương phản; và hai script chỉ để test script khác). Mỗi script là thêm thứ phải hiểu, bảo trì và kiểm; codebase không còn giống dự án thật. Nay còn 8.
+- **Một giá trị, ba nền tảng, cùng tên, cùng commit**: token, icon, tên/id app. — Thay cho việc sinh code: ba file nhỏ, đọc được, agent đổi cùng lúc; lệch thì nhìn ảnh ba nền tảng là thấy.
 - **Mỗi màn hình sở hữu scenario của nó** (`<screen>/scenarios.rs`); `src/scenarios.rs` chỉ là sổ đăng ký.
 
 ## Lưu dữ liệu
@@ -34,7 +34,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Logo là checkbox đã tick — nhưng trong app chỉ xuất hiện ở nơi nghĩa là "xong".** — Đặt cạnh tên app, nó giống hệt checkbox đã tick ở theme sáng: người dùng hỏi "dấu tích có tác dụng gì?". Nguyên tắc *một hình, một nghĩa*; thanh trên chỉ còn chữ `xong`. Chấm xong dùng cho icon app và ăn mừng.
 - **Nút tìm kiếm phải trông như ô tìm và phải tìm được.** — Nút ghost "Tìm kiếm" đọc như nhãn chữ, và chỉ mở danh sách lệnh: gõ tên việc không ra gì. Nay `SearchField` (viên nang, kính lúp) + bảng tìm trả về việc (không dấu) trước, lệnh sau; chọn việc thì đưa nó ra (`TodoModel::reveal`).
 - **Be Vietnam Pro** thay Inter: font Việt cho thương hiệu Việt. — GitHub bị chặn khi tải; lấy TTF từ gói npm `@expo-google-fonts/be-vietnam-pro`, kiểm giấy phép OFL + 134 ký tự trước khi đưa vào repo.
-- **Tài sản thương hiệu sinh bằng script** (`tools/brand.py`) từ token + font, không vẽ tay — kể cả icon launcher Android và AppIcon iOS. — Icon Android từng chép tay màu từ token: đổi màu thương hiệu là lệch.
+- **Tài sản thương hiệu là file trong `design/brand`** (SVG nguồn + PNG xuất ra), icon launcher Android là vector cùng hình. Đổi màu thương hiệu: đổi ở SVG, launcher Android và token `brand`, xuất lại PNG, nhìn trên nền sáng và tối. — Icon Android từng chép tay màu cũ khi màu thương hiệu đổi: lỗi này lộ ra khi đặt icon ba nền tảng cạnh nhau.
 
 ## Style
 
@@ -47,11 +47,11 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Danh sách không bọc card, không kẻ dòng**; hover/chọn là nền bo của cả dòng.
 - **Một font (Be Vietnam Pro), không viết hoa giãn chữ.** — GPUI không có letter-spacing; chèn ký tự để giả lập là mẹo.
 - **Trạng thái không chỉ bằng màu**: sao tô đặc, checkbox có ✓, việc xong gạch ngang.
-- **Font phải đủ tiếng Việt.** — `check-design.py` kiểm 134 ký tự.
+- **Font phải đủ tiếng Việt.** — Be Vietnam Pro đã kiểm đủ 134 ký tự có dấu khi chọn; font khác thì kiểm lại một lần, và nhìn ảnh có chữ dài nhiều dấu.
 
 ## Icon và checkbox
 
-- **Một bộ icon, sinh cho ba nền tảng, một độ dày nét.** — Phóng to: icon 16 px nét 1.33, icon chip 14 px nét 1.17, vòng checkbox 1.5; desktop Lucide, iOS SF Symbols, Android Material + icon tự vẽ. Nay `design/icons` → `gen-icons.py`; bỏ cỡ nhỏ.
+- **Một bộ icon, sinh cho ba nền tảng, một độ dày nét.** — Phóng to: icon 16 px nét 1.33, icon chip 14 px nét 1.17, vòng checkbox 1.5; desktop Lucide, iOS SF Symbols, Android Material + icon tự vẽ. Nay một bộ Lucide nét 2.25/24 (= 1.5px ở 16px) cho cả ba nền tảng; bỏ cỡ nhỏ.
 - **Dấu ✓ của checkbox là nét đậm nhất.** — Trước chỉ ~1 px, mảnh hơn cả vòng: khoảnh khắc thương hiệu lại là chi tiết yếu nhất. Nay `check-bold` 1.75 px.
 - **Bản đặc = bản rỗng tô màu.** — Sao đặc tự vẽ khác hình sao Lucide: bấm gắn sao làm icon đổi hình và cỡ.
 - **Checkbox báo trước kết quả**: hover hiện ✓ mờ; vùng bấm 28 px rộng hơn hình 20 px.
@@ -95,23 +95,21 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Kiểm chứng
 
-- **Mọi trạng thái cần review là một scenario**, chụp ở **cả hai theme** (`tools/snap.py`), xác định: cửa sổ ở góc, con trỏ ngoài cửa sổ, giảm chuyển động. Android: `TodoListScreenshotTest` + `tools/snap-android.sh` (Robolectric trên JVM, không emulator), cùng tên khi cùng trạng thái.
+- **Mọi trạng thái cần review là một scenario**, chụp ở **cả hai theme** (`tools/snap.py`), xác định: cửa sổ ở góc, con trỏ ngoài cửa sổ, giảm chuyển động. Android: `TodoListScreenshotTest` (Robolectric trên JVM, không emulator) ghi thẳng vào `target/snapshots-android/`, cùng tên khi cùng trạng thái.
 - **Luôn build binary trước khi chụp** (`snap.py` tự làm; `--no-build` chỉ khi chắc chắn). — Hai lần chụp nhầm binary cũ (sau `clippy`, sau `cargo test`).
 - **Mỗi lần chụp một Xvfb riêng, display ≥ 140.** — `:99` trùng Xvfb đang chạy.
 - **Cắt ảnh theo vị trí thật của cửa sổ** (`xdotool getwindowgeometry`). — Không có window manager, cửa sổ nằm ở x=2: ảnh từng có 2px đen bên trái và mất 2px bên phải.
-- **Công cụ đo phải đúng cho mọi theme.** — `keylines.py` ban đầu coi "mực" là pixel sáng, ra rỗng trên theme sáng; nay đo theo khác biệt với màu nền.
 - **Tách lỗi app với lỗi bài test** trước khi sửa.
 - **Ghi rõ phần chưa kiểm được** (UI iOS chưa build ở đây; app Android chưa chạy trên emulator/máy thật, chưa có `.so` Rust).
 - **Kiểm tương tác qua đường thật của người dùng**: test GPUI headless gõ phím qua key map thật (`view_tests.rs`), và chạy app thật với `--data` (gõ, tắt, mở lại). — Lỗi nuốt phím ở trên lọt qua mọi test model và ảnh.
 - **Test phải đỏ khi bỏ bản sửa.** — Đã thử: bỏ `!typing` thì hai test đỏ và tái hiện đúng lỗi; một test không đỏ khi có lỗi không chứng minh gì.
-- **Bản sao (test-rename, test-new-screen) build vào target riêng** (`target/rename-check`, `target/new-screen-check`). — Build bản sao vào `target/` chung ghi đè binary của repo chính, mà cargo không build lại vì fingerprint của nó không đổi → chụp nhầm binary.
 - **Android SDK cài ngoài repo bằng `scripts/setup-android-sdk.sh`, cmdline-tools ghim 19.0 + SHA-1.** — Ở 23.0 (mới nhất), `sdkmanager` chỉ là vỏ của CLI `android` (native), mặc định gửi số liệu sử dụng.
 - **Setup cài đủ gói AGP cần: `platforms;android-36`, `build-tools;35.0.0`, `platform-tools`.** — Thiếu `platform-tools`, lần build đầu AGP tự tải nó giữa chừng.
 - **Toolchain Gradle là JDK 21, bytecode vẫn 17 (`compileOptions` + `jvmTarget` Kotlin).** — `jvmToolchain(17)` trên máy chỉ có JDK 21: "Cannot find a Java installation … languageVersion=17"; chỉ đổi toolchain thì vỡ "Inconsistent JVM-target" (Kotlin 21, javac 17). Robolectric cũng cần JDK 21: `android-all` của SDK 36 là class file 65 (Java 21).
 - **Gradle Android lấy Maven Central qua mirror của Google trước, Central làm dự phòng** (`apps/android/settings.gradle.kts`; Robolectric tải `android-all` lúc chạy test qua `robolectric.dependency.repo.url`). — Sau IP dùng chung, Central trả 429: "per-IP download limit for this file" cho jar lớn của Robolectric (`nativeruntime-dist-compat`), và "Your ip has exceeded rate limits" khi tải với cache Gradle trống (`kotlin-compiler-embeddable-2.2.21.pom`).
 - **Unit test Android dùng đúng phiên bản thư viện app ship** (`shouldResolveConsistentlyWith` trong `app/build.gradle.kts`). — Molecule kéo `androidx.core` 1.17 vào classpath test, app có 1.15: mọi ảnh vỡ `NoSuchFieldError: R$id.tag_compat_insets_dispatch`.
 - **Gradle wrapper đã đối chiếu checksum chính thức** (jar + bản phân phối 8.14.3). — File nhị phân do agent thêm vào repo phải được kiểm trước khi merge.
-- **Đo keyline ảnh Android (xhdpi) theo dp = px / 2.** — `tools/keylines.py` viết cho ảnh 1x: coi checkbox 40px là chữ, báo "text 36" cho mọi hàng.
+- **Ảnh Android là xhdpi: 1dp = 2px** (chữ ở keyline 56dp = x 112).
 
 ## GPUI (gpui-kit 0.7)
 

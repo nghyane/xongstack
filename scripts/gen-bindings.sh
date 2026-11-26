@@ -29,9 +29,3 @@ if [[ "$LANGS" == *kotlin* ]]; then
   bindgen --language kotlin --out-dir "$OUT"
   echo "Kotlin bindings -> $OUT/dev/starter/core"
 fi
-if [[ "$LANGS" == *python* ]]; then
-  mkdir -p target/bindings/python
-  bindgen --language python --out-dir target/bindings/python
-  cp "$LIB" target/bindings/python/
-  echo "Python bindings -> target/bindings/python"
-fi

@@ -10,7 +10,7 @@ description: Tư duy thiết kế giao diện bắt đầu từ sản phẩm, th
 1. **Sản phẩm**: ai dùng, để làm gì, khoảnh khắc quan trọng nhất là gì (với app việc cần làm là lúc tick xong). Mật độ, kiểu tương tác, có cần sáng/tối hay không đều suy ra từ đây.
 2. **Nguyên tắc**: 5–8 câu, viết vào file thiết kế. Ví dụ: "một màu, chỉ dùng cho khoảnh khắc chính"; "một hình, một nghĩa"; "chiều sâu bằng tông màu, bóng chỉ cho lớp nổi".
 3. **Vai trò trước giá trị**: `text`, `textSecondary`, `surface`, `raised`, `accent`, `done`… định nghĩa cho mọi theme.
-4. **Token**: màu, chữ, bo góc, **khoảng cách và keyline**, motion, icon (cỡ, độ dày nét). Một file nguồn duy nhất, sinh code cho mọi nền tảng.
+4. **Token**: màu, chữ, bo góc, **khoảng cách và keyline**, motion, icon (cỡ, độ dày nét). Cùng tên, cùng giá trị trên mọi nền tảng; đổi thì đổi cả ba trong một commit.
 5. **Component** đặt tên theo ý nghĩa (`Button::primary`, `ListRow`), sau đó mới đến **màn hình**.
 
 ## Ảnh tham chiếu
@@ -35,7 +35,7 @@ Hai câu đó là "nó là gì?" và "bấm vào thì sao?".
 
 - Ít màu thì màu mới có nghĩa: giao diện đơn sắc, màu chỉ dùng khi mang nghĩa (xong, gắn sao, lỗi).
 - Màu thương hiệu nên **trầm**: độ bão hoà vừa phải, tương phản đủ (4–8:1) chứ không tối đa. Neon đặt cạnh đen là chói. Dựng vài phương án **trên chính component** rồi mới chọn.
-- Kiểm tương phản WCAG của mọi cặp chữ/nền ở **mọi theme**, bằng script.
+- Khi chọn màu, kiểm tương phản WCAG một lần cho mọi cặp chữ/nền ở **mọi theme**. Sau đó nhìn ảnh: đủ số mà vẫn chói hoặc nhạt thì vẫn là chưa tốt.
 - Font phải có đủ ký tự của ngôn ngữ; với tiếng Việt thì kiểm đủ dấu.
 
 ## Kiểm kê sự nhất quán trước khi nói xong

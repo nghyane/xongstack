@@ -26,7 +26,7 @@ pub fn all() -> impl Iterator<Item = &'static dyn Scenario> {
     let all = crate::todo::scenarios::ALL
         .iter()
         .map(|s| s as &dyn Scenario);
-    // @new-screen: scenarios (scripts/new-screen.py adds a `.chain(...)` line above)
+    // Another screen: `let all = all.chain(<screen>::scenarios::ALL.iter().map(|s| s as &dyn Scenario));`
     all
 }
 

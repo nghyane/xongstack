@@ -50,7 +50,7 @@
 - **Chữ dòng** ở 42: ô nhập, hàng việc, tiêu đề nhóm, tên app, mục bảng lệnh.
 - **Hành động** kết thúc ở mép cột − 10: sao/thùng rác, nút trong thanh trên.
 
-Kiểm bằng `tools/keylines.py`.
+Kiểm bằng mắt trên ảnh chụp (`tools/snap.py`): kẻ một đường dọc tưởng tượng qua mép chữ; chỗ nào không chạm là lệch. Chỉ khi không chắc (1–2px) mới phóng to đếm pixel.
 
 ## Màu (vai trò)
 
@@ -71,12 +71,12 @@ Kiểm bằng `tools/keylines.py`.
 | `accent` | = `text` | = `text` | nút chính, nút gửi |
 | `onAccent` | #FFFFFF | #111113 | chữ/icon trên `accent` |
 | `done` / `onDone` | ngọc #2C7A5A / trắng | ngọc sáng #4FAE86 / #0B1A12 | checkbox đã tick, bánh tiến độ, ăn mừng |
-| `brand` / `onBrand` | ngọc #2C7A5A / trắng | như sáng | icon app (`tools/brand.py`) |
+| `brand` / `onBrand` | ngọc #2C7A5A / trắng | như sáng | icon app (`design/brand`) |
 | `starFill` / `dangerFill` / `onFill` | #A35F00 / #C42B36 / trắng | như sáng | nền nút vuốt (mobile) |
 | `star` | #B47200 | #F2B33D | sao "quan trọng" |
 | `danger` | #D1343F | #FF6B6B | lỗi, xoá |
 
-Bóng: `shadow` (lớp nổi: vòng 1px + bóng mềm) và `panelShadow` (vòng 1px quanh tấm nội dung trong bố cục hai khung). Mọi cặp chữ/nền trong `tokens.json > contrast` được kiểm cho cả hai theme (`scripts/check-design.py`).
+Bóng: `shadow` (lớp nổi: vòng 1px + bóng mềm) và `panelShadow` (vòng 1px quanh tấm nội dung trong bố cục hai khung). Cặp chữ/nền mới: kiểm tương phản WCAG một lần khi chọn màu (≥ 4.5:1 chữ thường, ≥ 3:1 chữ lớn và viền control), cho cả hai theme.
 
 ## Chữ (Be Vietnam Pro)
 
@@ -94,14 +94,14 @@ Không viết hoa giãn chữ.
 
 ## Icon
 
-Một bộ icon cho cả ba nền tảng: `design/icons` (tuyển từ Lucide, ISC) → `scripts/gen-icons.py` → desktop (`IconName`, nhúng SVG), Android (`res/drawable/ic_*.xml`), iOS (`Assets.xcassets/Icons`).
+Một bộ icon cho cả ba nền tảng, tuyển từ Lucide (ISC), cùng hình và cùng nét: desktop `crates/ui/assets/icons` (`IconName`), Android `res/drawable/ic_*.xml`, iOS `Assets.xcassets/Icons`.
 
-- **Một cỡ, một độ dày nét:** 16 px, nét 1.5 px — bằng vòng checkbox và viền bánh tiến độ (`tokens.json > icon`). Không có biến thể nhỏ (nét sẽ mảnh hơn).
+- **Một cỡ, một độ dày nét:** 16 px, nét 1.5 px — bằng vòng checkbox và viền bánh tiến độ (token `icon`). Không có biến thể nhỏ (nét sẽ mảnh hơn).
 - **Dấu ✓ của checkbox** là `check-bold`: 12 px, nét 1.75 px — khoảnh khắc "xong" phải là nét rõ nhất, không phải mảnh nhất.
 - **Biến thể đặc** (`star-filled`) dùng đúng hình của bản rỗng, chỉ tô: bật/tắt không đổi hình.
 - **Một hình, một nghĩa:** ○ = chưa xong, ✓ trong ○ = xong (chip "Đang làm"/"Đã xong", kết quả tìm, checkbox); ☆ = quan trọng; thùng rác = xoá.
 - Widget ngoài (menu chuột phải) cũng nhận bộ này qua `IconNamed`.
-- Thêm icon: chép SVG Lucide vào `design/icons/lucide/`, thêm một dòng vào `icons.json`, chạy script. `check-design.py` báo nếu file sinh ra lệch nguồn.
+- Thêm icon: lấy SVG Lucide, đặt `stroke-width="2.25"` (viewBox 24 → 1.5px ở 16px); desktop: file vào `crates/ui/assets/icons` + một biến thể trong `icons.rs`; Android: vector cùng path (`ic_<tên>.xml`, 16dp); iOS: imageset (SVG, template). Chụp gallery, nhìn icon mới đứng cạnh bộ cũ: cùng độ đậm chưa?
 
 ## Hình khối và chiều sâu
 
@@ -152,11 +152,11 @@ Xem tất cả: `cargo run -p app_desktop -- --gallery [--theme light|dark]`.
 | Theme | nút ☀/☾ trên thanh trên (xoay vòng) hoặc bảng lệnh | theo hệ thống |
 | Việc vừa xong | đứng yên ~640ms rồi vào nhóm "Đã xong" | như desktop |
 
-Motion giữ như cũ (`tokens.json > motion`): thay đổi layout dùng `standard`; xoá: mờ nửa đầu, thu chiều cao, commit sau animation; `APP_REDUCE_MOTION=1` chỉ còn fade.
+Motion giữ như cũ (token `motion`): thay đổi layout dùng `standard`; xoá: mờ nửa đầu, thu chiều cao, commit sau animation; `APP_REDUCE_MOTION=1` chỉ còn fade.
 
 ## Mở rộng
 
-- **Màu/cỡ/khoảng cách mới** → `tokens.json` → `gen-tokens.py` (Rust, Swift, Kotlin). Đổi cả phong cách = đổi giá trị token, không sửa màn hình.
+- **Màu/cỡ/khoảng cách mới** → token cùng tên ở `tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt`. Đổi cả phong cách = đổi giá trị token, không sửa màn hình.
 - **Component mới** → `crates/ui/src/components/`, nhận ý nghĩa (biến thể, trạng thái), không nhận màu; thêm vào gallery và bảng trên.
 - **Lệnh mới** (phím tắt + bảng lệnh + menu) → một mục trong `apps/desktop/src/commands.rs`.
-- **Trạng thái cần review** → một mục trong `scenarios.rs`; chụp cả hai theme bằng `tools/snap.py`.
+- **Trạng thái cần review** → một mục trong `<screen>/scenarios.rs`; chụp cả hai theme bằng `tools/snap.py` rồi nhìn.

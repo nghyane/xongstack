@@ -62,5 +62,5 @@ Khoảnh khắc "xong": nền checkbox chuyển sang ngọc (`done`), dấu ✓ 
 
 ## Tài sản
 
-`python3 -I tools/brand.py` dựng lại toàn bộ từ `design/tokens.json` và font trong repo:
-`design/brand/mark.svg`, `app-icon.svg`, `app-icon-1024.png`, `app-icon-ios-1024.png` (→ iOS AppIcon), `wordmark-light.png`, `wordmark-dark.png`, `brand-sheet.png`, và icon launcher Android (`ic_launcher_foreground.xml`, `ic_launcher.xml`). Đổi màu thương hiệu = đổi token rồi chạy lại script, không sửa ảnh tay.
+`design/brand/`: `mark.svg`, `app-icon.svg` (nguồn vector), `app-icon-1024.png`, `app-icon-ios-1024.png` (→ iOS AppIcon, nền đặc), `wordmark-light.png`, `wordmark-dark.png`, `brand-sheet.png`. Android: `ic_launcher_foreground.xml` (vector) + `values/ic_launcher.xml` (màu nền).
+Đổi màu thương hiệu: sửa `app-icon.svg`, `mark.svg`, màu nền launcher Android và token `brand` ở ba nền tảng; xuất lại PNG từ SVG (công cụ thiết kế, hoặc `rsvg-convert`/Pillow), rồi **mở ảnh ra nhìn** trên nền sáng và tối.

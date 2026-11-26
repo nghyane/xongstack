@@ -16,9 +16,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Named, fixed states of the list screen, rendered on the JVM (Robolectric native graphics +
  * Roborazzi) in light and dark — the Android side of `apps/desktop/src/scenarios.rs` (same
- * names where the state matches). `tools/snap-android.sh` records them into
- * `target/snapshots-android/<name>-<light|dark>.png`; plain `testDebugUnitTest` renders
- * them without writing files (a crash check).
+ * names where the state matches). Record them into `target/snapshots-android/<name>-<light|dark>.png`:
+ *   cd apps/android && ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest' -Proborazzi.test.record=true
+ * then open the PNGs. Plain `testDebugUnitTest` renders them without writing files.
  *
  * Phone size 411×891dp at xhdpi: 1dp = 2px in the PNG (the 56dp text keyline is at x = 112).
  * The plain [Application] keeps the Rust library out: nothing here touches the FFI.
@@ -40,7 +40,7 @@ class TodoListScreenshotTest(private val scenario: Scenario, private val theme: 
         compose.setContent {
             AppTheme(darkTheme = theme == "dark") { TodoListView(scenario.state) }
         }
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/${scenario.name}-$theme.png")
+        compose.onRoot().captureRoboImage("../../../target/snapshots-android/${scenario.name}-$theme.png")
     }
 
     companion object {

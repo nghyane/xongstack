@@ -1,9 +1,10 @@
 //! The window's root in the normal app: owns the screens and shows the current one.
 //!
-//! Screens are built once and kept, so switching back keeps their state. To add a
-//! screen run `python3 -I scripts/new-screen.py <name> "<Tiêu đề>"`; it fills in the
-//! `@new-screen` markers below. How the user moves between screens (sidebar, palette
-//! command) is a product decision: call `AppRoot::show` from that control.
+//! Screens are built once and kept, so switching back keeps their state. A new screen:
+//! a folder like `todo/` (model, view, scenarios), a `Route` variant, a field built in
+//! `new`, an arm in `render`, and its scenarios chained in `scenarios.rs`. How the user
+//! moves between screens (sidebar, palette command) is a product decision: call
+//! `AppRoot::show` from that control.
 
 use std::sync::Arc;
 
@@ -16,19 +17,14 @@ use crate::todo::TodoScreen;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Route {
     Todo,
-    // @new-screen: route
 }
 
 impl Route {
-    pub const ALL: &[Route] = &[
-        Route::Todo,
-        // @new-screen: all
-    ];
+    pub const ALL: &[Route] = &[Route::Todo];
 
     pub fn name(self) -> &'static str {
         match self {
             Route::Todo => "todo",
-            // @new-screen: name
         }
     }
 
@@ -40,7 +36,6 @@ impl Route {
 pub struct AppRoot {
     route: Route,
     todo: Entity<TodoScreen>,
-    // @new-screen: field
 }
 
 impl AppRoot {
@@ -59,12 +54,7 @@ impl AppRoot {
             }
             screen
         });
-        // @new-screen: init
-        Self {
-            route,
-            todo,
-            // @new-screen: build
-        }
+        Self { route, todo }
     }
 
     /// Switches the visible screen (for the navigation control, when there is one).
@@ -79,7 +69,6 @@ impl Render for AppRoot {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         match self.route {
             Route::Todo => self.todo.clone().into_any_element(),
-            // @new-screen: render
         }
     }
 }
