@@ -51,12 +51,10 @@ private val LocalAppColors = staticCompositionLocalOf { LightColors }
 private val LocalAppType = staticCompositionLocalOf { AppType() }
 
 private val LocalReduceMotion = staticCompositionLocalOf { false }
-private val LocalAppElevation = staticCompositionLocalOf { LightElevation }
 
 object AppTheme {
     val colors: AppColors @Composable get() = LocalAppColors.current
     val type: AppType @Composable get() = LocalAppType.current
-    val elevation: AppElevation @Composable get() = LocalAppElevation.current
 
     /** True when the user turned animations off (Developer options / Accessibility). */
     val reduceMotion: Boolean @Composable get() = LocalReduceMotion.current
@@ -90,7 +88,6 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
         LocalAppColors provides colors,
         LocalAppType provides type,
         LocalReduceMotion provides reduceMotion,
-        LocalAppElevation provides if (darkTheme) DarkElevation else LightElevation,
     ) {
         MaterialTheme(colorScheme = scheme, typography = material, content = content)
     }

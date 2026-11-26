@@ -21,7 +21,7 @@ Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Comp
 
 Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![](design/screenshots/desktop-motion.gif)
 
-Trước / sau nâng cấp chiều sâu (style "tactile", serif tiêu đề): ![](design/screenshots/depth-before-after.png)
+Đối chiếu với ảnh tham chiếu (bề mặt đo bằng `tools/measure-surface.py`: nền phẳng + viền 1pt gradient, không bóng): ![](design/screenshots/reference-vs-ours.png)
 
 ## Cấu trúc
 
@@ -33,9 +33,9 @@ Trước / sau nâng cấp chiều sâu (style "tactile", serif tiêu đề): ![
 | `apps/desktop` | GPUI (`gpui-kit` 0.7) dùng thẳng `app_core`. |
 | `apps/ios` | SwiftUI, MVVM + proxy (XcodeGen). |
 | `apps/android` | Compose, Presenter pattern (Gradle). |
-| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, elevation, radius), font Inter + Playfair Display (OFL), ảnh chụp & GIF. |
+| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, surface, radius), font Inter + Playfair Display (OFL), ảnh chụp & GIF. |
 | `docs/LESSONS.md` | Đúc kết kinh nghiệm + checklist "màn hình xong". |
-| `tools/` | `capture-motion.py`: quay GIF motion dưới Xvfb. |
+| `tools/` | `capture-motion.py` (quay GIF motion dưới Xvfb), `measure-surface.py` (đo nền/viền/bóng của bề mặt trên ảnh). |
 | `spec/screens/` | Spec màn hình dùng chung cho cả 3 nền tảng. |
 | `tests/` | Smoke test FFI bằng Python và Kotlin/JVM (chạy trên Linux CI). |
 | `scripts/` | Build, sinh binding, sinh tokens (`gen-tokens.py`), kiểm tương phản (`check-contrast.py`). |

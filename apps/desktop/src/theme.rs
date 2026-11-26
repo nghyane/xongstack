@@ -5,10 +5,9 @@
 
 use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
-use gpui_kit::component::h_flex;
 use gpui_kit::*;
 
-use crate::tokens::{self, ColorTokens, ElevationTokens, ShadowToken};
+use crate::tokens::{self, ColorTokens, surface};
 
 pub const FONT_FAMILY: &str = tokens::FONT_BODY;
 /// Editorial serif for display titles (Playfair Display, full Vietnamese coverage).
@@ -93,28 +92,26 @@ pub struct Palette {
     pub accent_hover: Hsla,
     pub accent_soft: Hsla,
     pub accent_solid: Hsla,
-    pub accent_inverse: Hsla,
     pub on_accent: Hsla,
     pub success: Hsla,
     pub on_success: Hsla,
     pub danger: Hsla,
     pub star: Hsla,
-    pub elev_top: Hsla,
-    pub elev_bottom: Hsla,
-    pub accent_top: Hsla,
-    pub accent_bottom: Hsla,
     pub glow: Hsla,
-    pub shadow: Hsla,
-    pub recessed: Hsla,
-    pub elevation: &'static ElevationTokens,
+    pub backdrop_peak: Hsla,
+    pub raised_fill: Hsla,
+    pub stroke_top: Hsla,
+    pub stroke_bottom: Hsla,
+    pub hairline: Hsla,
+    pub glow_alpha: f32,
 }
 
 fn hex(v: u32) -> Hsla {
     rgb(v).into()
 }
 
-impl From<&ColorTokens> for Palette {
-    fn from(t: &ColorTokens) -> Self {
+impl Palette {
+    fn from_tokens(t: &ColorTokens, glow_alpha: f32) -> Self {
         Self {
             background: hex(t.background),
             sidebar: hex(t.sidebar),
@@ -129,35 +126,25 @@ impl From<&ColorTokens> for Palette {
             accent_hover: hex(t.accent_hover),
             accent_soft: hex(t.accent_soft),
             accent_solid: hex(t.accent_solid),
-            accent_inverse: hex(t.accent_inverse),
             on_accent: hex(t.on_accent),
             success: hex(t.success),
             on_success: hex(t.on_success),
             danger: hex(t.danger),
             star: hex(t.star),
-            elev_top: hex(t.elev_top),
-            elev_bottom: hex(t.elev_bottom),
-            accent_top: hex(t.accent_top),
-            accent_bottom: hex(t.accent_bottom),
             glow: hex(t.glow),
-            shadow: hex(t.shadow),
-            recessed: hex(t.recessed),
-            elevation: &tokens::ELEVATION_LIGHT, // replaced per appearance below
+            backdrop_peak: hex(t.backdrop_peak),
+            raised_fill: hex(t.raised_fill),
+            stroke_top: hex(t.stroke_top),
+            stroke_bottom: hex(t.stroke_bottom),
+            hairline: hex(t.hairline),
+            glow_alpha,
         }
     }
-}
 
-impl Palette {
     pub fn for_appearance(appearance: Appearance) -> Self {
         match appearance {
-            Appearance::Light => Palette {
-                elevation: &tokens::ELEVATION_LIGHT,
-                ..(&tokens::LIGHT).into()
-            },
-            Appearance::Dark => Palette {
-                elevation: &tokens::ELEVATION_DARK,
-                ..(&tokens::DARK).into()
-            },
+            Appearance::Light => Self::from_tokens(&tokens::LIGHT, surface::GLOW_ALPHA_LIGHT),
+            Appearance::Dark => Self::from_tokens(&tokens::DARK, surface::GLOW_ALPHA_DARK),
         }
     }
 }
@@ -177,160 +164,78 @@ pub fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
 }
 
 // ---------------------------------------------------------------------------------------
-// Depth ("tactile" surfaces): gradient fill + rim highlight + hairline + layered shadow
+// Surfaces — measured from the reference, not invented (tokens.json `surface`):
+//   raised = flat fill + ONE 1pt stroke, lighter at the top, darker at the bottom
+//   ghost  = transparent + uniform 1pt hairline (chips, icon buttons, disabled primary)
+//   NO drop shadows, NO inner shadows, NO glow, NO gradient fills.
 // ---------------------------------------------------------------------------------------
 
-fn shadows(layers: &[ShadowToken]) -> Vec<BoxShadow> {
-    layers
-        .iter()
-        .map(|l| BoxShadow {
-            color: hex(l.color).opacity(l.alpha),
-            offset: point(px(l.x), px(l.y)),
-            blur_radius: px(l.blur),
-            spread_radius: px(l.spread),
-            inset: l.inset,
-        })
-        .collect()
-}
-
-/// Raised shadow plus a 3px focus/error ring. Focus never recolors the outline:
-/// the ring is the only signal (consistent across inputs, lists and buttons).
-pub fn raised_with_ring(p: &Palette, ring: Hsla) -> Vec<BoxShadow> {
-    let [x, y, blur, spread] = p.elevation.focus_glow;
-    let mut layers = shadows(p.elevation.raised);
-    // A soft glow, not a crisp ring: a sharp 3px ring reads as a recolored border.
-    layers.push(BoxShadow {
-        color: ring.opacity(p.elevation.focus_ring_alpha),
-        offset: point(px(x), px(y)),
-        blur_radius: px(blur),
-        spread_radius: px(spread),
-        inset: false,
-    });
-    layers
-}
-
-/// Depth styles. Use `raised` for cards, inputs and chips; `floating` only for things
-/// that sit *above* content (toast, popovers); `accent_raised` for the primary button.
-/// Do not stack depth on every element: flat rows inside a raised card stay flat.
-pub trait Depth: Styled + Sized {
-    fn raised(self, p: &Palette) -> Self {
-        self.bg(linear_gradient(
+/// The stroke of a raised surface. GPUI borders are single-colour, so the gradient
+/// stroke is a 1px-padded gradient frame around the fill: the same pixels as a stroke.
+/// `focus` replaces the gradient with a solid colour of the same width.
+/// Put the content in a child styled with [`Surface::raised_fill`].
+pub fn frame(p: &Palette, radius: Pixels, focus: Option<Hsla>) -> Div {
+    let stroke: Background = match focus {
+        Some(color) => color.into(),
+        None => linear_gradient(
             180.,
-            linear_color_stop(p.elev_top, 0.),
-            linear_color_stop(p.elev_bottom, 1.),
-        ))
-        // No outline: the edge is contact shadow + inner rim (top) + inner shade (bottom).
-        .shadow(shadows(p.elevation.raised))
+            linear_color_stop(p.stroke_top, 0.),
+            linear_color_stop(p.stroke_bottom, 1.),
+        ),
+    };
+    div()
+        .rounded(radius)
+        .p(px(surface::STROKE_WIDTH))
+        .bg(stroke)
+}
+
+pub trait Surface: Styled + Sized {
+    /// Flat fill inside a [`frame`] with outer radius `radius`.
+    fn raised_fill(self, p: &Palette, radius: Pixels) -> Self {
+        self.bg(p.raised_fill)
+            .rounded(radius - px(surface::STROKE_WIDTH))
     }
 
-    /// Recessed track: checkbox, progress track, segmented control background.
-    fn well(self, p: &Palette) -> Self {
-        self.shadow(shadows(p.elevation.well))
+    /// Transparent control with a uniform 1pt hairline.
+    fn ghost(self, p: &Palette) -> Self {
+        self.border_1().border_color(p.hairline)
     }
 
-    fn floating(self, p: &Palette) -> Self {
-        self.shadow(shadows(p.elevation.floating))
+    /// 1pt hairline on the trailing edge (e.g. sidebar | content).
+    fn hairline_right(self, p: &Palette) -> Self {
+        self.border_r_1().border_color(p.hairline)
     }
 
-    /// Primary action: lit accent gradient, rim light and a soft colored glow.
-    fn accent_raised(self, p: &Palette) -> Self {
-        self.bg(linear_gradient(
-            180.,
-            linear_color_stop(p.accent_top, 0.),
-            linear_color_stop(p.accent_bottom, 1.),
-        ))
-        .shadow(vec![
-            // Same light model as `raised`: rim on top, shade at the bottom, no stroke.
-            BoxShadow {
-                color: white().opacity(0.28),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(0.),
-                spread_radius: px(0.),
-                inset: true,
-            },
-            BoxShadow {
-                color: p.shadow.opacity(0.22),
-                offset: point(px(0.), px(-1.)),
-                blur_radius: px(0.),
-                spread_radius: px(0.),
-                inset: true,
-            },
-            BoxShadow {
-                color: p.glow.opacity(0.35),
-                offset: point(px(0.), px(4.)),
-                blur_radius: px(14.),
-                spread_radius: px(-4.),
-                inset: false,
-            },
-        ])
+    /// Primary action: flat accent fill.
+    fn primary(self, p: &Palette) -> Self {
+        self.bg(p.accent_solid).text_color(p.on_accent)
     }
 
-    /// Disabled control: pressed into the surface (well), no glow, muted label.
-    /// Never "the enabled style at 45% opacity" — that reads as a washed-out blob.
-    fn recessed(self, p: &Palette) -> Self {
-        // Half-way between the surface and the page: pressed in, not a black hole.
-        self.bg(p.recessed).well(p).text_color(p.text_tertiary)
+    /// Disabled primary: becomes a ghost with a muted label (same shape, no fill).
+    fn primary_disabled(self, p: &Palette) -> Self {
+        self.ghost(p).text_color(p.text_tertiary)
     }
 }
 
-impl<T: Styled> Depth for T {}
+impl<T: Styled> Surface for T {}
 
-/// Etched horizontal divider (dark line over light line). `inset` aligns it with the
-/// text column; dividers never run edge to edge inside a raised surface.
-pub fn etched_divider(p: &Palette, inset: Pixels) -> Div {
-    let (dc, da) = p.elevation.divider_dark;
-    let (lc, la) = p.elevation.divider_light;
+/// 1pt hairline divider, inset to the text column (never edge to edge in a surface).
+pub fn hairline_divider(p: &Palette, inset: Pixels) -> Div {
     div()
         .w_full()
         .pl(inset)
         .flex_shrink_0()
-        .child(div().h(px(1.)).bg(hex(dc).opacity(da)))
-        .child(div().h(px(1.)).bg(hex(lc).opacity(la)))
+        .child(div().h(px(surface::STROKE_WIDTH)).bg(p.hairline))
 }
 
-/// Etched vertical edge, e.g. between sidebar and content (light line on the inside).
-pub fn etched_edge_vertical(p: &Palette) -> Div {
-    let (dc, da) = p.elevation.divider_dark;
-    let (lc, la) = p.elevation.divider_light;
-    h_flex()
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .right_0()
-        .child(div().w(px(1.)).h_full().bg(hex(lc).opacity(la)))
-        .child(div().w(px(1.)).h_full().bg(hex(dc).opacity(da)))
-}
-
-/// Ambient light behind the content: two large soft glows and a top sheen. Without it,
-/// depth effects disappear on a flat background (see docs/LESSONS.md, F1).
+/// Ambient light behind the content (the reference has soft light in the page
+/// background). A background treatment only — surfaces themselves stay flat.
 pub fn backdrop(p: &Palette) -> impl IntoElement {
-    let glow = |x: f32, y: f32, size: f32, alpha: f32| {
-        div()
-            .absolute()
-            .left(px(x))
-            .top(px(y))
-            .size(px(size))
-            .rounded_full()
-            .shadow(vec![BoxShadow {
-                color: p.glow.opacity(alpha),
-                offset: point(px(0.), px(0.)),
-                blur_radius: px(size * 0.9),
-                spread_radius: px(size * 0.25),
-                inset: false,
-            }])
-    };
-    let a = p.elevation.glow_alpha;
-    div()
-        .absolute()
-        .inset_0()
-        .overflow_hidden()
-        .bg(linear_gradient(
-            180.,
-            linear_color_stop(p.glow.opacity(a * 0.45), 0.),
-            linear_color_stop(p.background.opacity(0.), 0.45),
-        ))
-        .child(glow(-120., -160., 360., a))
-        .child(glow(640., -220., 300., a * 0.7))
+    div().absolute().inset_0().bg(linear_gradient(
+        180.,
+        linear_color_stop(p.glow.opacity(p.glow_alpha), 0.),
+        linear_color_stop(p.background.opacity(0.), 0.5),
+    ))
 }
 
 // ---------------------------------------------------------------------------------------

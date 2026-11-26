@@ -22,61 +22,28 @@ extension DS {
         static let star = dynamic(0xC2810F, 0xF7B547)
         static let accentSolid = dynamic(0x5B5BD6, 0x5B5BD6)
         static let onSuccess = dynamic(0xFFFFFF, 0x0F0F12)
-        static let accentInverse = dynamic(0x8B8BF5, 0x5B5BD6)
-        static let elevTop = dynamic(0xFFFFFF, 0x27272E)
-        static let elevBottom = dynamic(0xF8F8FA, 0x1C1C21)
-        static let accentTop = dynamic(0x6767DB, 0x6868D8)
-        static let accentBottom = dynamic(0x4D4DC8, 0x4B4BC4)
         static let glow = dynamic(0x5B5BD6, 0x7B7BF0)
-        static let shadow = dynamic(0x1E1E3C, 0x000000)
         static let backdropPeak = dynamic(0xEBEBF5, 0x1E1E31)
-        static let recessed = dynamic(0xF7F7F8, 0x141418)
+        static let raisedFill = dynamic(0xFFFFFF, 0x1C1C1F)
+        static let strokeTop = dynamic(0xECECF1, 0x27272A)
+        static let strokeBottom = dynamic(0xD6D6DE, 0x161619)
+        static let hairline = dynamic(0xE2E2E8, 0x222226)
 
         private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
             Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
         }
     }
 
+    /// Flat fill + one 1pt stroke (gradient strokeTop → strokeBottom). No shadows.
+    enum Surface {
+        static let strokeWidth: CGFloat = 1
+        static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }
+    }
+
     enum Motion {
         static let fast: Double = 0.12
         static let base: Double = 0.2
         static let slow: Double = 0.32
-    }
-
-    enum Elevation {
-        struct Layer {
-            let x, y, blur, spread: CGFloat
-            let rgb: UInt32
-            let alpha: Double
-            let inset: Bool
-            var color: Color { Color(UIColor(rgb: rgb)).opacity(alpha) }
-        }
-
-        static func raised(_ scheme: ColorScheme) -> [Layer] {
-            scheme == .dark ? [.init(x: 0, y: 1, blur: 1, spread: 0, rgb: 0x000000, alpha: 0.8, inset: false), .init(x: 0, y: 12, blur: 28, spread: -8, rgb: 0x000000, alpha: 0.75, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.11, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x000000, alpha: 0.4, inset: true)] : [.init(x: 0, y: 1, blur: 1, spread: 0, rgb: 0x1E1E3C, alpha: 0.12, inset: false), .init(x: 0, y: 8, blur: 24, spread: -8, rgb: 0x1E1E3C, alpha: 0.14, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 1.0, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x1E1E3C, alpha: 0.05, inset: true)]
-        }
-
-        static func floating(_ scheme: ColorScheme) -> [Layer] {
-            scheme == .dark ? [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x000000, alpha: 0.8, inset: false), .init(x: 0, y: 22, blur: 52, spread: -12, rgb: 0x000000, alpha: 0.9, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.16, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x000000, alpha: 0.3, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.12, inset: false), .init(x: 0, y: 18, blur: 44, spread: -12, rgb: 0x1E1E3C, alpha: 0.3, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 0.14, inset: true)]
-        }
-
-        static func well(_ scheme: ColorScheme) -> [Layer] {
-            scheme == .dark ? [.init(x: 0, y: 1, blur: 3, spread: 0, rgb: 0x000000, alpha: 0.7, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.06, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.16, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 0.9, inset: true)]
-        }
-
-        /// Etched divider: dark line over a light line.
-        static func dividerDark(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(UIColor(rgb: 0x000000)).opacity(0.55) : Color(UIColor(rgb: 0x1E1E3C)).opacity(0.09)
-        }
-        static func dividerLight(_ scheme: ColorScheme) -> Color {
-            scheme == .dark ? Color(UIColor(rgb: 0xEDEDF2)).opacity(0.045) : Color(UIColor(rgb: 0xFFFFFF)).opacity(1.0)
-        }
-        static func focusRingAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.55 : 0.45 }
-
-        /// Focus glow blur radius (pt); color = focus color at focusRingAlpha.
-        static func focusGlowBlur(_ scheme: ColorScheme) -> CGFloat { scheme == .dark ? 12 : 10 }
-        static func rimAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.1 : 0.9 }
-        static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }
     }
 
     enum Radius {

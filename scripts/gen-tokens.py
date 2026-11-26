@@ -23,16 +23,8 @@ assert light.keys() == dark.keys(), "light and dark palettes must have the same 
 keys = list(light.keys())
 motion = TOKENS["motion"]
 radius = TOKENS["radius"]
-elevation = TOKENS["elevation"]
-palettes = {"light": light, "dark": dark}
-
-
-def layers(mode: str, level: str):
-    """Resolved shadow layers: (x, y, blur, spread, hex, alpha, inset)."""
-    out = []
-    for x, y, blur, spread, key, alpha, inset in elevation[mode][level]:
-        out.append((x, y, blur, spread, hex6(palettes[mode][key]), alpha, inset))
-    return out
+surface = TOKENS["surface"]
+font = TOKENS["font"]
 
 
 def snake(name: str) -> str:
@@ -52,30 +44,6 @@ def rust() -> str:
 
     d = motion["duration"]
     e = {k: "[" + ", ".join(f"{float(x)}" for x in v) + "]" for k, v in motion["easing"].items()}
-
-    def rs_layers(mode, level):
-        items = ",\n".join(
-            f"        ShadowToken {{ x: {float(x)}, y: {float(y)}, blur: {float(b)}, spread: {float(sp)}, color: 0x{c}, alpha: {float(a)}, inset: {str(i).lower()} }}"
-            for x, y, b, sp, c, a, i in layers(mode, level)
-        )
-        return f"&[\n{items},\n    ]"
-
-    def rs_elev(name, mode):
-        m = elevation[mode]
-        (dk, da), (lk, la) = m["divider"]
-        return f"""pub const {name}: ElevationTokens = ElevationTokens {{
-    raised: {rs_layers(mode, "raised")},
-    floating: {rs_layers(mode, "floating")},
-    well: {rs_layers(mode, "well")},
-    divider_dark: (0x{hex6(palettes[mode][dk])}, {float(da)}),
-    divider_light: (0x{hex6(palettes[mode][lk])}, {float(la)}),
-    focus_ring_alpha: {float(m["focusRingAlpha"])},
-    focus_glow: [{", ".join(str(float(v)) for v in m["focusGlow"])}],
-    rim_alpha: {float(m["rimAlpha"])},
-    glow_alpha: {float(m["glowAlpha"])},
-}};"""
-
-    elev_rs = rs_elev("ELEVATION_LIGHT", "light") + "\n\n" + rs_elev("ELEVATION_DARK", "dark")
     return f"""// {HEADER}
 #![allow(dead_code)]
 #![cfg_attr(rustfmt, rustfmt::skip)]
@@ -89,37 +57,16 @@ pub struct ColorTokens {{
 
 {palette("DARK", dark)}
 
-/// One shadow layer. `inset` layers are inner highlights (rim light).
-pub struct ShadowToken {{
-    pub x: f32,
-    pub y: f32,
-    pub blur: f32,
-    pub spread: f32,
-    pub color: u32,
-    pub alpha: f32,
-    pub inset: bool,
+pub const FONT_BODY: &str = "{font["body"]}";
+pub const FONT_DISPLAY: &str = "{font["display"]}";
+
+/// Surfaces: flat fill + one 1pt stroke (gradient strokeTop → strokeBottom).
+/// No shadows, no inner light, no glow on surfaces (see tokens.json `surface`).
+pub mod surface {{
+    pub const STROKE_WIDTH: f32 = {float(surface["strokeWidth"])};
+    pub const GLOW_ALPHA_LIGHT: f32 = {float(surface["glowAlpha"]["light"])};
+    pub const GLOW_ALPHA_DARK: f32 = {float(surface["glowAlpha"]["dark"])};
 }}
-
-pub struct ElevationTokens {{
-    pub raised: &'static [ShadowToken],
-    pub floating: &'static [ShadowToken],
-    /// Recessed track (inner shadows): checkbox well, progress track, segmented track.
-    pub well: &'static [ShadowToken],
-    /// Etched divider: dark line (color, alpha) with a light line (color, alpha) below.
-    pub divider_dark: (u32, f32),
-    pub divider_light: (u32, f32),
-    /// Focus is an outer ring only; outlines never change color.
-    pub focus_ring_alpha: f32,
-    /// Focus glow geometry [x, y, blur, spread]; color = focus color at focus_ring_alpha.
-    pub focus_glow: [f32; 4],
-    pub rim_alpha: f32,
-    pub glow_alpha: f32,
-}}
-
-{elev_rs}
-
-pub const FONT_BODY: &str = "{TOKENS["font"]["body"]}";
-pub const FONT_DISPLAY: &str = "{TOKENS["font"]["display"]}";
 
 pub mod motion {{
     pub const FAST_MS: u64 = {d["fast"]};
@@ -143,19 +90,7 @@ def swift() -> str:
         f"        static let {k} = dynamic(0x{hex6(light[k])}, 0x{hex6(dark[k])})" for k in keys
     )
     d = motion["duration"]
-
-    def sw_layers(mode, level):
-        return ", ".join(
-            f".init(x: {x}, y: {y}, blur: {b}, spread: {sp}, rgb: 0x{c}, alpha: {a}, inset: {str(i).lower()})"
-            for x, y, b, sp, c, a, i in layers(mode, level)
-        )
-
-    lm, dm = elevation["light"], elevation["dark"]
-
-    def sw_color(mode, i):
-        key, alpha = elevation[mode]["divider"][i]
-        return f"Color(UIColor(rgb: 0x{hex6(palettes[mode][key])})).opacity({alpha})"
-
+    g = surface["glowAlpha"]
     return f"""// {HEADER}
 import SwiftUI
 import UIKit
@@ -169,46 +104,16 @@ extension DS {{
         }}
     }}
 
+    /// Flat fill + one 1pt stroke (gradient strokeTop → strokeBottom). No shadows.
+    enum Surface {{
+        static let strokeWidth: CGFloat = {surface["strokeWidth"]}
+        static func glowAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {g["dark"]} : {g["light"]} }}
+    }}
+
     enum Motion {{
         static let fast: Double = {d["fast"] / 1000}
         static let base: Double = {d["base"] / 1000}
         static let slow: Double = {d["slow"] / 1000}
-    }}
-
-    enum Elevation {{
-        struct Layer {{
-            let x, y, blur, spread: CGFloat
-            let rgb: UInt32
-            let alpha: Double
-            let inset: Bool
-            var color: Color {{ Color(UIColor(rgb: rgb)).opacity(alpha) }}
-        }}
-
-        static func raised(_ scheme: ColorScheme) -> [Layer] {{
-            scheme == .dark ? [{sw_layers("dark", "raised")}] : [{sw_layers("light", "raised")}]
-        }}
-
-        static func floating(_ scheme: ColorScheme) -> [Layer] {{
-            scheme == .dark ? [{sw_layers("dark", "floating")}] : [{sw_layers("light", "floating")}]
-        }}
-
-        static func well(_ scheme: ColorScheme) -> [Layer] {{
-            scheme == .dark ? [{sw_layers("dark", "well")}] : [{sw_layers("light", "well")}]
-        }}
-
-        /// Etched divider: dark line over a light line.
-        static func dividerDark(_ scheme: ColorScheme) -> Color {{
-            scheme == .dark ? {sw_color("dark", 0)} : {sw_color("light", 0)}
-        }}
-        static func dividerLight(_ scheme: ColorScheme) -> Color {{
-            scheme == .dark ? {sw_color("dark", 1)} : {sw_color("light", 1)}
-        }}
-        static func focusRingAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["focusRingAlpha"]} : {lm["focusRingAlpha"]} }}
-
-        /// Focus glow blur radius (pt); color = focus color at focusRingAlpha.
-        static func focusGlowBlur(_ scheme: ColorScheme) -> CGFloat {{ scheme == .dark ? {dm["focusGlow"][2]} : {lm["focusGlow"][2]} }}
-        static func rimAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["rimAlpha"]} : {lm["rimAlpha"]} }}
-        static func glowAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["glowAlpha"]} : {lm["glowAlpha"]} }}
     }}
 
     enum Radius {{
@@ -239,24 +144,7 @@ def kotlin() -> str:
         return f"val {name} = AppColors(\n{body}\n)"
 
     d = motion["duration"]
-
-    def kt_layers(mode, level):
-        return ", ".join(
-            f"ShadowLayer({float(x)}f, {float(y)}f, {float(b)}f, {float(sp)}f, Color(0xFF{c}), {float(a)}f, {str(i).lower()})"
-            for x, y, b, sp, c, a, i in layers(mode, level)
-        )
-
-    def kt_elev(name, mode):
-        m = elevation[mode]
-        (dk, da), (lk, la) = m["divider"]
-        return (f"val {name} = AppElevation(\n    raised = listOf({kt_layers(mode, 'raised')}),\n"
-                f"    floating = listOf({kt_layers(mode, 'floating')}),\n"
-                f"    well = listOf({kt_layers(mode, 'well')}),\n"
-                f"    dividerDark = Color(0xFF{hex6(palettes[mode][dk])}).copy(alpha = {float(da)}f),\n"
-                f"    dividerLight = Color(0xFF{hex6(palettes[mode][lk])}).copy(alpha = {float(la)}f),\n"
-                f"    focusRingAlpha = {float(m['focusRingAlpha'])}f,\n"
-                f"    focusGlowBlur = {float(m['focusGlow'][2])}f,\n    rimAlpha = {float(m['rimAlpha'])}f,\n    glowAlpha = {float(m['glowAlpha'])}f,\n)")
-
+    g = surface["glowAlpha"]
     return f"""// {HEADER}
 package dev.starter.app.designsystem
 
@@ -273,38 +161,12 @@ data class AppColors(
 
 {palette("DarkColors", dark)}
 
-/** One shadow layer in dp. `inset` layers are inner highlights (rim light). */
-@Immutable
-data class ShadowLayer(
-    val x: Float,
-    val y: Float,
-    val blur: Float,
-    val spread: Float,
-    val color: Color,
-    val alpha: Float,
-    val inset: Boolean,
-)
-
-@Immutable
-data class AppElevation(
-    val raised: List<ShadowLayer>,
-    val floating: List<ShadowLayer>,
-    /** Recessed track (inner shadows): checkbox well, progress track, chip track. */
-    val well: List<ShadowLayer>,
-    /** Etched divider: dark line over a light line, inset to the text column. */
-    val dividerDark: Color,
-    val dividerLight: Color,
-    /** Focus is an outer ring only; outlines never change color. */
-    val focusRingAlpha: Float,
-    /** Focus glow blur radius (dp); color = focus color at focusRingAlpha. */
-    val focusGlowBlur: Float,
-    val rimAlpha: Float,
-    val glowAlpha: Float,
-)
-
-{kt_elev("LightElevation", "light")}
-
-{kt_elev("DarkElevation", "dark")}
+/** Flat fill + one 1dp stroke (gradient strokeTop → strokeBottom). No shadows. */
+object AppSurface {{
+    val strokeWidth = {surface["strokeWidth"]}.dp
+    const val GLOW_ALPHA_LIGHT = {float(g["light"])}f
+    const val GLOW_ALPHA_DARK = {float(g["dark"])}f
+}}
 
 object AppMotion {{
     const val FAST = {d["fast"]}

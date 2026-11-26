@@ -5,7 +5,6 @@ struct TodoListScreen: View {
     @Bindable var viewModel: TodoListScreenViewModel
     @FocusState private var composerFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
 
     private var state: TodoListScreenViewState { viewModel.state }
 
@@ -32,7 +31,7 @@ struct TodoListScreen: View {
                 if state.completedItems.isEmpty { footer }
             }
             .listRowBackground(DS.Colors.surface)
-            .listRowSeparatorTint(DS.Elevation.dividerDark(colorScheme)) // etched tone; inset to text by the system
+            .listRowSeparatorTint(DS.Colors.hairline) // 1pt hairline, inset to the text by the system
 
             if !state.completedItems.isEmpty {
                 Section {
@@ -57,7 +56,7 @@ struct TodoListScreen: View {
                     footer
                 }
                 .listRowBackground(DS.Colors.surface)
-                .listRowSeparatorTint(DS.Elevation.dividerDark(colorScheme)) // etched tone; inset to text by the system
+                .listRowSeparatorTint(DS.Colors.hairline) // 1pt hairline, inset to the text by the system
             }
         }
         .listStyle(.insetGrouped)
@@ -121,7 +120,7 @@ struct TodoListScreen: View {
                         .padding(.horizontal, 14)
                         .frame(height: 36)
                         .foregroundStyle(selected ? DS.Colors.accent : DS.Colors.textSecondary)
-                        .dsFloating(in: Capsule(), tint: selected ? DS.Colors.accentSoft : nil)
+                        .modifier(ChipSurface(selected: selected))
                     }
                     .buttonStyle(.plain)
                 }
@@ -145,19 +144,15 @@ struct TodoListScreen: View {
                         .submitLabel(.done)
                         .onSubmit { viewModel.send(.add) }
                     Button("Thêm") { viewModel.send(.add) }
-                        .dsPrimaryButton()
+                        .buttonStyle(DSPrimaryButtonStyle())
                     .disabled(state.newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(.leading, 18)
                 .padding(.trailing, 7)
                 .frame(height: 56)
             }
-            .dsRaised(in: Capsule())
-            // Focus/error = soft outer glow only (a crisp ring reads as a recolored border).
-            .shadow(
-                color: composerBorder.opacity(composerFocused || state.errorMessage != nil ? DS.Elevation.focusRingAlpha(colorScheme) : 0),
-                radius: DS.Elevation.focusGlowBlur(colorScheme) / 2
-            )
+            // Focus/error = the 1pt stroke becomes accent/danger; nothing else changes.
+            .dsSurface(in: Capsule(), focus: composerFocused || state.errorMessage != nil ? composerBorder : nil)
             .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
             if let error = state.errorMessage {
                 Text(error).font(DS.Typography.caption).foregroundStyle(DS.Colors.danger).padding(.leading, 4)
@@ -191,7 +186,7 @@ struct TodoListScreen: View {
             .foregroundStyle(DS.Colors.textPrimary)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .dsFloating(in: Capsule())
+            .dsSurface(in: Capsule())
             .padding(.bottom, 16)
             .id(toast.id)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -236,6 +231,19 @@ struct TodoListScreen: View {
         .font(DS.Typography.caption)
         .foregroundStyle(DS.Colors.textTertiary)
         .padding(.top, 4)
+    }
+}
+
+/// Filter chip: selected = raised surface, others = ghost (as in the reference).
+private struct ChipSurface: ViewModifier {
+    let selected: Bool
+
+    func body(content: Content) -> some View {
+        if selected {
+            content.dsSurface(in: Capsule())
+        } else {
+            content.dsGhost(in: Capsule())
+        }
     }
 }
 

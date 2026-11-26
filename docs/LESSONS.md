@@ -104,6 +104,8 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 
 ## F. Chiều sâu ("tactile" / Liquid Glass) — vòng nâng cấp style
 
+> ⚠️ **Đã bị thay thế bởi mục H.** Gradient fill, viền sáng/bóng trong, bóng đổ nhiều lớp, glow và Liquid Glass ở đây là *tự chế*, không có trong style tham chiếu. Giữ lại F1 (nền có ánh sáng), F3 (font tiếng Việt), F4 không còn áp dụng.
+
 ### F1. Chiều sâu cần ánh sáng nền
 - Cùng một kiểu thẻ nổi trông phẳng trên nền đen tuyền, nhưng nổi hẳn khi nền có ánh sáng mờ.
 - **Quy tắc:** màn hình có depth phải có `backdrop` (glow + sheen) — desktop `theme::backdrop`, iOS `DSBackdrop`, Android `Backdrop()`.
@@ -129,6 +131,8 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 
 ## G. Viền phải cùng một ngôn ngữ
 
+> ⚠️ **Đã bị thay thế bởi mục H.** Kết luận "bỏ viền, tạo mép bằng ánh sáng" là sai: style tham chiếu *có* viền 1pt. Phần đúng còn giữ: mỗi vai trò mép chỉ một cách vẽ, đường chia thụt thẳng hàng chữ, disabled không dùng opacity, quét cả helper.
+
 - **Triệu chứng:** sau khi thêm style nổi, màn hình trộn 2 ngôn ngữ: bề mặt nổi tạo mép bằng *ánh sáng* (viền sáng phía trên, hairline mờ, bóng), nhưng vẫn còn nét kẻ đặc của style phẳng — đường chia hàng chạy sát mép (ở chế độ tối còn đậm hơn viền card), dải "ĐÃ XONG"/footer có nền riêng và nét kẻ như bảng tính, ô nhập focus bị thay viền bằng nét accent (viền neon kiểu form web), sidebar có nét dọc đặc, chip Android chưa chọn có viền xám.
 - **Nguyên nhân gốc:** nâng cấp style bằng cách *thêm* lớp mới lên trên, không *rà lại* mọi chỗ đang vẽ viền. Token chỉ có `border` (một màu) nên mọi nơi đều dùng nó.
 - **Quy tắc — mỗi loại mép có đúng một cách vẽ (vai trò trong `tokens.json > elevation`):**
@@ -153,6 +157,39 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 - **Sửa:** bỏ hẳn `outlineAlpha` khỏi token (để compiler chỉ ra mọi chỗ còn dùng); mép = bóng sát mép + bóng xa + rim trong (trên) + shade trong (dưới); focus = **glow mềm** (`focusGlow`); disabled = `recessed` (lõm, không glow, chữ tertiary, màu token `recessed` có luật tương phản).
 - **Cơ chế:** `check-edges.py` quét cả file helper (`theme.rs`, `DesignSystem.swift`, `Depth.kt`) và bắt "disabled bằng opacity".
 - **Bài học tổng quát:** khi đổi *ngôn ngữ thị giác*, liệt kê mọi *vai trò* (mép, chia, rãnh, focus) và quyết định cách vẽ cho từng vai trò trước khi sửa code; sau đó grep mọi chỗ vẽ vai trò đó.
+
+## H. Đo ảnh tham chiếu trước khi thiết kế (bài học gốc của F và G)
+
+- **Triệu chứng:** 3 vòng sửa liên tiếp vẫn sai. Người dùng nói "border phá pattern" → mình hiểu là *viền xấu* → bỏ viền, tự chế mép bằng ánh sáng (viền sáng trong, bóng trong, bóng nhiều lớp, glow, kính). Người dùng: "mép ánh sáng là hack, style này không có mép kiểu đó".
+- **Nguyên nhân gốc:** thiết kế theo *cảm nhận* về ảnh tham chiếu ("nhìn như 3D" → chắc có bóng/ánh sáng) thay vì **đo** nó; và diễn giải phản hồi mơ hồ theo hướng tự suy, không đối chiếu lại với tham chiếu.
+- **Số đo thật (EasyComix, ảnh 3x, giá trị kênh đỏ):**
+
+| Thành phần | Nền | Viền | Ngoài viền |
+|---|---|---|---|
+| Card, ô nhập | **phẳng** 28 (trên = giữa = dưới) | **1pt gradient**: trên 39 → hai bên 31 → dưới 22 | nền trang (0–7), **không bóng** |
+| Chip, nút icon (ghost) | trong suốt | 1pt **đều** ~31–40 | nền trang |
+
+  → Cảm giác "nổi" chỉ đến từ **viền 1pt sáng ở trên, tối ở dưới** + ánh sáng ở nền trang. Không bóng, không ánh sáng trong, không glow, không gradient trên mặt.
+- **Quy tắc (token `surface`):**
+
+| Vai trò | Cách vẽ |
+|---|---|
+| Bề mặt nổi (card, ô nhập, chip đang chọn, toast) | nền phẳng `raisedFill` + 1 viền 1pt gradient `strokeTop → strokeBottom` |
+| Control ghost (chip, nút icon, nút chính khi disabled) | trong suốt + hairline 1pt đều |
+| Đường chia, mép sidebar | hairline 1pt, thụt thẳng hàng chữ |
+| Focus / lỗi | viền 1pt đổi sang accent / danger (**cùng độ dày**), không glow |
+| Nút chính | nền accent phẳng; disabled → ghost + chữ tertiary |
+| Nền trang | ánh sáng mờ (gradient) — chỉ ở nền, không ở bề mặt |
+
+- **Khớp số đo:** bản desktop đo ra viền trên 39 / hai bên 30 / dưới 22 / nền 28 (tham chiếu 39 / 31 / 22 / 28).
+- **Cơ chế:**
+  - `tools/measure-surface.py <ảnh> x y [--scale 3]` — đo nền, viền và vùng ngoài viền; chạy trên tham chiếu **trước**, trên bản render **sau**.
+  - `scripts/check-edges.py` cấm bóng đổ, bóng trong, glow, gradient fill, Liquid Glass và disabled-bằng-opacity trên cả 3 nền tảng.
+  - Token `elevation` (các lớp bóng) bị xoá hẳn — không còn công cụ để "chế" lại.
+- **Bài học tổng quát:**
+  1. Có ảnh tham chiếu thì **đo trước, thiết kế sau**. "Nhìn như 3D" không có nghĩa là có bóng.
+  2. Phản hồi mơ hồ ("phá pattern") → đối chiếu với tham chiếu để xác định *pattern là gì* trước khi sửa; nếu vẫn mơ hồ thì hỏi lại.
+  3. Đừng thêm cơ chế mới khi phản hồi là "sai"; kiểm tra xem cơ chế hiện có có cần thiết không.
 
 ## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)
 
@@ -180,7 +217,8 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 - [ ] Bật giảm chuyển động: không còn transform, không vỡ layout.
 - [ ] Sáng + tối đều chụp lại ảnh trong `design/screenshots/`.
 - [ ] Thao tác phá huỷ có hoàn tác (logic ở core) hoặc xác nhận.
-- [ ] Có depth thì có backdrop; đo màu nền tối nhất dưới chữ và cập nhật `backdropPeak`.
+- [ ] Có ảnh tham chiếu: đã đo bằng `tools/measure-surface.py` và bản render khớp số đo.
+- [ ] Có nền sáng (backdrop): đo màu nền tối nhất dưới chữ và cập nhật `backdropPeak`.
 - [ ] Font mới qua `check-fonts.py`.
-- [ ] Không còn nét kẻ đặc trong màn hình (`check-edges.py`); đường chia thụt thẳng hàng chữ.
+- [ ] `check-edges.py` xanh: bề mặt = nền phẳng + viền 1pt; không bóng/glow; đường chia thụt thẳng hàng chữ.
 - [ ] Ghi rõ phần nào **chưa** kiểm chứng được.

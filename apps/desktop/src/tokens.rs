@@ -22,15 +22,12 @@ pub struct ColorTokens {
     pub star: u32,
     pub accent_solid: u32,
     pub on_success: u32,
-    pub accent_inverse: u32,
-    pub elev_top: u32,
-    pub elev_bottom: u32,
-    pub accent_top: u32,
-    pub accent_bottom: u32,
     pub glow: u32,
-    pub shadow: u32,
     pub backdrop_peak: u32,
-    pub recessed: u32,
+    pub raised_fill: u32,
+    pub stroke_top: u32,
+    pub stroke_bottom: u32,
+    pub hairline: u32,
 }
 
 pub const LIGHT: ColorTokens = ColorTokens {
@@ -52,15 +49,12 @@ pub const LIGHT: ColorTokens = ColorTokens {
     star: 0xC2810F,
     accent_solid: 0x5B5BD6,
     on_success: 0xFFFFFF,
-    accent_inverse: 0x8B8BF5,
-    elev_top: 0xFFFFFF,
-    elev_bottom: 0xF8F8FA,
-    accent_top: 0x6767DB,
-    accent_bottom: 0x4D4DC8,
     glow: 0x5B5BD6,
-    shadow: 0x1E1E3C,
     backdrop_peak: 0xEBEBF5,
-    recessed: 0xF7F7F8,
+    raised_fill: 0xFFFFFF,
+    stroke_top: 0xECECF1,
+    stroke_bottom: 0xD6D6DE,
+    hairline: 0xE2E2E8,
 };
 
 pub const DARK: ColorTokens = ColorTokens {
@@ -82,95 +76,24 @@ pub const DARK: ColorTokens = ColorTokens {
     star: 0xF7B547,
     accent_solid: 0x5B5BD6,
     on_success: 0x0F0F12,
-    accent_inverse: 0x5B5BD6,
-    elev_top: 0x27272E,
-    elev_bottom: 0x1C1C21,
-    accent_top: 0x6868D8,
-    accent_bottom: 0x4B4BC4,
     glow: 0x7B7BF0,
-    shadow: 0x000000,
     backdrop_peak: 0x1E1E31,
-    recessed: 0x141418,
-};
-
-/// One shadow layer. `inset` layers are inner highlights (rim light).
-pub struct ShadowToken {
-    pub x: f32,
-    pub y: f32,
-    pub blur: f32,
-    pub spread: f32,
-    pub color: u32,
-    pub alpha: f32,
-    pub inset: bool,
-}
-
-pub struct ElevationTokens {
-    pub raised: &'static [ShadowToken],
-    pub floating: &'static [ShadowToken],
-    /// Recessed track (inner shadows): checkbox well, progress track, segmented track.
-    pub well: &'static [ShadowToken],
-    /// Etched divider: dark line (color, alpha) with a light line (color, alpha) below.
-    pub divider_dark: (u32, f32),
-    pub divider_light: (u32, f32),
-    /// Focus is an outer ring only; outlines never change color.
-    pub focus_ring_alpha: f32,
-    /// Focus glow geometry [x, y, blur, spread]; color = focus color at focus_ring_alpha.
-    pub focus_glow: [f32; 4],
-    pub rim_alpha: f32,
-    pub glow_alpha: f32,
-}
-
-pub const ELEVATION_LIGHT: ElevationTokens = ElevationTokens {
-    raised: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 1.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.12, inset: false },
-        ShadowToken { x: 0.0, y: 8.0, blur: 24.0, spread: -8.0, color: 0x1E1E3C, alpha: 0.14, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 1.0, inset: true },
-        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.05, inset: true },
-    ],
-    floating: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.12, inset: false },
-        ShadowToken { x: 0.0, y: 18.0, blur: 44.0, spread: -12.0, color: 0x1E1E3C, alpha: 0.3, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 0.14, inset: true },
-    ],
-    well: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.16, inset: true },
-        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 0.9, inset: true },
-    ],
-    divider_dark: (0x1E1E3C, 0.09),
-    divider_light: (0xFFFFFF, 1.0),
-    focus_ring_alpha: 0.45,
-    focus_glow: [0.0, 0.0, 10.0, 1.0],
-    rim_alpha: 0.9,
-    glow_alpha: 0.08,
-};
-
-pub const ELEVATION_DARK: ElevationTokens = ElevationTokens {
-    raised: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 1.0, spread: 0.0, color: 0x000000, alpha: 0.8, inset: false },
-        ShadowToken { x: 0.0, y: 12.0, blur: 28.0, spread: -8.0, color: 0x000000, alpha: 0.75, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.11, inset: true },
-        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x000000, alpha: 0.4, inset: true },
-    ],
-    floating: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x000000, alpha: 0.8, inset: false },
-        ShadowToken { x: 0.0, y: 22.0, blur: 52.0, spread: -12.0, color: 0x000000, alpha: 0.9, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.16, inset: true },
-        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x000000, alpha: 0.3, inset: true },
-    ],
-    well: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 3.0, spread: 0.0, color: 0x000000, alpha: 0.7, inset: true },
-        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.06, inset: true },
-    ],
-    divider_dark: (0x000000, 0.55),
-    divider_light: (0xEDEDF2, 0.045),
-    focus_ring_alpha: 0.55,
-    focus_glow: [0.0, 0.0, 12.0, 1.0],
-    rim_alpha: 0.1,
-    glow_alpha: 0.18,
+    raised_fill: 0x1C1C1F,
+    stroke_top: 0x27272A,
+    stroke_bottom: 0x161619,
+    hairline: 0x222226,
 };
 
 pub const FONT_BODY: &str = "Inter";
 pub const FONT_DISPLAY: &str = "Playfair Display";
+
+/// Surfaces: flat fill + one 1pt stroke (gradient strokeTop → strokeBottom).
+/// No shadows, no inner light, no glow on surfaces (see tokens.json `surface`).
+pub mod surface {
+    pub const STROKE_WIDTH: f32 = 1.0;
+    pub const GLOW_ALPHA_LIGHT: f32 = 0.08;
+    pub const GLOW_ALPHA_DARK: f32 = 0.18;
+}
 
 pub mod motion {
     pub const FAST_MS: u64 = 120;

@@ -27,10 +27,10 @@ use gpui_kit::component::{
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use crate::theme::{
-    Appearance, Depth as _, FONT_FAMILY, Palette, STAR_FILLED, TypeScale as _, backdrop,
-    etched_divider, etched_edge_vertical, mix,
+    Appearance, FONT_FAMILY, Palette, STAR_FILLED, Surface as _, TypeScale as _, backdrop, frame,
+    hairline_divider, mix,
     motion::{self, Curve, Speed},
-    radius, raised_with_ring,
+    radius,
 };
 
 actions!(
@@ -579,7 +579,9 @@ impl TodoScreen {
                 .rounded(radius::MD)
                 .cursor_pointer()
                 .t_callout()
-                .when(selected, |el| el.raised(&p).text_color(p.accent))
+                .when(selected, |el| {
+                    el.bg(p.raised_fill).ghost(&p).text_color(p.accent)
+                })
                 .when(!selected, |el| {
                     el.text_color(p.text_secondary)
                         .hover(move |s| s.bg(p.surface_hover).text_color(p.text_primary))
@@ -615,7 +617,7 @@ impl TodoScreen {
             .flex_shrink_0()
             .relative()
             .bg(p.sidebar)
-            .child(etched_edge_vertical(&p))
+            .hairline_right(&p)
             .when(compact, |el| el.items_center().px_3())
             .when(!compact, |el| el.px_3())
             .py_4()
@@ -629,7 +631,7 @@ impl TodoScreen {
                         div()
                             .size(px(28.))
                             .rounded(px(8.))
-                            .accent_raised(&p)
+                            .primary(&p)
                             .flex()
                             .items_center()
                             .justify_center()
@@ -693,11 +695,7 @@ impl TodoScreen {
         let remaining = total - done;
         let tween = self.progress;
 
-        let bar_fill = div().h_full().rounded_full().bg(linear_gradient(
-            90.,
-            linear_color_stop(p.accent_top, 0.),
-            linear_color_stop(p.accent, 1.),
-        ));
+        let bar_fill = div().h_full().rounded_full().bg(p.accent);
         let bar_fill = if tween.generation == 0 || motion::reduced() {
             bar_fill.w(relative(tween.to)).into_any_element()
         } else {
@@ -733,9 +731,7 @@ impl TodoScreen {
                     .h(px(6.))
                     .w_full()
                     .rounded_full()
-                    .bg(p.border)
-                    // Recessed track: the fill reads as sitting inside a groove.
-                    .well(&p)
+                    .bg(p.hairline)
                     .child(bar_fill),
             );
 
@@ -793,57 +789,58 @@ impl TodoScreen {
         v_flex()
             .gap_2()
             .child(
-                h_flex()
-                    .key_context("TodoComposer")
-                    .on_action(
-                        cx.listener(|this, _: &FocusList, window, cx| this.focus_list(window, cx)),
-                    )
-                    .h(px(56.))
-                    .pl_5()
-                    .pr_1p5()
-                    .gap_3()
-                    .rounded_full()
-                    .raised(&p)
-                    .when(focused || self.error.is_some(), |el| {
-                        // Accent (or danger) border + soft 3px ring on top of the raised shadow.
-                        el.shadow(raised_with_ring(&p, border))
-                    })
-                    .child(Icon::new(IconName::Plus).size(px(18.)).text_color(p.accent))
-                    .child(
-                        div()
-                            .flex_1()
-                            .child(Input::new(&self.input).appearance(false)),
-                    )
-                    .child(
-                        h_flex()
-                            .id("add")
-                            .h(px(42.))
-                            .px_4()
-                            .gap_2()
-                            .rounded_full()
-                            .t_callout()
-                            // Disabled = recessed (pressed in, no glow), not a faded enabled button.
-                            .when(empty, |el| el.recessed(&p).cursor_default())
-                            .when(!empty, |el| {
-                                el.accent_raised(&p)
-                                    .text_color(p.on_accent)
-                                    .cursor_pointer()
-                                    .hover(move |s| s.opacity(0.92))
-                                    .on_click(
-                                        cx.listener(|this, _, window, cx| this.add(window, cx)),
-                                    )
-                            })
-                            .child("Thêm")
-                            .child(
-                                div()
-                                    .px_1()
-                                    .rounded(px(4.))
-                                    .when(!empty, |el| el.bg(white().opacity(0.18)))
-                                    .when(empty, |el| el.well(&p))
-                                    .t_caption()
-                                    .child("↵"),
-                            ),
-                    ),
+                frame(
+                    &p,
+                    px(28.),
+                    (focused || self.error.is_some()).then_some(border),
+                )
+                .child(
+                    h_flex()
+                        .key_context("TodoComposer")
+                        .on_action(cx.listener(|this, _: &FocusList, window, cx| {
+                            this.focus_list(window, cx)
+                        }))
+                        .h(px(54.))
+                        .pl_5()
+                        .pr_1p5()
+                        .gap_3()
+                        .raised_fill(&p, px(28.))
+                        .child(Icon::new(IconName::Plus).size(px(18.)).text_color(p.accent))
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(Input::new(&self.input).appearance(false)),
+                        )
+                        .child(
+                            h_flex()
+                                .id("add")
+                                .h(px(42.))
+                                .px_4()
+                                .gap_2()
+                                .rounded_full()
+                                .t_callout()
+                                // Disabled = same shape as a ghost (hairline, muted label), no fill.
+                                .when(empty, |el| el.primary_disabled(&p).cursor_default())
+                                .when(!empty, |el| {
+                                    el.primary(&p)
+                                        .cursor_pointer()
+                                        .hover(move |s| s.bg(p.accent_hover))
+                                        .on_click(
+                                            cx.listener(|this, _, window, cx| this.add(window, cx)),
+                                        )
+                                })
+                                .child("Thêm")
+                                .child(
+                                    div()
+                                        .px_1()
+                                        .rounded(px(4.))
+                                        .when(!empty, |el| el.bg(white().opacity(0.18)))
+                                        .when(empty, |el| el.ghost(&p))
+                                        .t_caption()
+                                        .child("↵"),
+                                ),
+                        ),
+                ),
             )
             .when_some(self.error.clone(), |el, err| {
                 el.child(
@@ -910,9 +907,8 @@ impl TodoScreen {
                 _ => checkbox.bg(p.success).child(check).into_any_element(),
             }
         } else {
-            // Recessed well; the 2px ring stays because the boundary must meet 3:1.
+            // Ghost ring like the reference controls; 2px borderStrong to meet 3:1.
             checkbox
-                .well(&p)
                 .border_2()
                 .border_color(p.border_strong)
                 .hover(move |s| s.border_color(p.accent)) // edge-ok: checkbox ring (3:1), hover affordance
@@ -1054,7 +1050,7 @@ impl TodoScreen {
             .relative()
             .flex_shrink_0()
             .overflow_hidden()
-            .when(!first, |el| el.child(etched_divider(&p, px(48.))))
+            .when(!first, |el| el.child(hairline_divider(&p, px(48.))))
             .child(row);
 
         if leaving {
@@ -1111,7 +1107,7 @@ impl TodoScreen {
             rows.push(
                 v_flex()
                     .when(!active.is_empty(), |el| {
-                        el.child(etched_divider(&p, px(16.)))
+                        el.child(hairline_divider(&p, px(16.)))
                     })
                     .child(
                         h_flex()
@@ -1164,129 +1160,127 @@ impl TodoScreen {
             .into_any_element()
         };
 
-        v_flex()
-            .id("todo-list")
-            .track_focus(&self.list_focus)
-            .key_context("TodoList")
-            // Any pointer use inside the list hides the keyboard focus ring again.
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
-                    if this.keyboard_nav {
-                        this.keyboard_nav = false;
-                        cx.notify();
-                    }
-                }),
-            )
-            .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.move_selection(1, cx)))
-            .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.move_selection(-1, cx)))
-            .on_action(cx.listener(|this, _: &ToggleSelected, _, _| {
-                if let Some(id) = this.selected {
-                    let _ = this.store.toggle(id);
-                }
-            }))
-            .on_action(cx.listener(|this, _: &StarSelected, _, _| {
-                if let Some(id) = this.selected {
-                    let _ = this.store.toggle_important(id);
-                }
-            }))
-            .on_action(cx.listener(|this, _: &DeleteSelected, _, cx| {
-                if let Some(id) = this.selected {
-                    this.delete(DeleteTarget::One(id), cx);
-                }
-            }))
-            .raised(&p)
-            .when(list_focused, |el| el.shadow(raised_with_ring(&p, p.accent)))
-            .rounded(radius::LG)
-            .overflow_hidden()
-            .when(is_empty, |el| {
-                el.child(
-                    v_flex()
-                        .items_center()
-                        .py_16()
-                        .gap_3()
-                        .child(
-                            div()
-                                .size(px(48.))
-                                .rounded_full()
-                                .bg(p.accent_soft)
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .child(Icon::new(empty_icon).size(px(22.)).text_color(p.accent)),
-                        )
-                        .child(div().pt_1().t_title().child(empty_title))
-                        .child(
-                            div()
-                                .t_callout()
-                                .font_weight(FontWeight::NORMAL)
-                                .text_color(p.text_secondary)
-                                .child(empty_body),
-                        )
-                        .with_animation(
-                            eid("empty", self.filter_gen, self.items.len() as u64),
-                            motion::animation(Speed::Slow, Curve::Decelerate),
-                            |el, d| el.opacity(d).top(px(motion::travel(6., d))),
-                        ),
+        frame(&p, radius::LG, list_focused.then_some(p.accent)).child(
+            v_flex()
+                .id("todo-list")
+                .track_focus(&self.list_focus)
+                .key_context("TodoList")
+                // Any pointer use inside the list hides the keyboard focus ring again.
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| {
+                        if this.keyboard_nav {
+                            this.keyboard_nav = false;
+                            cx.notify();
+                        }
+                    }),
                 )
-            })
-            .child(body)
-            .child(etched_divider(&p, px(16.)))
-            .child(
-                h_flex()
-                    .h(px(44.))
-                    .pl_4()
-                    .pr_2()
-                    .justify_between()
-                    .child(
-                        div()
-                            .t_caption()
-                            .text_color(p.text_tertiary)
-                            .child(format!("{} công việc", active.len() + done.len())),
+                .on_action(cx.listener(|this, _: &SelectNext, _, cx| this.move_selection(1, cx)))
+                .on_action(cx.listener(|this, _: &SelectPrev, _, cx| this.move_selection(-1, cx)))
+                .on_action(cx.listener(|this, _: &ToggleSelected, _, _| {
+                    if let Some(id) = this.selected {
+                        let _ = this.store.toggle(id);
+                    }
+                }))
+                .on_action(cx.listener(|this, _: &StarSelected, _, _| {
+                    if let Some(id) = this.selected {
+                        let _ = this.store.toggle_important(id);
+                    }
+                }))
+                .on_action(cx.listener(|this, _: &DeleteSelected, _, cx| {
+                    if let Some(id) = this.selected {
+                        this.delete(DeleteTarget::One(id), cx);
+                    }
+                }))
+                .raised_fill(&p, radius::LG)
+                .overflow_hidden()
+                .when(is_empty, |el| {
+                    el.child(
+                        v_flex()
+                            .items_center()
+                            .py_16()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .size(px(48.))
+                                    .rounded_full()
+                                    .bg(p.accent_soft)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(
+                                        Icon::new(empty_icon).size(px(22.)).text_color(p.accent),
+                                    ),
+                            )
+                            .child(div().pt_1().t_title().child(empty_title))
+                            .child(
+                                div()
+                                    .t_callout()
+                                    .font_weight(FontWeight::NORMAL)
+                                    .text_color(p.text_secondary)
+                                    .child(empty_body),
+                            )
+                            .with_animation(
+                                eid("empty", self.filter_gen, self.items.len() as u64),
+                                motion::animation(Speed::Slow, Curve::Decelerate),
+                                |el, d| el.opacity(d).top(px(motion::travel(6., d))),
+                            ),
                     )
-                    .child(
-                        h_flex()
-                            .gap_1()
-                            // Developer affordance: hidden in release builds.
-                            .when(cfg!(debug_assertions), |el| {
-                                let store = self.store.clone();
-                                el.child(
-                                    text_button("samples", "Thêm việc mẫu", p.accent).on_click(
-                                        cx.listener(move |this, _, _, cx| {
-                                            for title in SAMPLE_TASKS {
-                                                let _ = store.add(title);
-                                            }
-                                            this.set_filter(Filter::All);
-                                            cx.notify();
-                                        }),
-                                    ),
-                                )
-                            })
-                            .when(has_done, |el| {
-                                el.child(
-                                    text_button("clear", "Xoá việc đã xong", p.danger).on_click(
-                                        cx.listener(|this, _, _, cx| {
-                                            this.delete(DeleteTarget::Completed, cx)
-                                        }),
-                                    ),
-                                )
-                            }),
-                    ),
-            )
+                })
+                .child(body)
+                .child(hairline_divider(&p, px(16.)))
+                .child(
+                    h_flex()
+                        .h(px(44.))
+                        .pl_4()
+                        .pr_2()
+                        .justify_between()
+                        .child(
+                            div()
+                                .t_caption()
+                                .text_color(p.text_tertiary)
+                                .child(format!("{} công việc", active.len() + done.len())),
+                        )
+                        .child(
+                            h_flex()
+                                .gap_1()
+                                // Developer affordance: hidden in release builds.
+                                .when(cfg!(debug_assertions), |el| {
+                                    let store = self.store.clone();
+                                    el.child(
+                                        text_button("samples", "Thêm việc mẫu", p.accent).on_click(
+                                            cx.listener(move |this, _, _, cx| {
+                                                for title in SAMPLE_TASKS {
+                                                    let _ = store.add(title);
+                                                }
+                                                this.set_filter(Filter::All);
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                })
+                                .when(has_done, |el| {
+                                    el.child(
+                                        text_button("clear", "Xoá việc đã xong", p.danger)
+                                            .on_click(cx.listener(|this, _, _, cx| {
+                                                this.delete(DeleteTarget::Completed, cx)
+                                            })),
+                                    )
+                                }),
+                        ),
+                ),
+        )
     }
 
     fn render_toast(&self, p: Palette, cx: &mut Context<Self>) -> Option<impl IntoElement> {
         let toast = self.toast.as_ref()?;
-        let card = h_flex()
-            .relative()
+        let inner = h_flex()
             .gap_4()
             .pl_4()
             .pr_1p5()
             .py_1p5()
-            .rounded(radius::MD)
-            .bg(p.text_primary)
-            .text_color(p.surface)
-            .floating(&p)
+            .raised_fill(&p, radius::MD)
+            .text_color(p.text_primary)
             .t_callout()
             .child(toast.message.clone())
             .when(toast.removal.is_some(), |el| {
@@ -1298,14 +1292,17 @@ impl TodoScreen {
                         .py_1p5()
                         .rounded(radius::SM)
                         .cursor_pointer()
-                        .text_color(p.accent_inverse)
-                        .hover(move |s| s.bg(p.surface.opacity(0.08)))
+                        .text_color(p.accent)
+                        .hover(move |s| s.bg(p.surface_hover))
                         .child(Icon::new(IconName::Undo2).size(px(14.)))
                         .child("Hoàn tác")
                         .child(div().t_caption().opacity(0.7).child("Ctrl Z"))
                         .on_click(cx.listener(|this, _, _, cx| this.undo(cx))),
                 )
-            })
+            });
+        let card = frame(&p, radius::MD, None)
+            .relative()
+            .child(inner)
             .with_animation(
                 eid("toast", toast.id, 0),
                 motion::animation(Speed::Base, Curve::Decelerate),

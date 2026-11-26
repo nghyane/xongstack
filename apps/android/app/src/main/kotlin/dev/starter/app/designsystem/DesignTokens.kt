@@ -25,15 +25,12 @@ data class AppColors(
     val star: Color,
     val accentSolid: Color,
     val onSuccess: Color,
-    val accentInverse: Color,
-    val elevTop: Color,
-    val elevBottom: Color,
-    val accentTop: Color,
-    val accentBottom: Color,
     val glow: Color,
-    val shadow: Color,
     val backdropPeak: Color,
-    val recessed: Color,
+    val raisedFill: Color,
+    val strokeTop: Color,
+    val strokeBottom: Color,
+    val hairline: Color,
 )
 
 val LightColors = AppColors(
@@ -55,15 +52,12 @@ val LightColors = AppColors(
     star = Color(0xFFC2810F),
     accentSolid = Color(0xFF5B5BD6),
     onSuccess = Color(0xFFFFFFFF),
-    accentInverse = Color(0xFF8B8BF5),
-    elevTop = Color(0xFFFFFFFF),
-    elevBottom = Color(0xFFF8F8FA),
-    accentTop = Color(0xFF6767DB),
-    accentBottom = Color(0xFF4D4DC8),
     glow = Color(0xFF5B5BD6),
-    shadow = Color(0xFF1E1E3C),
     backdropPeak = Color(0xFFEBEBF5),
-    recessed = Color(0xFFF7F7F8),
+    raisedFill = Color(0xFFFFFFFF),
+    strokeTop = Color(0xFFECECF1),
+    strokeBottom = Color(0xFFD6D6DE),
+    hairline = Color(0xFFE2E2E8),
 )
 
 val DarkColors = AppColors(
@@ -85,69 +79,20 @@ val DarkColors = AppColors(
     star = Color(0xFFF7B547),
     accentSolid = Color(0xFF5B5BD6),
     onSuccess = Color(0xFF0F0F12),
-    accentInverse = Color(0xFF5B5BD6),
-    elevTop = Color(0xFF27272E),
-    elevBottom = Color(0xFF1C1C21),
-    accentTop = Color(0xFF6868D8),
-    accentBottom = Color(0xFF4B4BC4),
     glow = Color(0xFF7B7BF0),
-    shadow = Color(0xFF000000),
     backdropPeak = Color(0xFF1E1E31),
-    recessed = Color(0xFF141418),
+    raisedFill = Color(0xFF1C1C1F),
+    strokeTop = Color(0xFF27272A),
+    strokeBottom = Color(0xFF161619),
+    hairline = Color(0xFF222226),
 )
 
-/** One shadow layer in dp. `inset` layers are inner highlights (rim light). */
-@Immutable
-data class ShadowLayer(
-    val x: Float,
-    val y: Float,
-    val blur: Float,
-    val spread: Float,
-    val color: Color,
-    val alpha: Float,
-    val inset: Boolean,
-)
-
-@Immutable
-data class AppElevation(
-    val raised: List<ShadowLayer>,
-    val floating: List<ShadowLayer>,
-    /** Recessed track (inner shadows): checkbox well, progress track, chip track. */
-    val well: List<ShadowLayer>,
-    /** Etched divider: dark line over a light line, inset to the text column. */
-    val dividerDark: Color,
-    val dividerLight: Color,
-    /** Focus is an outer ring only; outlines never change color. */
-    val focusRingAlpha: Float,
-    /** Focus glow blur radius (dp); color = focus color at focusRingAlpha. */
-    val focusGlowBlur: Float,
-    val rimAlpha: Float,
-    val glowAlpha: Float,
-)
-
-val LightElevation = AppElevation(
-    raised = listOf(ShadowLayer(0.0f, 1.0f, 1.0f, 0.0f, Color(0xFF1E1E3C), 0.12f, false), ShadowLayer(0.0f, 8.0f, 24.0f, -8.0f, Color(0xFF1E1E3C), 0.14f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 1.0f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF1E1E3C), 0.05f, true)),
-    floating = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.12f, false), ShadowLayer(0.0f, 18.0f, 44.0f, -12.0f, Color(0xFF1E1E3C), 0.3f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 0.14f, true)),
-    well = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.16f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 0.9f, true)),
-    dividerDark = Color(0xFF1E1E3C).copy(alpha = 0.09f),
-    dividerLight = Color(0xFFFFFFFF).copy(alpha = 1.0f),
-    focusRingAlpha = 0.45f,
-    focusGlowBlur = 10.0f,
-    rimAlpha = 0.9f,
-    glowAlpha = 0.08f,
-)
-
-val DarkElevation = AppElevation(
-    raised = listOf(ShadowLayer(0.0f, 1.0f, 1.0f, 0.0f, Color(0xFF000000), 0.8f, false), ShadowLayer(0.0f, 12.0f, 28.0f, -8.0f, Color(0xFF000000), 0.75f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.11f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF000000), 0.4f, true)),
-    floating = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF000000), 0.8f, false), ShadowLayer(0.0f, 22.0f, 52.0f, -12.0f, Color(0xFF000000), 0.9f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.16f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF000000), 0.3f, true)),
-    well = listOf(ShadowLayer(0.0f, 1.0f, 3.0f, 0.0f, Color(0xFF000000), 0.7f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.06f, true)),
-    dividerDark = Color(0xFF000000).copy(alpha = 0.55f),
-    dividerLight = Color(0xFFEDEDF2).copy(alpha = 0.045f),
-    focusRingAlpha = 0.55f,
-    focusGlowBlur = 12.0f,
-    rimAlpha = 0.1f,
-    glowAlpha = 0.18f,
-)
+/** Flat fill + one 1dp stroke (gradient strokeTop → strokeBottom). No shadows. */
+object AppSurface {
+    val strokeWidth = 1.dp
+    const val GLOW_ALPHA_LIGHT = 0.08f
+    const val GLOW_ALPHA_DARK = 0.18f
+}
 
 object AppMotion {
     const val FAST = 120

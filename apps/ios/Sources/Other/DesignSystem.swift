@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Design system. Colors, motion durations and radii are generated into
-/// `DesignTokens.swift` from `design/tokens.json` (scripts/gen-tokens.py).
-/// iOS uses the system font (SF Pro) so Dynamic Type keeps working.
+/// Design system. Colors, motion and radii are generated into `DesignTokens.swift`
+/// from `design/tokens.json` (scripts/gen-tokens.py).
+/// iOS uses the system fonts (SF Pro / New York) so Dynamic Type keeps working.
+///
+/// Surfaces are measured from the reference (tokens.json `surface`):
+/// raised = flat fill + ONE 1pt stroke, lighter at the top, darker at the bottom;
+/// ghost = transparent + uniform 1pt hairline. No shadows, no inner light, no glow.
 enum DS {
     /// Type scale (`type` in tokens.json), mapped onto Dynamic Type text styles.
     enum Typography {
@@ -29,78 +33,37 @@ extension DS.Motion {
     }
 }
 
-// MARK: - Depth
-
-/// Raised "tactile" surface for content (cards, inputs): lit gradient, rim highlight,
-/// hairline and layered shadow from `DS.Elevation` (tokens.json → elevation).
-struct DSRaised<S: InsettableShape>: ViewModifier {
-    let shape: S
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        let layers = DS.Elevation.raised(scheme)
-        let outer = layers.filter { !$0.inset }
-        let inner = layers.filter(\.inset)
-        content
-            .background(
-                // No stroke: the edge is light — inner rim (top) + inner shade (bottom).
-                shape.fill(
-                    inner.reduce(AnyShapeStyle(LinearGradient(colors: [DS.Colors.elevTop, DS.Colors.elevBottom], startPoint: .top, endPoint: .bottom))) { style, l in
-                        AnyShapeStyle(style.shadow(.inner(color: l.color, radius: l.blur / 2, x: l.x, y: l.y)))
-                    }
-                )
-            )
-            .background(
-                ZStack {
-                    ForEach(Array(outer.enumerated()), id: \.offset) { _, layer in
-                        shape.fill(DS.Colors.elevBottom)
-                            .shadow(color: layer.color, radius: layer.blur / 2, x: layer.x, y: layer.y)
-                    }
-                }
-            )
-    }
-}
+// MARK: - Surfaces
 
 extension View {
-    func dsRaised<S: InsettableShape>(in shape: S) -> some View {
-        modifier(DSRaised(shape: shape))
+    /// Raised surface: flat fill + one 1pt gradient stroke. `focus` swaps the stroke
+    /// for a solid color of the same width (focus / error); nothing else changes.
+    func dsSurface<S: InsettableShape>(in shape: S, focus: Color? = nil) -> some View {
+        background(shape.fill(DS.Colors.raisedFill))
+            .overlay(
+                shape.strokeBorder(
+                    focus.map { AnyShapeStyle($0) }
+                        ?? AnyShapeStyle(LinearGradient(colors: [DS.Colors.strokeTop, DS.Colors.strokeBottom], startPoint: .top, endPoint: .bottom)),
+                    lineWidth: DS.Surface.strokeWidth
+                )
+            )
     }
 
-    /// Controls that float above content. iOS 26+: native Liquid Glass (refraction,
-    /// specular highlights, Reduce Transparency handled by the system). Earlier: raised.
-    @ViewBuilder
-    func dsFloating<S: InsettableShape>(in shape: S, tint: Color? = nil) -> some View {
-        if #available(iOS 26.0, *) {
-            if let tint {
-                glassEffect(.regular.tint(tint).interactive(), in: shape)
-            } else {
-                glassEffect(.regular.interactive(), in: shape)
-            }
-        } else {
-            dsRaised(in: shape)
-        }
-    }
-
-    /// Primary action. iOS 26+: `.glassProminent`; earlier: lit accent gradient + glow.
-    @ViewBuilder
-    func dsPrimaryButton() -> some View {
-        if #available(iOS 26.0, *) {
-            buttonStyle(.glassProminent).tint(DS.Colors.accentSolid)
-        } else {
-            buttonStyle(DSAccentButtonStyle())
-        }
+    /// Ghost control: transparent with a uniform 1pt hairline (chips, icon buttons).
+    func dsGhost<S: InsettableShape>(in shape: S) -> some View {
+        overlay(shape.strokeBorder(DS.Colors.hairline, lineWidth: DS.Surface.strokeWidth))
     }
 }
 
-struct DSAccentButtonStyle: ButtonStyle {
+/// Primary action: flat accent fill. Disabled keeps the shape and becomes a ghost
+/// (hairline, muted label) — never the enabled style at lower opacity.
+struct DSPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        DSAccentButton(configuration: configuration)
+        DSPrimaryButton(configuration: configuration)
     }
 }
 
-/// Enabled: lit accent gradient + inner rim/shade + colored glow (no stroke).
-/// Disabled: recessed into the surface with a muted label — never a faded enabled button.
-private struct DSAccentButton: View {
+private struct DSPrimaryButton: View {
     let configuration: ButtonStyle.Configuration
     @Environment(\.isEnabled) private var isEnabled
 
@@ -110,51 +73,30 @@ private struct DSAccentButton: View {
             .foregroundStyle(isEnabled ? DS.Colors.onAccent : DS.Colors.textTertiary)
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(
-                Capsule().fill(
-                    isEnabled
-                        ? AnyShapeStyle(
-                            LinearGradient(colors: [DS.Colors.accentTop, DS.Colors.accentBottom], startPoint: .top, endPoint: .bottom)
-                                .shadow(.inner(color: .white.opacity(0.28), radius: 0, x: 0, y: 1))
-                                .shadow(.inner(color: .black.opacity(0.22), radius: 0, x: 0, y: -1))
-                        )
-                        : AnyShapeStyle(
-                            DS.Colors.recessed
-                                .shadow(.inner(color: DS.Colors.shadow.opacity(0.25), radius: 1.5, x: 0, y: 1))
-                        )
-                )
-            )
-            .shadow(color: isEnabled ? DS.Colors.glow.opacity(0.35) : .clear, radius: 7, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .background(Capsule().fill(isEnabled ? DS.Colors.accentSolid : .clear))
+            .dsGhost(in: Capsule())
+            .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.snappy(duration: DS.Motion.fast), value: configuration.isPressed)
     }
 }
 
-/// Ambient light behind the screen so depth reads (see docs/LESSONS.md F1).
+/// Ambient light in the page background (the reference has soft light behind the
+/// content). A background treatment only — surfaces stay flat.
 struct DSBackdrop: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        ZStack {
-            DS.Colors.background
-            RadialGradient(
-                colors: [DS.Colors.glow.opacity(DS.Elevation.glowAlpha(scheme)), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 420
-            )
-            RadialGradient(
-                colors: [DS.Colors.glow.opacity(DS.Elevation.glowAlpha(scheme) * 0.7), .clear],
-                center: .topTrailing,
-                startRadius: 0,
-                endRadius: 320
-            )
-        }
+        LinearGradient(
+            colors: [DS.Colors.glow.opacity(DS.Surface.glowAlpha(scheme)), DS.Colors.background],
+            startPoint: .top,
+            endPoint: .center
+        )
+        .background(DS.Colors.background)
         .ignoresSafeArea()
     }
 }
 
-/// Round checkbox from the spec: border when open, filled success + check when done.
+/// Round checkbox: ghost ring when open (2pt borderStrong for 3:1), filled success + check when done.
 struct DSCheckbox: View {
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -162,16 +104,8 @@ struct DSCheckbox: View {
     var body: some View {
         ZStack {
             Circle()
-                // Recessed well; the 2pt ring stays because the boundary must meet 3:1.
-                .fill(isOn ? DS.Colors.success : DS.Colors.background.opacity(0.6))
+                .fill(isOn ? DS.Colors.success : .clear)
                 .overlay(Circle().strokeBorder(isOn ? .clear : DS.Colors.borderStrong, lineWidth: 2))
-                .overlay(
-                    Circle()
-                        .stroke(Color.black.opacity(isOn ? 0 : 0.12), lineWidth: 2)
-                        .blur(radius: 1)
-                        .offset(y: 1)
-                        .mask(Circle())
-                )
             Image(systemName: "checkmark")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(DS.Colors.onSuccess)

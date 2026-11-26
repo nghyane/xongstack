@@ -22,8 +22,8 @@
 - Thêm cặp màu chữ/nền mới → thêm vào `contrast.rules`; `scripts/check-contrast.py` phải xanh.
 - Không hard-code màu/cỡ chữ/duration trong màn hình; dùng token.
 - Font: Inter cho UI, Playfair Display cho tiêu đề (desktop, Android); iOS dùng SF Pro + New York (serif hệ thống). Font mới phải qua `scripts/check-fonts.py` (đủ tiếng Việt). Copy giao diện bằng tiếng Việt.
-- Chiều sâu: `raised` cho thẻ/ô nhập/chip, `floating` cho lớp trên nội dung, nút chính `accent_raised`; iOS 26 dùng Liquid Glass thật cho control. Có depth thì phải có backdrop (xem `docs/LESSONS.md` mục F).
-- Viền: không dùng nét kẻ đặc trong màn hình. Mép = `raised`, chia mục = `etched_divider`/`EtchedDivider` thụt thẳng hàng chữ, rãnh = `well`, focus = glow mềm (`raised_with_ring`/`focusRing`), disabled = `recessed` (không giảm opacity). Helper chiều sâu cũng không được có stroke. `scripts/check-edges.py` phải xanh (mục G).
+- Bề mặt (đo từ ảnh tham chiếu, `docs/LESSONS.md` mục H): nền phẳng + **một viền 1pt gradient** (`frame`+`raised_fill` / `dsSurface` / `Modifier.surface`); control ghost = trong suốt + hairline 1pt (`ghost`); nút chính phẳng, disabled → ghost; focus = viền đổi màu, cùng độ dày. **Không** bóng đổ, bóng trong, glow, gradient fill, Liquid Glass. `scripts/check-edges.py` phải xanh.
+- Có ảnh tham chiếu thì **đo trước** bằng `tools/measure-surface.py`, không thiết kế theo cảm nhận.
 - **Đọc `docs/LESSONS.md` trước khi làm UI.** Quy tắc cứng rút ra từ đó:
   - Thay đổi layout (thu/giãn hàng) dùng easing `standard`, không `accelerate`. Xoá: animate trước, commit vào core sau.
   - Thao tác phá huỷ phải hoàn tác được; logic hoàn tác ở core.
@@ -41,7 +41,8 @@
 | Test Rust | `cargo test` (+ `cargo test -p app_desktop`) |
 | Sinh tokens | `python3 -I scripts/gen-tokens.py` |
 | Kiểm tương phản | `python3 -I scripts/check-contrast.py` |
-| Kiểm viền (không nét đặc) | `python3 -I scripts/check-edges.py` |
+| Kiểm quy tắc bề mặt | `python3 -I scripts/check-edges.py` |
+| Đo bề mặt trên ảnh | `python3 -I tools/measure-surface.py shot.png x y [--scale 3]` |
 | Kiểm font tiếng Việt | `python3 -I scripts/check-fonts.py` (cần `pip install fonttools`) |
 | Quay motion (Xvfb) | `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` |
 | Lint | `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings` |

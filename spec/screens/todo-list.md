@@ -72,23 +72,19 @@ Mỗi mục có badge đếm số lượng.
 - Trạng thái không chỉ dựa vào màu (sao tô đặc, checkbox có dấu ✓, gạch ngang).
 - Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá.
 
-## Chiều sâu (style "tactile")
-| Thành phần | Mức | iOS 26+ |
-|---|---|---|
-| Nền màn hình | backdrop: glow mờ góc trên + sheen | `DSBackdrop` |
-| Ô nhập (viên thuốc) | raised; focus: viền accent + vòng 3px | raised |
-| Nút "Thêm" | accent_raised: gradient sáng, rim light, glow màu | `.glassProminent` |
-| Chip bộ lọc / mục sidebar đang chọn | raised | Liquid Glass (tint khi chọn) |
-| Card danh sách | raised (hàng bên trong phẳng) | raised |
-| Thanh tiến độ | rãnh lõm (inner shadow) + fill gradient | `ProgressView` |
-| Toast | floating | Liquid Glass |
-| Tiêu đề, tên app | serif display (Playfair / New York) | serif hệ thống |
-| Đường chia giữa các hàng | khắc chìm, thụt thẳng hàng chữ | separator hệ thống, màu khắc chìm |
-| Nhóm "Đã xong", footer | cùng mặt với card, ngăn bằng đường khắc thụt 16 | section |
-| Sidebar \| nội dung | mép khắc dọc | — |
-| Chip bộ lọc (Android) | rãnh lõm, chip đang chọn nổi lên | Liquid Glass |
-| Focus | glow mềm bên ngoài (blur 10–12), mép giữ nguyên | như desktop |
-| Nút disabled | lõm (`recessed` + well), chữ tertiary, không glow | như desktop |
+## Bề mặt (đo từ ảnh tham chiếu — `tokens.json > surface`, LESSONS H)
+| Thành phần | Cách vẽ |
+|---|---|
+| Nền trang | ánh sáng mờ (gradient) ở phía trên — chỉ nền trang |
+| Ô nhập (viên thuốc), card danh sách, toast, chip/mục sidebar đang chọn | nền phẳng `raisedFill` + viền 1pt gradient `strokeTop → strokeBottom` |
+| Chip chưa chọn, nút icon | ghost: trong suốt + hairline 1pt |
+| Nút "Thêm" | nền accent phẳng; disabled → ghost + chữ tertiary |
+| Đường chia hàng | hairline 1pt, thụt thẳng hàng chữ (48px desktop, 52dp Android); giữa các phần thụt 16 |
+| Sidebar \| nội dung | hairline 1pt |
+| Focus / lỗi | viền 1pt đổi màu accent / danger, cùng độ dày |
+| Thanh tiến độ | track `hairline`, fill accent phẳng |
+| Tiêu đề, tên app | serif display (Playfair / New York) |
+| Cấm | bóng đổ, bóng trong, glow, gradient fill, Liquid Glass |
 
 ## Ngôn ngữ
 Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).

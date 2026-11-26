@@ -74,16 +74,19 @@ import androidx.compose.ui.unit.dp
 import dev.starter.app.designsystem.AppRadius
 import dev.starter.app.designsystem.AppTheme
 import dev.starter.app.designsystem.Backdrop
-import dev.starter.app.designsystem.EtchedDivider
-import dev.starter.app.designsystem.focusRing
-import dev.starter.app.designsystem.well
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.draw.innerShadow
-import androidx.compose.ui.graphics.shadow.Shadow
-import androidx.compose.ui.unit.DpOffset
-import dev.starter.app.designsystem.accentRaised
-import dev.starter.app.designsystem.floating
-import dev.starter.app.designsystem.raised
+import dev.starter.app.designsystem.HairlineDivider
+import dev.starter.app.designsystem.AppSurface
+import dev.starter.app.designsystem.ghost
+import dev.starter.app.designsystem.primary
+import dev.starter.app.designsystem.surface
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.lerp
 import dev.starter.core.todo.Todo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -151,33 +154,36 @@ private fun Modifier.animateRow(scope: LazyItemScope): Modifier = with(scope) {
 }
 
 /**
- * One raised card split across lazy items (so each row can animate on its own).
- * Slices never draw borders — a per-slice stroke would draw solid lines between rows.
- * The card edge comes from light instead: rim highlight on the top slice, the card
- * shadow under the bottom slice, and the surface tone against the backdrop.
+ * One surface split across lazy items (so each row can animate on its own). Each slice
+ * draws its part of the card's single 1dp stroke: top slice = top edge + sides,
+ * middle slices = sides, bottom slice = sides + bottom edge. The stroke runs
+ * strokeTop (top) → strokeBottom (bottom) like the reference. No shadows.
  */
 @Composable
 private fun CardSection(top: Boolean, bottom: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = AppTheme.colors
-    val e = AppTheme.elevation
     val r = AppRadius.lg
     val shape = RoundedCornerShape(topStart = if (top) r else 0.dp, topEnd = if (top) r else 0.dp, bottomStart = if (bottom) r else 0.dp, bottomEnd = if (bottom) r else 0.dp)
-    val drop = e.raised.filter { !it.inset }
+    val mid = lerp(c.strokeTop, c.strokeBottom, 0.5f)
+    val brush = Brush.verticalGradient(listOf(if (top) c.strokeTop else mid, if (bottom) c.strokeBottom else mid))
     Box(
         modifier
             .fillMaxWidth()
-            .then(
-                if (bottom) {
-                    drop.fold(Modifier as Modifier) { acc, l ->
-                        acc.dropShadow(shape, Shadow(radius = l.blur.dp, spread = l.spread.dp, offset = DpOffset(l.x.dp, l.y.dp), color = l.color.copy(alpha = l.alpha)))
-                    }
-                } else {
-                    Modifier
-                },
-            )
             .clip(shape)
-            .background(c.elevTop)
-            .then(if (top) Modifier.innerShadow(shape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, 1.dp), color = Color.White.copy(alpha = e.rimAlpha))) else Modifier),
+            .background(c.raisedFill)
+            .drawWithContent {
+                drawContent()
+                val w = AppSurface.strokeWidth.toPx()
+                // Extend the outline past open edges so only the visible edges are stroked.
+                val extendTop = if (top) 0f else w * 2
+                val extendBottom = if (bottom) 0f else w * 2
+                val outline = shape.createOutline(Size(size.width, size.height + extendTop + extendBottom), layoutDirection, this)
+                clipRect {
+                    translate(top = -extendTop) {
+                        drawOutline(outline, brush, style = Stroke(width = w * 2)) // half is clipped by the shape
+                    }
+                }
+            },
     ) { content() }
 }
 
@@ -204,7 +210,7 @@ private fun Header(state: TodoListState) {
             )
             Text("${(state.progress * 100).toInt()}%", style = t.callout, color = c.textPrimary)
         }
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.border).well(CircleShape)) {
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.hairline)) {
             Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(CircleShape).background(c.accent))
         }
     }
@@ -213,17 +219,14 @@ private fun Header(state: TodoListState) {
 @Composable
 private fun FilterBar(state: TodoListState) {
     val c = AppTheme.colors
-    // Segmented pattern: a recessed track; the selected chip is raised out of it.
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).well(CircleShape).background(c.background.copy(alpha = 0.4f)).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    // As in the reference: chips are ghosts (hairline); the selected one is a surface.
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TodoFilter.entries.forEach { filter ->
             val selected = filter == state.filter
             Row(
                 Modifier
                     .height(38.dp)
-                    .then(if (selected) Modifier.raised(CircleShape) else Modifier)
+                    .then(if (selected) Modifier.surface(CircleShape) else Modifier.ghost(CircleShape))
                     .clip(CircleShape)
                     .clickable { state.eventSink(TodoListEvent.SelectFilter(filter)) }
                     .padding(horizontal = 14.dp),
@@ -253,8 +256,8 @@ private fun Composer(state: TodoListState) {
             Modifier
                 .fillMaxWidth()
                 .height(58.dp)
-                .focusRing(CircleShape, border, visible = focused || state.errorMessage != null)
-                .raised(CircleShape)
+                // Focus/error = the 1dp stroke becomes accent/danger; nothing else changes.
+                .surface(CircleShape, focus = if (focused || state.errorMessage != null) border else null)
                 .padding(start = 20.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -278,7 +281,7 @@ private fun Composer(state: TodoListState) {
             Box(
                 Modifier
                     .height(44.dp)
-                    .accentRaised(CircleShape, enabled = !empty)
+                    .primary(CircleShape, enabled = !empty)
                     .clickable(enabled = !empty) { state.eventSink(TodoListEvent.Add) }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -311,8 +314,8 @@ private fun SwipeRow(todo: Todo, divider: Boolean, eventSink: (TodoListEvent) ->
             }
         },
     ) {
-        Column(Modifier.background(c.surface)) {
-            if (divider) EtchedDivider(inset = 52.dp) // 8 padding + 44 checkbox target: text column
+        Column(Modifier.background(c.raisedFill)) {
+            if (divider) HairlineDivider(inset = 52.dp) // 8 padding + 44 checkbox target: text column
             TodoRow(todo, eventSink)
         }
     }
@@ -383,7 +386,7 @@ private fun Checkbox(checked: Boolean) {
 private fun CompletedHeader(state: TodoListState) {
     val c = AppTheme.colors
     Column {
-        if (state.openItems.isNotEmpty()) EtchedDivider(inset = 16.dp)
+        if (state.openItems.isNotEmpty()) HairlineDivider(inset = 16.dp)
         Row(
             Modifier
                 .fillMaxWidth()
@@ -436,13 +439,13 @@ private fun Toast(state: TodoListState, modifier: Modifier = Modifier) {
         val toast = state.toast ?: return@AnimatedVisibility
         Row(
             Modifier
-                .floating(CircleShape, background = c.textPrimary)
+                .surface(CircleShape)
                 .padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(toast.message, style = AppTheme.type.callout, color = c.surface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(toast.message, style = AppTheme.type.callout, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (toast.canUndo) {
-                TextAction("Hoàn tác", color = c.accentInverse) { state.eventSink(TodoListEvent.Undo) }
+                TextAction("Hoàn tác", color = c.accent) { state.eventSink(TodoListEvent.Undo) }
             }
         }
     }
