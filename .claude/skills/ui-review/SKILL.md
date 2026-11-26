@@ -12,6 +12,9 @@ description: Đánh giá giao diện trung thực, có bằng chứng. Chụp m�
 2. Chụp **mọi trạng thái liên quan**: trống, nhiều, chữ dài, lỗi, đang gõ, đang chọn, cửa sổ hẹp hoặc tối thiểu, có lớp nổi. Mỗi trạng thái chụp ở **cả sáng và tối**.
 3. Mở ảnh ở kích thước thật và phóng to vùng nghi ngờ. Lấy toạ độ theo ảnh gốc.
 4. Với chuyển động thì quay GIF hoặc tách khung hình, rồi xem từng khung.
+5. Ảnh của **mọi nền tảng**, không chỉ nền tảng dễ chụp. Một luật thiết kế chỉ cài ở một nền tảng sẽ sai ở các nền tảng còn lại.
+   > Lỗi đã gặp: luật "số 0 là nhiễu" chỉ có trên desktop; Android và iOS hiện "Tất cả 0" cho tới khi có ảnh Android.
+6. Gõ phím, bấm và mở lại app thật cho các luồng chính. Ảnh tĩnh không thấy phím bị nuốt.
 
 ## Đo trước, nhận xét sau
 

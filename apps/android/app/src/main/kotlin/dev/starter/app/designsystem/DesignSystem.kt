@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -84,6 +85,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -589,8 +591,14 @@ private class LastText {
 }
 
 /**
+ * FilterChip's padding before its leading icon. A chip row starts this much before the page
+ * keyline, so the chip *icon* (not the chip fill) lines up with the title, as on iOS and desktop.
+ */
+val ListChipInset = 8.dp
+
+/**
  * Smart-list chip. Selected: `selected` fill, `text` label and icon. Unselected: no fill,
- * no border, `textSecondary` label, `icon` icon. The count follows the label.
+ * no border, `textSecondary` label, `icon` icon. The count follows the label, only when > 0.
  */
 @Composable
 fun ListChip(
@@ -609,7 +617,10 @@ fun ListChip(
         label = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(label, style = if (selected) AppTheme.type.calloutStrong else AppTheme.type.callout)
-                Text("$count", style = AppTheme.type.caption, color = if (selected) c.textSecondary else c.textTertiary)
+                // Zero is noise (docs/DECISIONS.md): the count shows only when there is something.
+                if (count > 0) {
+                    Text("$count", style = AppTheme.type.caption, color = if (selected) c.textSecondary else c.textTertiary)
+                }
             }
         },
         leadingIcon = { AppIcon(icon, contentDescription = null, tint = if (selected) c.text else c.icon) },
@@ -718,7 +729,12 @@ fun GroupHeader(
         }
         Spacer(Modifier.width(TouchLayout.gap))
         Text("$label · $count", style = AppTheme.type.captionStrong, color = c.textSecondary, modifier = Modifier.weight(1f))
-        if (action != null) action()
+        if (action != null) {
+            // A text action ends where row icons end: an icon sits (target - icon) / 2 inside its
+            // 48dp target; TextButton already pads its text by its own content padding.
+            val textPad = ButtonDefaults.TextButtonContentPadding.calculateEndPadding(LocalLayoutDirection.current)
+            Box(Modifier.padding(end = (TouchLayout.target - AppIconSpec.size) / 2 - textPad)) { action() }
+        }
     }
 }
 

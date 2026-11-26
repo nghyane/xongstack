@@ -57,5 +57,5 @@ Tài sản thương hiệu (icon app, logo, bảng nhận diện): `python3 -I t
 
 ## Môi trường cloud (Linux)
 
-Làm được: core, FFI, desktop (build, test, test tương tác headless, Xvfb, chụp, đo keyline, GIF, chạy app thật với `--data`), smoke Python + Kotlin JVM.
-Không làm được: build iOS (cần macOS); Android cần cài SDK/NDK.
+Làm được: core, FFI, desktop (build, test, test tương tác headless, Xvfb, chụp, đo keyline, GIF, chạy app thật với `--data`), smoke Python + Kotlin JVM; Android sau `scripts/setup-android-sdk.sh`: build APK debug, unit test, ảnh Robolectric sáng + tối (`scripts/test-android.sh`, `tools/snap-android.sh`).
+Không làm được: build iOS (cần macOS); chạy app Android thật (không emulator) và `.so` Rust cho Android (cần NDK, chưa cài).

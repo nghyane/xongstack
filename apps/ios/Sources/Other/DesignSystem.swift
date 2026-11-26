@@ -313,7 +313,7 @@ struct DSChip: View {
                 .foregroundStyle(isSelected ? DS.Colors.text : DS.Colors.icon)
             Text(title)
                 .foregroundStyle(isSelected ? DS.Colors.text : DS.Colors.textSecondary)
-            if let count {
+            if let count, count > 0 { // zero is noise (docs/DECISIONS.md)
                 Text("\(count)")
                     .foregroundStyle(isSelected ? DS.Colors.textSecondary : DS.Colors.textTertiary)
             }

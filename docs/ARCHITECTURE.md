@@ -112,7 +112,7 @@ Cùng ba tầng theo pattern Element X, cùng token sinh ra:
 - **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift` sinh ra, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối. Dữ liệu: `openService(filesDir/todos.json)`.
 
-iOS chưa build trong môi trường này (cần macOS). Android: xem `apps/android/AGENTS.md` › Test.
+iOS chưa build trong môi trường này (cần macOS). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux: `scripts/setup-android-sdk.sh` rồi `scripts/test-android.sh`; chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
 
 ## Giới hạn hiện tại
 

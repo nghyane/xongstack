@@ -22,6 +22,7 @@ python3 -I scripts/new-screen.py settings "Cài đặt"
 cargo fmt --all
 cargo clippy -q -p app_desktop --all-targets -- -D warnings
 cargo test -q -p app_desktop
+cargo build -q -p app_desktop   # tests do not build the app binary
 target/debug/app_desktop --list > list.txt
 grep -q '^settings-empty ' list.txt
 python3 -I tools/snap.py --no-build --out "$OUT/snapshots" settings settings-empty

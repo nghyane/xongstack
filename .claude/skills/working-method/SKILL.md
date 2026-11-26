@@ -51,6 +51,11 @@ Mỗi lời chê là một **triệu chứng**. Làm theo thứ tự:
 - Bằng chứng phải phủ đúng điều mình khẳng định. Đo bốn pixel kênh đỏ không chứng minh được "khớp style". Đo trước các tín hiệu lớn nhất (nền, nhiệt độ màu, số màu, accent nằm ở đâu, số loại bề mặt), đủ RGB, ở nhiều vị trí.
 - Luôn chạy bản build mới nhất. Xem ảnh ở kích thước thật, lấy toạ độ theo ảnh gốc chứ không theo ảnh thu nhỏ.
 - Trước khi sửa, tách lỗi của sản phẩm khỏi lỗi của công cụ đo.
+- Kiểm theo **đường thật của người dùng**: gõ phím vào app đang chạy, tắt rồi mở lại. Test logic và ảnh tĩnh có thể cùng xanh trong khi app hỏng.
+  > Lỗi đã gặp: gõ "Mua sua" vào ô nhập lưu thành "Muaua" (phím tắt nuốt chữ). Mọi test model và ảnh đều xanh; chỉ lần chạy app thật mới lộ.
+- **Một test chỉ có giá trị nếu nó đỏ khi lỗi còn đó.** Viết test tái hiện, bỏ bản sửa để thấy nó đỏ, rồi mới tin nó.
+- Đọc log, đừng tin mã thoát của lệnh bọc ngoài (`cmd; echo exit=$?` luôn trả 0).
+- Việc agent khác làm (báo cáo, file nhị phân, đổi cấu hình) cũng cần kiểm như việc của mình: chạy lại test trên bản đã merge, xem ảnh, đối chiếu checksum.
 
 ## 6. Báo cáo
 

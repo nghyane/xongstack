@@ -10,10 +10,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,6 +88,7 @@ import dev.starter.app.designsystem.GhostButton
 import dev.starter.app.designsystem.GroupHeader
 import dev.starter.app.designsystem.InlineTextField
 import dev.starter.app.designsystem.ListChip
+import dev.starter.app.designsystem.ListChipInset
 import dev.starter.app.designsystem.ProgressRing
 import dev.starter.app.designsystem.REDUCED_FADE_MILLIS
 import dev.starter.app.designsystem.RoundCheckbox
@@ -227,13 +227,16 @@ private fun Summary(state: TodoListState) {
     }
 }
 
+/**
+ * The four lists, wrapping onto a second line instead of scrolling: a scrolled-off chip showed
+ * as a 3dp sliver at the edge (read as a clipping bug), and desktop wraps too.
+ */
 @Composable
 private fun FilterChips(state: TodoListState) {
-    Row(
+    FlowRow(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = TouchLayout.page),
+            .padding(start = TouchLayout.page - ListChipInset, end = TouchLayout.page),
         horizontalArrangement = Arrangement.spacedBy(AppLayout.tight),
     ) {
         TodoFilter.entries.forEach { filter ->

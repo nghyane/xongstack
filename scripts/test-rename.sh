@@ -39,4 +39,12 @@ grep -q 'applicationId = "com.example.notes"' apps/android/app/build.gradle.kts
 
 cargo test -q -p app_core -p app_ffi
 scripts/test-kotlin-jvm.sh   # compiles the renamed Kotlin packages against fresh bindings
+# With the Android SDK (scripts/setup-android-sdk.sh): the real build, where namespace = package.
+export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
+if [ -d "$ANDROID_HOME/platforms/android-36" ]; then
+  (cd apps/android && ./gradlew --console=plain -q :app:testDebugUnitTest)
+  echo "android build + unit tests OK under the new package"
+else
+  echo "android: skipped (no SDK at $ANDROID_HOME)"
+fi
 echo "rename OK"
