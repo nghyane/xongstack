@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Records a GIF of the desktop app while running xdotool steps (Linux + Xvfb).
 
-    DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "mousemove 448 425 click 1" "sleep 0.6"
+    Xvfb :150 -screen 0 2400x1600x24 &
+    DISPLAY=:150 APP_REDUCE_MOTION=0 cargo run -p app_desktop -- --scenario default &
+    DISPLAY=:150 python3 -I tools/capture-motion.py out.gif "mousemove 448 425 click 1" "sleep 0.6"
 
 Each step is an xdotool command, "type <text>" or "sleep N". Frames are grabbed continuously
-(~30-50 fps under Xvfb) and cropped to the app window.
+(~30-50 fps under Xvfb) and cropped to the app window: the first visible window of the
+`app_desktop` process. Then open the GIF and look at it frame by frame.
 """
+import os
 import subprocess
 import sys
 import threading
@@ -13,11 +17,16 @@ import time
 
 from PIL import ImageGrab
 
+DISPLAY = os.environ.get("DISPLAY") or sys.exit("set DISPLAY to the Xvfb display (e.g. :150)")
+
 
 def window_box():
-    # `xdotool search --name` cannot match non-ASCII titles, so compare names ourselves.
     run = lambda *a: subprocess.run(["xdotool", *a], capture_output=True, text=True).stdout
-    wid = next(w for w in run("search", "--onlyvisible", "--name", "").split() if "cần làm" in run("getwindowname", w))
+    pids = subprocess.run(["pgrep", "-x", "app_desktop"], capture_output=True, text=True).stdout.split()
+    wids = [w for pid in pids for w in run("search", "--onlyvisible", "--pid", pid).split()]
+    if not wids:
+        sys.exit(f"no app_desktop window on {DISPLAY}: start the app first (see the top of this file)")
+    wid = wids[0]
     geo = run("getwindowgeometry", "--shell", wid)
     g = dict(line.split("=") for line in geo.split())
     x, y, w, h = int(g["X"]), int(g["Y"]), int(g["WIDTH"]), int(g["HEIGHT"])
@@ -31,7 +40,7 @@ def main():
 
     def grab():
         while not stop.is_set():
-            frames.append(ImageGrab.grab(bbox=box, xdisplay=":99"))
+            frames.append(ImageGrab.grab(bbox=box, xdisplay=DISPLAY))
             stamps.append(time.monotonic())
 
     t = threading.Thread(target=grab)

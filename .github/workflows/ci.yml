@@ -39,9 +39,8 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
       - run: cargo install cargo-ndk --locked
-      - run: scripts/build-android.sh --debug
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+      # The runner sets ANDROID_NDK_LATEST_HOME in the shell; the `env` context cannot see it.
+      - run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" scripts/build-android.sh --debug
       - working-directory: apps/android
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest
 

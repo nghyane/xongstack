@@ -1,7 +1,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/core", "crates/ffi", "crates/ui", "crates/uniffi-bindgen", "apps/desktop"]
-# `cargo build` / `cargo test` at the root skip the desktop app (GPUI is a heavy build).
+# `cargo build` / `cargo test` at the root skip the GPUI crates (crates/ui, apps/desktop: a heavy
+# build); `--workspace` (scripts/test-all.sh) includes them.
 default-members = ["crates/core", "crates/ffi", "crates/uniffi-bindgen"]
 
 [workspace.package]

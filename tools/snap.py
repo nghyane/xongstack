@@ -10,7 +10,8 @@ Output: `<name>-<theme>.png` per scenario, `index.png` (contact sheet) and, with
 `diff-<name>.png` for every scenario whose pixels changed. Exit code 1 if any differ.
 
 Each scenario runs in its own Xvfb (window at top-left, pointer outside it), with
-APP_REDUCE_MOTION=1 and a fixed date, so runs are deterministic.
+APP_REDUCE_MOTION=1 and fixed scenario data, so runs are deterministic. To compare, copy the
+approved PNGs elsewhere first: comparing against --out would compare each image with itself.
 Needs: Xvfb, xdotool, Pillow (python3-pil).
 """
 import argparse
@@ -131,6 +132,8 @@ def main():
     if not a.no_build:
         subprocess.run(["cargo", "build", "-q", "-p", "app_desktop"], cwd=ROOT, check=True)
     out = Path(a.out)
+    if a.compare and Path(a.compare).resolve() == out.resolve():
+        sys.exit("--compare DIR must not be the output folder (each new image would overwrite its baseline)")
     out.mkdir(parents=True, exist_ok=True)
 
     todo = [s for s in scenarios() if not a.names or s[0] in a.names]

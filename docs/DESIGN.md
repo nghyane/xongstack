@@ -156,7 +156,4 @@ Motion giữ như cũ (token `motion`): thay đổi layout dùng `standard`; xo�
 
 ## Mở rộng
 
-- **Màu/cỡ/khoảng cách mới** → token cùng tên ở `tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt`. Đổi cả phong cách = đổi giá trị token, không sửa màn hình.
-- **Component mới** → `crates/ui/src/components/`, nhận ý nghĩa (biến thể, trạng thái), không nhận màu; thêm vào gallery và bảng trên.
-- **Lệnh mới** (phím tắt + bảng lệnh + menu) → một mục trong `apps/desktop/src/commands.rs`.
-- **Trạng thái cần review** → một mục trong `<screen>/scenarios.rs`; chụp cả hai theme bằng `tools/snap.py` rồi nhìn.
+Sửa ở đâu cho từng loại thay đổi: bảng "Muốn đổi… thì sửa ở đâu" trong `docs/ARCHITECTURE.md`. Màn hình chỉ ghép component; thiếu kiểu thì thêm biến thể component và mục trong gallery.

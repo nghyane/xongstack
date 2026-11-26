@@ -23,6 +23,9 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **File hỏng hoặc phiên bản lạ là lỗi, không bao giờ ghi đè.** Lần mở đó chạy trong bộ nhớ và báo người dùng; file để nguyên.
 - **JSON có `version`, định dạng (`Record`) tách khỏi `Todo`, ghi nguyên tử.** — Thuần Rust (không phải biên dịch C khi cross-compile mobile), đủ cho danh sách nhỏ. SQLite/đồng bộ = implement `TodoStorage`.
 - **`restore` nhận `&Removal`; FFI chỉ bỏ token khi lưu thành công.** — Hoàn tác lỗi vẫn thử lại được.
+- **Mỗi thay đổi là một transaction của eyeball-im**: lưu bản trong transaction rồi mới commit; người nghe nhận một lô. — Trước đó mỗi phép là một tin riêng: xoá hơn 16 việc làm tràn bộ đệm stream, người nghe nhận `Reset` (mất animation, FFI có thể thấy nửa thay đổi). Có test, đã thấy đỏ trên core cũ.
+- **`next_id` lưu trong file.** — Tính `max + 1` khi mở: xoá việc mới nhất rồi mở lại thì id bị dùng lại; test cũ ghi "id không lặp" nhưng không kiểm trường hợp đó.
+- **Khoá file khi mở; nhập nhiều việc (`add_many`) là một thay đổi, tất cả hoặc không.** — Hai cửa sổ từng ghi đè nhau im lặng; nhập mẫu từng lưu N lần và có thể dừng nửa chừng.
 - **Toast lỗi dùng icon cảnh báo (`circle-alert`), thùng rác chỉ cho "đã xoá".** — Toast lỗi đầu tiên mượn nguyên toast xoá, kể cả icon thùng rác: một hình, hai nghĩa.
 
 ## Thương hiệu
@@ -51,7 +54,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Icon và checkbox
 
-- **Một bộ icon, sinh cho ba nền tảng, một độ dày nét.** — Phóng to: icon 16 px nét 1.33, icon chip 14 px nét 1.17, vòng checkbox 1.5; desktop Lucide, iOS SF Symbols, Android Material + icon tự vẽ. Nay một bộ Lucide nét 2.25/24 (= 1.5px ở 16px) cho cả ba nền tảng; bỏ cỡ nhỏ.
+- **Một bộ icon cho ba nền tảng, một độ dày nét.** — Phóng to: icon 16 px nét 1.33, icon chip 14 px nét 1.17, vòng checkbox 1.5; desktop Lucide, iOS SF Symbols, Android Material + icon tự vẽ. Nay một bộ Lucide nét 2.25/24 (= 1.5px ở 16px) cho cả ba nền tảng; bỏ cỡ nhỏ.
 - **Dấu ✓ của checkbox là nét đậm nhất.** — Trước chỉ ~1 px, mảnh hơn cả vòng: khoảnh khắc thương hiệu lại là chi tiết yếu nhất. Nay `check-bold` 1.75 px.
 - **Bản đặc = bản rỗng tô màu.** — Sao đặc tự vẽ khác hình sao Lucide: bấm gắn sao làm icon đổi hình và cỡ.
 - **Checkbox báo trước kết quả**: hover hiện ✓ mờ; vùng bấm 28 px rộng hơn hình 20 px.
@@ -85,7 +88,10 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Tương tác
 
-- **Mọi thao tác là một `Command`** (phím, bảng lệnh, menu, nút) → một chỗ xử lý, một nhãn, một phím hiển thị.
+- **Mọi thao tác đi qua một chỗ xử lý lỗi** (`run(Command)` cho phím, bảng lệnh, menu, nút; `toggle_row` cho click checkbox/sao). — Click chuột từng gọi thẳng store với `let _ =`: lưu lỗi thì không báo gì, trong khi phím Space có báo.
+- **Lựa chọn luôn ở hàng đang thấy** (lọc, gập nhóm, settle đều kéo nó sang hàng kế bên); hàng đang rời đi không nhận click hay phím; xoá theo đúng id đã chọn lúc bắt đầu (`remove_many`). — Từng có thể Space ở "Đang làm" rồi Delete xoá một việc đã khuất; gập "Đã xong" rồi Enter sửa tên một hàng không vẽ.
+- **Timer settle có generation.** — Tick rồi bỏ tick nhanh làm hàng nhảy sai chỗ: timer cũ vẫn chạy.
+- **Gợi ý phím theo nền tảng** (`mod_key!`: ⌘ trên macOS, Ctrl nơi khác), khớp `secondary-` của GPUI.
 - **Thao tác phá huỷ có hoàn tác, logic ở core.** Không hỏi xác nhận.
 - **Sửa tên tại chỗ** (double-click / Enter / F2); Enter lưu, Esc huỷ, rời ô thì giữ bản hợp lệ. Validate tên dùng chung với "thêm" ở core.
 - **Ẩn hành động = không render.** — `opacity(0)` để lại vùng bấm vô hình.

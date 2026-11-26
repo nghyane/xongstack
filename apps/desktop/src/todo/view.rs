@@ -19,7 +19,7 @@ use app_ui::{
 };
 
 use super::model::{DeleteTarget, Effect, Entry, Filter, RowSpec, SAMPLE_TASKS, TodoModel};
-use crate::commands::{self, Command};
+use crate::commands::{self, Command, mod_key};
 
 actions!(
     todo,
@@ -228,11 +228,11 @@ impl TodoScreen {
     fn run_effects(&mut self, effects: Vec<Effect>, cx: &mut Context<Self>) {
         for effect in effects {
             match effect {
-                Effect::Settle(id) => {
+                Effect::Settle(id, generation) => {
                     cx.spawn(async move |this, cx| {
                         cx.background_executor().timer(motion::settle()).await;
                         let _ = this.update(cx, |this, cx| {
-                            if this.model.finish_settle(id) {
+                            if this.model.finish_settle(id, generation) {
                                 cx.notify();
                             }
                         });
@@ -265,16 +265,14 @@ impl TodoScreen {
                 if let Some(removal) = self.model.take_undo()
                     && let Err(err) = self.store.restore(&removal)
                 {
+                    log(&err);
                     let id = self.model.undo_failed(removal, &err);
                     self.schedule_toast_dismiss(id, cx);
                 }
             }
             Command::Theme(mode) => app_ui::set_theme_mode(mode, window, cx),
             Command::AddSamples => {
-                if let Err(err) = SAMPLE_TASKS
-                    .iter()
-                    .try_for_each(|t| self.store.add(t).map(drop))
-                {
+                if let Err(err) = self.store.add_many(&SAMPLE_TASKS) {
                     self.show_error(&err, cx);
                 }
                 self.model.set_filter(Filter::All);
@@ -302,18 +300,34 @@ impl TodoScreen {
         }
     }
 
-    /// A change was not saved: the toast says so (and closes itself).
+    /// A change was not saved: the toast says so (and closes itself); the reason is logged.
     pub fn show_error(&mut self, err: &TodoError, cx: &mut Context<Self>) {
+        log(err);
         let id = self.model.failed(err);
         self.schedule_toast_dismiss(id, cx);
     }
 
-    /// The saved list could not be opened at launch (it is left untouched).
-    pub fn show_open_error(&mut self, cx: &mut Context<Self>) {
-        let id = self
-            .model
+    /// The saved list could not be opened at launch (it is left untouched). This toast
+    /// stays until another one replaces it: nothing done in this window will be kept.
+    pub fn show_open_error(&mut self) {
+        self.model
             .show_toast(super::model::OPEN_ERROR.into(), None, true);
-        self.schedule_toast_dismiss(id, cx);
+    }
+
+    /// Ticks or stars a row from a click (keys go through `run`). Rows on their way out
+    /// take no clicks.
+    fn toggle_row(&mut self, id: TodoId, star: bool, cx: &mut Context<Self>) {
+        if self.model.is_leaving(id) {
+            return;
+        }
+        let result = if star {
+            self.store.toggle_important(id)
+        } else {
+            self.store.toggle(id)
+        };
+        if let Err(err) = result {
+            self.show_error(&err, cx);
+        }
     }
 
     fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -345,9 +359,12 @@ impl TodoScreen {
     fn commit_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(id) = self.model.editing else { return };
         let title = self.editor.read(cx).value();
-        if self.model.renamed(self.store.rename(id, &title))
-            && !self.list_focus.contains_focused(window, cx)
-        {
+        let result = self.store.rename(id, &title);
+        if let Err(err @ TodoError::Storage(_)) = &result {
+            // Not a problem with the title: say so in a toast (it survives a blur that
+            // closes the editor), keep the editor open on Enter so it can be retried.
+            self.show_error(err, cx);
+        } else if self.model.renamed(result) && !self.list_focus.contains_focused(window, cx) {
             window.focus(&self.list_focus, cx);
         }
         cx.notify();
@@ -355,21 +372,22 @@ impl TodoScreen {
 
     /// Animates the rows out, then commits to the core and offers Undo.
     fn delete(&mut self, target: DeleteTarget, cx: &mut Context<Self>) {
-        if !self.model.begin_delete(target) {
+        let Some(ids) = self.model.begin_delete(target) else {
             return;
-        }
+        };
         cx.notify();
         let store = self.store.clone();
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(motion::exit_commit()).await;
             let _ = this.update(cx, |this, cx| {
-                let result = match target {
-                    DeleteTarget::One(id) => store.remove(id),
-                    DeleteTarget::Completed => store.clear_completed(),
-                };
-                let id = match result {
+                // Exactly the rows that animated out, whatever was ticked meanwhile.
+                let id = match store.remove_many(&ids) {
+                    Ok(removal) if removal.is_empty() => return,
                     Ok(removal) => this.model.deleted(removal),
-                    Err(err) => this.model.delete_failed(target, &err),
+                    Err(err) => {
+                        log(&err);
+                        this.model.delete_failed(&ids, &err)
+                    }
                 };
                 this.schedule_toast_dismiss(id, cx);
                 cx.notify();
@@ -473,12 +491,12 @@ impl TodoScreen {
         let open_palette = cx.listener(|this, _, window, cx| this.open_palette(window, cx));
         let search = if compact {
             IconButton::new("search", Icon::new(IconName::Search))
-                .tooltip("Tìm việc hoặc lệnh (Ctrl K)")
+                .tooltip(format!("Tìm việc hoặc lệnh ({})", mod_key!("K")))
                 .on_click(open_palette)
                 .into_any_element()
         } else {
             SearchField::new("search", "Tìm việc hoặc lệnh")
-                .kbd("Ctrl K")
+                .kbd(mod_key!("K"))
                 .on_click(open_palette)
                 .into_any_element()
         };
@@ -559,7 +577,6 @@ impl TodoScreen {
 
     fn row(&self, spec: RowSpec, cx: &mut Context<Self>) -> AnyElement {
         let id = spec.todo.id;
-        let (toggle, star) = (self.store.clone(), self.store.clone());
         let star_button = spec.show_star.then(|| {
             let icon = if spec.todo.important {
                 Icon::star_filled().pop(id, spec.star_animation)
@@ -568,9 +585,7 @@ impl TodoScreen {
             };
             IconButton::new(("star", id), icon)
                 .tooltip(Command::StarSelected.label_for(Some(&spec.todo)))
-                .on_click(move |_, _, _| {
-                    let _ = star.toggle_important(id);
-                })
+                .on_click(cx.listener(move |this, _, _, cx| this.toggle_row(id, true, cx)))
         });
         let delete_button = spec.show_delete.then(|| {
             IconButton::new(("remove", id), Icon::new(IconName::Trash))
@@ -628,9 +643,7 @@ impl TodoScreen {
             .checkbox(
                 Checkbox::new(id, spec.todo.done)
                     .animate(spec.done_animation)
-                    .on_toggle(move |_, _, _| {
-                        let _ = toggle.toggle(id); // the diff stream re-renders us
-                    }),
+                    .on_toggle(cx.listener(move |this, _, _, cx| this.toggle_row(id, false, cx))),
             )
             .done(spec.todo.done, spec.done_animation)
             .editor(editor)
@@ -700,7 +713,7 @@ impl TodoScreen {
                                     }))
                             }))
                             .on_toggle(cx.listener(|this, _, _, cx| {
-                                this.model.show_completed = !this.model.show_completed;
+                                this.model.toggle_completed_group();
                                 cx.notify();
                             })),
                     )
@@ -791,7 +804,7 @@ impl TodoScreen {
         Some(match toast.removal {
             Some(_) => view.action(
                 "Hoàn tác",
-                "Ctrl Z",
+                mod_key!("Z"),
                 cx.listener(|this, _, window, cx| this.run(Command::Undo, window, cx)),
             ),
             None => view,
@@ -838,3 +851,10 @@ impl Render for TodoScreen {
 #[cfg(test)]
 #[path = "view_tests.rs"]
 mod tests;
+
+/// Storage failures reach the user as a short toast; the reason goes to the log.
+fn log(err: &TodoError) {
+    if let TodoError::Storage(reason) = err {
+        eprintln!("app_desktop: {reason}");
+    }
+}

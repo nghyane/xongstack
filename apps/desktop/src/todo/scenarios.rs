@@ -142,7 +142,7 @@ pub const ALL: &[TodoScenario] = &[
         size: WIDE,
         seed: seed_default,
         setup: |_, m| {
-            m.show_completed = false;
+            m.toggle_completed_group();
             Ui::default()
         },
     },
@@ -274,7 +274,7 @@ pub const ALL: &[TodoScenario] = &[
     },
     TodoScenario {
         name: "narrow",
-        about: "< 860px: sidebar icon",
+        about: "< 860px: lề hẹp lại",
         size: NARROW,
         seed: seed_default,
         setup: none,

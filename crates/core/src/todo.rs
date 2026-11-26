@@ -3,13 +3,16 @@
 //! Replace or extend this with your own domain. Keep the shape:
 //! `Store` (owns state) -> `subscribe()` (snapshot + diff stream) -> mutations return `Result`.
 //!
-//! Persistence: a store opened with [`TodoStore::open`] saves through a [`TodoStorage`]
-//! *before* a change becomes visible. A failed save returns [`TodoError::Storage`] and
-//! leaves the list (and subscribers) untouched, so the UI never shows unsaved state.
+//! Every change is one transaction: subscribers receive it as one batch of diffs. A store
+//! opened with [`TodoStore::open`] saves the transaction through a [`TodoStorage`] *before*
+//! committing it; a failed save returns [`TodoError::Storage`] and drops the transaction, so
+//! the list and its subscribers never see unsaved state.
 
 use std::sync::Mutex;
 
-use eyeball_im::{ObservableVector, Vector, VectorSubscriberBatchedStream};
+use eyeball_im::{
+    ObservableVector, ObservableVectorTransaction, Vector, VectorSubscriberBatchedStream,
+};
 
 use crate::storage::TodoStorage;
 
@@ -89,12 +92,11 @@ impl TodoStore {
     /// A file that cannot be read (corrupt, newer format) is an error, never silently
     /// replaced: the caller decides what to tell the user.
     pub fn open(storage: impl TodoStorage + 'static) -> Result<Self, TodoError> {
-        let todos = storage.load().map_err(|e| TodoError::Storage(e.0))?;
-        let next_id = todos.iter().map(|t| t.id).max().unwrap_or(0) + 1;
+        let saved = storage.load().map_err(|e| TodoError::Storage(e.0))?;
         Ok(Self {
             inner: Mutex::new(Inner {
-                items: ObservableVector::from(todos.into_iter().collect::<Vector<_>>()),
-                next_id,
+                items: ObservableVector::from(saved.todos.into_iter().collect::<Vector<_>>()),
+                next_id: saved.next_id,
                 storage: Some(Box::new(storage)),
             }),
         })
@@ -133,9 +135,36 @@ impl TodoStore {
             done: false,
             important: false,
         };
-        inner.commit(|list| list.push_back(todo.clone()))?;
-        inner.next_id += 1;
+        let next_id = todo.id + 1;
+        inner.commit(next_id, |list| list.push_back(todo.clone()))?;
         Ok(todo)
+    }
+
+    /// Adds several items as one change: all titles are validated first, then one save
+    /// and one batch for subscribers. All or nothing.
+    pub fn add_many(&self, titles: &[&str]) -> Result<Vec<Todo>, TodoError> {
+        let titles = titles
+            .iter()
+            .map(|t| validate_title(t))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut inner = self.inner.lock().unwrap();
+        let first = inner.next_id;
+        let todos: Vec<Todo> = (first..)
+            .zip(titles)
+            .map(|(id, title)| Todo {
+                id,
+                title: title.to_owned(),
+                done: false,
+                important: false,
+            })
+            .collect();
+        let next_id = first + todos.len() as TodoId;
+        inner.commit(next_id, |list| {
+            for todo in &todos {
+                list.push_back(todo.clone());
+            }
+        })?;
+        Ok(todos)
     }
 
     pub fn toggle(&self, id: TodoId) -> Result<Todo, TodoError> {
@@ -143,7 +172,9 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.done = !todo.done;
-        inner.commit(|list| list.set(index, todo.clone()))?;
+        inner.update(|list| {
+            list.set(index, todo.clone());
+        })?;
         Ok(todo)
     }
 
@@ -152,7 +183,9 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.important = !todo.important;
-        inner.commit(|list| list.set(index, todo.clone()))?;
+        inner.update(|list| {
+            list.set(index, todo.clone());
+        })?;
         Ok(todo)
     }
 
@@ -162,7 +195,9 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.title = title.to_owned();
-        inner.commit(|list| list.set(index, todo.clone()))?;
+        inner.update(|list| {
+            list.set(index, todo.clone());
+        })?;
         Ok(todo)
     }
 
@@ -171,32 +206,25 @@ impl TodoStore {
         let mut inner = self.inner.lock().unwrap();
         let index = inner.index_of(id)?;
         let todo = inner.items[index].clone();
-        inner.commit(|list| list.remove(index))?;
+        inner.update(|list| {
+            list.remove(index);
+        })?;
         Ok(Removal {
             entries: vec![(index, todo)],
         })
     }
 
-    /// Removes all completed items. `removal.len()` is how many were removed.
+    /// Removes the given items (ids no longer present are skipped), in one change.
+    /// Use it when the user picked the items earlier, e.g. before an exit animation.
+    pub fn remove_many(&self, ids: &[TodoId]) -> Result<Removal, TodoError> {
+        let mut inner = self.inner.lock().unwrap();
+        inner.remove_where(|t| ids.contains(&t.id))
+    }
+
+    /// Removes all completed items, in one change. `removal.len()` is how many.
     pub fn clear_completed(&self) -> Result<Removal, TodoError> {
         let mut inner = self.inner.lock().unwrap();
-        // Ascending index order, required by `restore`.
-        let entries: Vec<(usize, Todo)> = inner
-            .items
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.done)
-            .map(|(i, t)| (i, t.clone()))
-            .collect();
-        if !entries.is_empty() {
-            inner.commit(|list| {
-                // Backwards so indices stay valid.
-                for (index, _) in entries.iter().rev() {
-                    list.remove(*index);
-                }
-            })?;
-        }
-        Ok(Removal { entries })
+        inner.remove_where(|t| t.done)
     }
 
     /// Undoes a removal: puts items back at their original positions (clamped to the
@@ -216,50 +244,11 @@ impl TodoStore {
         if plan.is_empty() {
             return Ok(());
         }
-        inner.commit(|list| {
+        inner.update(|list| {
             for (index, todo) in &plan {
                 list.insert(*index, todo.clone());
             }
         })
-    }
-}
-
-/// The list operations a change is made of. Implemented by the live list and by the
-/// draft that is saved first, so both receive exactly the same change.
-trait ListOps {
-    fn push_back(&mut self, todo: Todo);
-    fn set(&mut self, index: usize, todo: Todo);
-    fn remove(&mut self, index: usize);
-    fn insert(&mut self, index: usize, todo: Todo);
-}
-
-impl ListOps for Vector<Todo> {
-    fn push_back(&mut self, todo: Todo) {
-        Vector::push_back(self, todo);
-    }
-    fn set(&mut self, index: usize, todo: Todo) {
-        Vector::set(self, index, todo);
-    }
-    fn remove(&mut self, index: usize) {
-        Vector::remove(self, index);
-    }
-    fn insert(&mut self, index: usize, todo: Todo) {
-        Vector::insert(self, index, todo);
-    }
-}
-
-impl ListOps for ObservableVector<Todo> {
-    fn push_back(&mut self, todo: Todo) {
-        ObservableVector::push_back(self, todo);
-    }
-    fn set(&mut self, index: usize, todo: Todo) {
-        ObservableVector::set(self, index, todo);
-    }
-    fn remove(&mut self, index: usize) {
-        ObservableVector::remove(self, index);
-    }
-    fn insert(&mut self, index: usize, todo: Todo) {
-        ObservableVector::insert(self, index, todo);
     }
 }
 
@@ -284,17 +273,51 @@ impl Removal {
     }
 }
 
+type Transaction<'a> = ObservableVectorTransaction<'a, Todo>;
+
 impl Inner {
-    /// Saves the list with `change` applied, then applies it to the live list.
-    /// If saving fails nothing changes and subscribers see nothing.
-    fn commit(&mut self, change: impl Fn(&mut dyn ListOps)) -> Result<(), TodoError> {
+    /// Makes `change` in one transaction, saves the result, then commits it (one batch for
+    /// subscribers). If saving fails the transaction is dropped: nothing changes.
+    fn commit(
+        &mut self,
+        next_id: TodoId,
+        change: impl FnOnce(&mut Transaction<'_>),
+    ) -> Result<(), TodoError> {
+        let mut tx = self.items.transaction();
+        change(&mut tx);
         if let Some(storage) = &self.storage {
-            let mut draft: Vector<Todo> = (*self.items).clone(); // O(1), structural sharing
-            change(&mut draft);
-            storage.save(&draft).map_err(|e| TodoError::Storage(e.0))?;
+            storage
+                .save(&tx, next_id)
+                .map_err(|e| TodoError::Storage(e.0))?;
         }
-        change(&mut self.items);
+        tx.commit();
+        self.next_id = next_id;
         Ok(())
+    }
+
+    /// A change that hands out no new id.
+    fn update(&mut self, change: impl FnOnce(&mut Transaction<'_>)) -> Result<(), TodoError> {
+        self.commit(self.next_id, change)
+    }
+
+    fn remove_where(&mut self, pick: impl Fn(&Todo) -> bool) -> Result<Removal, TodoError> {
+        // Ascending index order, required by `restore`.
+        let entries: Vec<(usize, Todo)> = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| pick(t))
+            .map(|(i, t)| (i, t.clone()))
+            .collect();
+        if !entries.is_empty() {
+            self.update(|list| {
+                // Backwards so indices stay valid.
+                for (index, _) in entries.iter().rev() {
+                    list.remove(*index);
+                }
+            })?;
+        }
+        Ok(Removal { entries })
     }
 
     fn index_of(&self, id: TodoId) -> Result<usize, TodoError> {
@@ -430,13 +453,72 @@ mod tests {
         let before = store.items();
         drop(store);
 
-        let store = TodoStore::open(storage).unwrap();
+        let store = TodoStore::open(storage.clone()).unwrap();
         assert_eq!(store.items(), before);
+
+        // Delete the newest item, restart: its id is not handed out again.
+        let c = store.add("c").unwrap();
+        assert_eq!(c.id, 3);
+        store.remove(c.id).unwrap();
+        drop(store);
+        let store = TodoStore::open(storage).unwrap();
         assert_eq!(
-            store.add("c").unwrap().id,
-            3,
+            store.add("d").unwrap().id,
+            4,
             "ids never repeat after a restart"
         );
+    }
+
+    #[tokio::test]
+    async fn a_change_reaches_subscribers_as_one_batch() {
+        // Before transactions, each removal was its own message: past the stream's buffer
+        // (16) subscribers got a Reset instead of diffs, and could see half a change.
+        let store = TodoStore::new();
+        for i in 0..20 {
+            let t = store.add(&format!("t{i}")).unwrap();
+            store.toggle(t.id).unwrap();
+        }
+        let (_, mut stream) = store.subscribe();
+        let removal = store.clear_completed().unwrap();
+        assert_eq!(removal.len(), 20);
+        let batch = stream.next().await.unwrap();
+        assert_eq!(batch.len(), 20);
+        assert!(batch.iter().all(|d| matches!(d, VectorDiff::Remove { .. })));
+        assert!(
+            stream.next().now_or_never().is_none(),
+            "nothing else was sent"
+        );
+
+        store.restore(&removal).unwrap();
+        let batch = stream.next().await.unwrap();
+        assert_eq!(batch.len(), 20);
+    }
+
+    #[test]
+    fn add_many_is_all_or_nothing() {
+        let store = TodoStore::new();
+        assert_eq!(store.add_many(&["a", " "]), Err(TodoError::EmptyTitle));
+        assert!(
+            store.items().is_empty(),
+            "nothing added when one title is invalid"
+        );
+        let added = store.add_many(&["a", "b"]).unwrap();
+        assert_eq!(added.iter().map(|t| t.id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(store.add("c").unwrap().id, 3);
+    }
+
+    #[test]
+    fn remove_many_takes_exactly_the_given_ids() {
+        let store = TodoStore::new();
+        let ids: Vec<_> = ["a", "b", "c"]
+            .iter()
+            .map(|t| store.add(t).unwrap().id)
+            .collect();
+        store.toggle(ids[2]).unwrap(); // done, but not picked
+        let removal = store.remove_many(&[ids[0], 999]).unwrap();
+        assert_eq!(removal.len(), 1, "unknown ids are skipped");
+        assert_eq!(store.items().len(), 2);
+        assert!(store.items().iter().any(|t| t.id == ids[2]));
     }
 
     #[tokio::test]

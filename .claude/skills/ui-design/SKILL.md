@@ -16,8 +16,8 @@ description: Tư duy thiết kế giao diện bắt đầu từ sản phẩm, th
 ## Ảnh tham chiếu
 
 - Xác định cần lấy **gì** từ tham chiếu: một kiểu nút, một cảm giác, hay cả hệ thống. Mặc định lấy nguyên tắc, không lấy pixel. Tham chiếu là sản phẩm khác loại thì càng chỉ nên lấy nguyên tắc.
-- **Đo toàn cảnh trước**: nền, nhiệt độ màu, số màu và accent nằm ở đâu, số loại bề mặt, bo góc, có viền hay không. Đo đủ RGB, trên ảnh gốc, ở nhiều vị trí. Sau đó mới đo chi tiết.
-- Mỗi chi tiết dựng ra phải truy về được một quan sát. Phần tự suy ra thì ghi riêng là "suy ra". Không thêm hiệu ứng mà tham chiếu không có.
+- **Nhìn toàn cảnh trước** và ghi ra nguyên tắc: nền sáng hay tối, ấm hay lạnh, mấy màu và accent nằm ở đâu, mấy loại bề mặt, bo góc, có viền hay không. Chỉ đo một giá trị cụ thể khi thật cần (một mã màu, một độ dày).
+- Mỗi chi tiết dựng ra phải có lý do từ tham chiếu hoặc từ nguyên tắc của sản phẩm; phần tự nghĩ ra thì nói rõ. Không thêm hiệu ứng mà tham chiếu không có.
   > Lỗi đã gặp: tự chế viền sáng và glow cho "nút nổi"; người dùng nhận xét "méo ánh sáng là hack".
 - Đặt tham chiếu và bản dựng cạnh nhau trước khi nói "giống".
 

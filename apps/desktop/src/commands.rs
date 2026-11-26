@@ -7,6 +7,18 @@ use app_ui::{IconName, ThemeMode};
 
 use crate::todo::{Filter, TodoModel};
 
+/// The label of a `secondary-` binding: ⌘ on macOS, Ctrl elsewhere.
+macro_rules! mod_key {
+    ($key:literal) => {
+        if cfg!(target_os = "macos") {
+            concat!("⌘", $key)
+        } else {
+            concat!("Ctrl ", $key)
+        }
+    };
+}
+pub(crate) use mod_key;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     ShowList(Filter),
@@ -106,16 +118,16 @@ impl Command {
     /// Shortcut shown next to the command (bound in `todo::view::bind_keys`).
     pub fn keys(self) -> Option<&'static str> {
         Some(match self {
-            Self::ShowList(Filter::All) => "Ctrl 1",
-            Self::ShowList(Filter::Active) => "Ctrl 2",
-            Self::ShowList(Filter::Important) => "Ctrl 3",
-            Self::ShowList(Filter::Completed) => "Ctrl 4",
-            Self::NewTask => "Ctrl N",
+            Self::ShowList(Filter::All) => mod_key!("1"),
+            Self::ShowList(Filter::Active) => mod_key!("2"),
+            Self::ShowList(Filter::Important) => mod_key!("3"),
+            Self::ShowList(Filter::Completed) => mod_key!("4"),
+            Self::NewTask => mod_key!("N"),
             Self::ToggleSelected => "Space",
             Self::StarSelected => "S",
             Self::RenameSelected => "Enter",
             Self::DeleteSelected => "Delete",
-            Self::Undo => "Ctrl Z",
+            Self::Undo => mod_key!("Z"),
             _ => return None,
         })
     }
@@ -199,9 +211,10 @@ pub fn search(query: &str, model: &TodoModel) -> Vec<Entry> {
     out
 }
 
-/// Lowercase and strip Vietnamese diacritics.
+/// Lowercase and strip Vietnamese diacritics. Lowercasing first means every capital
+/// (Ý, Ì, Ồ…) goes through the same table as its small letter.
 pub fn fold(s: &str) -> String {
-    const GROUPS: [(&str, char); 12] = [
+    const GROUPS: [(&str, char); 7] = [
         ("àáảãạăằắẳẵặâầấẩẫậ", 'a'),
         ("èéẻẽẹêềếểễệ", 'e'),
         ("ìíỉĩị", 'i'),
@@ -209,13 +222,9 @@ pub fn fold(s: &str) -> String {
         ("ùúủũụưừứửữự", 'u'),
         ("ỳýỷỹỵ", 'y'),
         ("đ", 'd'),
-        ("ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬ", 'a'),
-        ("ÈÉẺẼẸÊỀẾỂỄỆ", 'e'),
-        ("ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ", 'o'),
-        ("ÙÚỦŨỤƯỪỨỬỮỰ", 'u'),
-        ("Đ", 'd'),
     ];
     s.chars()
+        .flat_map(char::to_lowercase)
         .map(|ch| {
             GROUPS
                 .iter()
@@ -223,7 +232,6 @@ pub fn fold(s: &str) -> String {
                 .map(|(_, base)| *base)
                 .unwrap_or(ch)
         })
-        .flat_map(char::to_lowercase)
         .collect()
 }
 
@@ -245,6 +253,11 @@ mod tests {
     #[test]
     fn folding_ignores_case_and_diacritics() {
         assert_eq!(fold("Xoá việc ĐÃ XONG"), "xoa viec da xong");
+        assert_eq!(
+            fold("Ý TƯỞNG ÍT ỎI"),
+            "y tuong it oi",
+            "capital I and Y too"
+        );
     }
 
     #[test]

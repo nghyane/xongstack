@@ -63,7 +63,7 @@ Mỗi lớp chỉ phụ thuộc lớp dưới. Một thay đổi chạm **một*
 
 1. Màn hình `subscribe` → snapshot + stream diff, lấy nguyên tử.
 2. Người dùng thao tác → **một lệnh** (`Command`) → method của core. UI không tự sửa danh sách.
-3. Core **lưu trước** (`TodoStorage::save` với danh sách đã đổi); lưu được thì áp vào danh sách và phát diff, lỗi thì trả `TodoError::Storage` và không gì thay đổi.
+3. Core làm thay đổi trong **một transaction**, **lưu trước** (`TodoStorage::save`), lưu được mới commit: người nghe nhận cả thay đổi trong một lô diff. Lỗi thì trả `TodoError::Storage`, bỏ transaction, không gì thay đổi.
 4. Model xem diff **trước khi** áp để quyết định animate → áp → vẽ lại.
 5. Việc cần thời gian (settle, commit sau animation xoá, tự đóng toast) là `Effect`/timer ở view.
 
@@ -72,7 +72,8 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 ## Lưu dữ liệu
 
 `TodoStore::new()` chỉ trong bộ nhớ (test, scenario, preview). `TodoStore::open(JsonFile::new(path))` đọc file và lưu sau mọi thay đổi; FFI: `TodoService.open(path)`.
-- File JSON có `version`; đọc được phiên bản khác hoặc file hỏng → **lỗi, không xoá**. Ghi nguyên tử (file tạm, fsync, rename).
+- File JSON có `version` và `next_id` (id không bao giờ dùng lại, kể cả sau khi xoá việc mới nhất rồi mở lại); phiên bản khác hoặc file hỏng → **lỗi, không xoá**. Ghi nguyên tử (file tạm, fsync, rename, fsync thư mục).
+- Mở file là giữ khoá `<file>.lock`: cửa sổ thứ hai nhận lỗi "đang mở ở cửa sổ khác" (chạy trong bộ nhớ, báo người dùng) thay vì ghi đè nhau.
 - Định dạng file là `Record` riêng trong `storage.rs`, tách khỏi `Todo`: đổi `Todo` không làm hỏng file cũ; đổi định dạng thì tăng `FORMAT_VERSION` và chuyển đổi ở đó.
 - Muốn SQLite / đồng bộ: implement `TodoStorage`, không ai khác phải đổi.
 
@@ -94,7 +95,7 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 | Lệnh / phím tắt mới | `commands.rs` (một mục) + nhánh trong `TodoScreen::run` + `bind_keys` | `cargo test -p app_desktop` (có test tương tác) |
 | Hành vi màn hình | `<screen>/model.rs` + test cùng file | `cargo test -p app_desktop` |
 | Bố cục màn hình | `<screen>/view.rs` | `snap.py` |
-| Rule nghiệp vụ, dữ liệu lưu | `crates/core` + test → FFI → 3 UI | `cargo test`, FFI smoke |
+| Rule nghiệp vụ, dữ liệu lưu | `crates/core` + test → FFI → 3 UI | `cargo test`, `scripts/test-kotlin-jvm.sh` |
 | Trạng thái cần review | một mục trong `<screen>/scenarios.rs` | `snap.py <tên>` |
 
 ## Thêm một màn hình (desktop)
@@ -102,12 +103,12 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 1. `spec/screens/<tên>.md`: mục đích, hành vi, phím, trạng thái cần chụp.
 2. `src/<tên>/`: `model.rs` (state + quyết định, không GPUI, có test), `view.rs` (chỉ ghép component `app_ui`), `scenarios.rs` (trạng thái đặt tên: có dữ liệu, trống, lỗi, hẹp), `mod.rs`.
 3. `main.rs`: `mod <tên>;` · `app.rs`: một biến thể `Route` + một trường + một nhánh `render` · `scenarios.rs`: nối `<tên>::scenarios::ALL`.
-4. `--screen <tên>` để mở; chụp các scenario, nhìn hai theme. Cách đi tới màn hình (lệnh trong bảng lệnh, mục sidebar) là quyết định sản phẩm: gọi `AppRoot::show`.
+4. `--screen <tên>` để mở; chụp các scenario, nhìn hai theme. Cách đi tới màn hình (lệnh trong bảng lệnh, mục sidebar) là quyết định sản phẩm: control đó đặt `route` của `AppRoot` rồi `cx.notify()`.
 
 ## iOS / Android
 
-Cùng ba tầng theo pattern Element X, cùng token sinh ra:
-- **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift` sinh ra, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
+Cùng ba tầng theo pattern Element X, cùng token (cùng tên với desktop):
+- **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift`, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối. Dữ liệu: `openService(filesDir/todos.json)`.
 
 iOS chưa build trong môi trường này (cần macOS). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux sau `scripts/setup-android-sdk.sh` (lệnh: `apps/android/AGENTS.md`); chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
@@ -118,7 +119,7 @@ Các chỗ dưới đây là phần **chưa có**, không phải phần phải �
 
 | Chưa có | Thành vấn đề khi | Thêm ở đâu |
 |---|---|---|
-| Điều hướng giữa màn hình (chỉ có `Route` + `--screen`); `Todo` chỉ có tên, xong, quan trọng | thêm danh sách, hạn, ghi chú | core thêm field/kiểu (+ `FORMAT_VERSION`) → FFI → 3 UI. Desktop: `AppShell::sidebar` hoặc lệnh gọi `AppRoot::show` |
+| Điều hướng giữa màn hình (chỉ có `Route` + `--screen`); `Todo` chỉ có tên, xong, quan trọng | thêm danh sách, hạn, ghi chú | core thêm field/kiểu (+ `FORMAT_VERSION`) → FFI → 3 UI. Desktop: `AppShell::sidebar` hoặc một lệnh đổi `route` của `AppRoot` |
 | Build iOS thật | trước bản iOS đầu tiên | job `ios` trong `.github/workflows/ci.yml`, hoặc máy có Xcode |
 | Đa ngôn ngữ: chuỗi tiếng Việt viết thẳng trong `model.rs`, `commands.rs`, view mobile | cần ngôn ngữ thứ hai | gom về một module chuỗi mỗi nền tảng (String Catalog, `strings.xml`, Fluent) |
 | `todo/view.rs` ~840 dòng | màn hình thêm phần mới | tách `composer.rs`, `list.rs`, `palette.rs` trong `todo/` |

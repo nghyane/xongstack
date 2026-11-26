@@ -384,10 +384,6 @@ pub mod motion {
     pub enum Curve {
         Standard,
         Decelerate,
-        /// Only for things leaving the screen *without* a layout change (e.g. an
-        /// overlay sliding out). Never for collapsing rows: it waits, then pops.
-        #[allow(dead_code)]
-        Accelerate,
         /// Slight overshoot, for "pop" feedback (checkbox, star).
         Spring,
     }
@@ -424,7 +420,6 @@ pub mod motion {
         match curve {
             Curve::Standard => anim.with_easing(cubic_bezier(t::EASE_STANDARD)),
             Curve::Decelerate => anim.with_easing(cubic_bezier(t::EASE_DECELERATE)),
-            Curve::Accelerate => anim.with_easing(cubic_bezier(t::EASE_ACCELERATE)),
             Curve::Spring => anim.with_easing(back_out),
         }
     }

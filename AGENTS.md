@@ -33,23 +33,20 @@ cargo test --workspace
 # 3. giao diện: chụp rồi MỞ ẢNH ra xem
 python3 -I tools/snap.py                      # mọi scenario + gallery, sáng + tối → target/snapshots/
 python3 -I tools/snap.py default --theme dark # chỉ một
-python3 -I tools/snap.py --compare DIR        # đổi cấu trúc mà giao diện phải giữ nguyên: so từng pixel
+python3 -I tools/snap.py --compare /tmp/base  # đổi cấu trúc mà giao diện phải giữ nguyên: so từng pixel
+                                              # (trước khi sửa: cp -r target/snapshots /tmp/base)
 # 4. trước khi commit
 scripts/test-all.sh
 ```
 
-Cách nhìn một ảnh (chi tiết: skill `ui-review`):
-1. Ba giây đầu: mắt đi đâu trước? Cái gì chói, lệch, thừa, khó hiểu? Cái gì đã tốt (giữ nguyên)?
-2. Gọi tên từng điểm: ở đâu, vì sao chưa tốt (so với `docs/DESIGN.md`, với nền tảng kia, với ảnh trước).
-3. Nghĩ gốc → sửa ở component/token → chụp lại, nhìn chỗ đó và cả màn hình.
-4. Mắt không chắc (lệch 1–2px, màu gần nhau) mới đo, và đo đúng chỗ đó.
+Nhìn ảnh theo skill `ui-review`: chỗ nào tốt, chỗ nào chưa, vì sao → sửa ở gốc → chụp lại và nhìn cả màn hình. Mắt không chắc mới đo, và chỉ đo chỗ đó.
 
 Luồng chính (gõ, tick, xoá, hoàn tác, mở lại): chạy app thật, `cargo run -p app_desktop -- --data /tmp/thu.json`. Lỗi tương tác → viết test tái hiện trong `apps/desktop/src/todo/view_tests.rs` **trước**, thấy nó đỏ, rồi mới sửa.
 
 Thêm trạng thái để xem = một mục trong `apps/desktop/src/<screen>/scenarios.rs`.
 Thêm lệnh = một mục trong `apps/desktop/src/commands.rs` (+ nhánh `run`, + `bind_keys` nếu có phím).
 Màn hình mới = thư mục như `todo/` (model, view, scenarios) + một `Route` trong `app.rs` (xem ARCHITECTURE).
-Motion: `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` rồi xem từng khung.
+Motion: các bước ở đầu `tools/capture-motion.py` (Xvfb, chạy app, ghi GIF), rồi xem từng khung.
 
 ## Một tính năng mới
 

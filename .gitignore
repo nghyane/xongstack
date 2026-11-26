@@ -11,3 +11,6 @@ apps/ios/*.xcodeproj
 apps/android/core/src/main/jniLibs/
 __pycache__/
 .claude/worktrees/
+.kotlin/
+# Written by xcodegen from project.yml
+apps/ios/Sources/App/Info.plist

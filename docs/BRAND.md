@@ -33,7 +33,7 @@ Không: đổi màu chấm, thêm viền/bóng/gradient, xoay, đặt chữ khá
 | Ngọc sáng | #4FAE86 | `done` (tối) | như trên ở theme tối (✓ #0B1A12) |
 | Mực | #18181B | `accent` | nút chính, focus — phần đơn sắc của giao diện |
 
-Phần còn lại của giao diện đơn sắc (`docs/DESIGN.md`). Ngọc là màu **trầm**: độ bão hoà ~0.45, độ sáng trung bình, tương phản 5.2:1 trên trắng và 6.9:1 trên nền tối — đủ rõ, không chói. Nó là màu của "xong" (xanh = hoàn thành), quý và êm như ngọc.
+Phần còn lại của giao diện đơn sắc (`docs/DESIGN.md`). Ngọc là màu **trầm**: độ bão hoà ~0.45, độ sáng trung bình, tương phản 5.2:1 trên trắng; theme tối dùng ngọc sáng #4FAE86, 6.9:1 trên nền tối (ngọc gốc chỉ 3.6:1 ở đó) — đủ rõ, không chói. Nó là màu của "xong" (xanh = hoàn thành), quý và êm như ngọc.
 
 *Lịch sử:* bản đầu dùng **chanh** #CCF54A (neon, bão hoà 0.9) ghép mực: bị đánh giá là chói — cặp neon/đen là ngôn ngữ của nước tăng lực, không phải của "nhẹ đầu". Các phương án đã so: [done-colour-options.png](../design/brand/done-colour-options.png).
 

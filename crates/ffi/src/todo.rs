@@ -227,13 +227,19 @@ impl TodoService {
 
     /// Example of an async API: pretends to fetch items from the network.
     /// Becomes `async throws` in Swift and `suspend` in Kotlin.
+    /// All or nothing (one change, one save). The store saves to disk, so the work runs on
+    /// a blocking thread, not on a runtime worker.
     pub async fn import_samples(&self, count: u32) -> Result<u32, TodoServiceError> {
         let store = self.store.clone();
         runtime::run(async move {
             tokio::time::sleep(Duration::from_millis(300)).await;
-            for i in 1..=count {
-                store.add(&format!("Sample task {i}"))?;
-            }
+            let titles: Vec<String> = (1..=count).map(|i| format!("Sample task {i}")).collect();
+            tokio::task::spawn_blocking(move || {
+                let titles: Vec<&str> = titles.iter().map(String::as_str).collect();
+                store.add_many(&titles)
+            })
+            .await
+            .expect("import task panicked")?;
             Ok(count)
         })
         .await
@@ -242,15 +248,15 @@ impl TodoService {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
+    use std::sync::mpsc;
 
     use super::*;
 
-    #[derive(Default)]
-    struct Recorder(Mutex<Vec<TodoListUpdate>>);
-    impl TodoListListener for Arc<Recorder> {
+    /// Forwards every batch to a channel, so tests wait for updates instead of sleeping.
+    struct Recorder(mpsc::Sender<Vec<TodoListUpdate>>);
+    impl TodoListListener for Recorder {
         fn on_update(&self, updates: Vec<TodoListUpdate>) {
-            self.0.lock().unwrap().extend(updates);
+            let _ = self.0.send(updates);
         }
     }
 
@@ -258,15 +264,14 @@ mod tests {
     fn subscribe_sends_reset_first_then_diffs() {
         let service = TodoService::new();
         service.add("existing".into()).unwrap();
-        let rec = Arc::new(Recorder::default());
-        let handle = service.subscribe(Box::new(rec.clone()));
+        let (tx, rx) = mpsc::channel();
+        let handle = service.subscribe(Box::new(Recorder(tx)));
+        let wait = || rx.recv_timeout(Duration::from_secs(5)).expect("an update");
 
+        let first = wait();
+        assert!(matches!(&first[..], [TodoListUpdate::Reset { values }] if values.len() == 1));
         let added = service.add("new".into()).unwrap();
-        runtime::handle().block_on(async { tokio::time::sleep(Duration::from_millis(50)).await });
-
-        let got = rec.0.lock().unwrap().clone();
-        assert!(matches!(&got[0], TodoListUpdate::Reset { values } if values.len() == 1));
-        assert_eq!(got[1], TodoListUpdate::PushBack { value: added });
+        assert_eq!(wait(), vec![TodoListUpdate::PushBack { value: added }]);
         handle.cancel();
     }
 

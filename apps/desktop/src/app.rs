@@ -3,8 +3,8 @@
 //! Screens are built once and kept, so switching back keeps their state. A new screen:
 //! a folder like `todo/` (model, view, scenarios), a `Route` variant, a field built in
 //! `new`, an arm in `render`, and its scenarios chained in `scenarios.rs`. How the user
-//! moves between screens (sidebar, palette command) is a product decision: call
-//! `AppRoot::show` from that control.
+//! moves between screens (sidebar, palette command) is a product decision: that control
+//! sets `route` and calls `cx.notify()`.
 
 use std::sync::Arc;
 
@@ -50,18 +50,11 @@ impl AppRoot {
         let todo = cx.new(|cx| {
             let mut screen = TodoScreen::new(store, window, cx);
             if open_failed {
-                screen.show_open_error(cx);
+                screen.show_open_error();
             }
             screen
         });
         Self { route, todo }
-    }
-
-    /// Switches the visible screen (for the navigation control, when there is one).
-    #[allow(dead_code)]
-    pub fn show(&mut self, route: Route, cx: &mut Context<Self>) {
-        self.route = route;
-        cx.notify();
     }
 }
 

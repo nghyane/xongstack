@@ -12,7 +12,7 @@ Spec hành vi chung cho cả 3 nền tảng. Cách vẽ: `docs/DESIGN.md`. Trạ
 ## Lưu
 - Danh sách được lưu sau **mỗi** thay đổi (core, `JsonFile`): desktop ở thư mục dữ liệu người dùng (`<data dir>/<appId>/todos.json`, đổi bằng `--data`), iOS ở Application Support, Android ở `filesDir`.
 - Core lưu **trước** rồi mới đổi danh sách: lưu lỗi thì không gì thay đổi và màn hình báo "Chưa lưu được thay đổi. Thử lại nhé." (toast, icon cảnh báo — thùng rác chỉ dành cho "đã xoá"). Xoá lỗi: hàng hiện lại. Hoàn tác lỗi: vẫn giữ nút Hoàn tác để thử lại.
-- File không đọc được (hỏng, phiên bản mới hơn): **không ghi đè**; lần mở này chạy trong bộ nhớ, toast "Không mở được dữ liệu đã lưu. Lần này chưa lưu thay đổi."
+- File không đọc được (hỏng, phiên bản mới hơn, đang mở ở cửa sổ khác): **không ghi đè**; lần mở này chạy trong bộ nhớ, toast "Không mở được dữ liệu đã lưu. Lần này chưa lưu thay đổi." ở lại tới khi có toast khác. Lý do ghi vào log.
 
 ## Danh sách thông minh (lọc hiển thị, không đổi core)
 | Danh sách | Icon | Điều kiện | Phím |
@@ -83,4 +83,4 @@ Một cột rộng tối đa 680 cho mọi cỡ. Tối thiểu 640×520. < 860px
 - Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá, sửa tên.
 
 ## Ngôn ngữ
-Giao diện tiếng Việt (Inter đủ dấu; iOS dùng SF Pro).
+Giao diện tiếng Việt (Be Vietnam Pro đủ dấu; iOS: Be Vietnam Pro cho tiêu đề, SF Pro cho nội dung).

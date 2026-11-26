@@ -109,7 +109,9 @@ pub enum DeleteTarget {
 pub enum Effect {
     /// Call `finish_settle(id)` after `motion::settle()` — the row stays put so the user
     /// sees the checkbox animation before it moves into the "Đã xong" group.
-    Settle(TodoId),
+    /// Start the timer; then `finish_settle(id, generation)`. A newer tick or an untick
+    /// makes an older timer stale.
+    Settle(TodoId, u64),
 }
 
 pub struct Toast {
@@ -143,14 +145,15 @@ pub struct TodoModel {
     /// Row being renamed and its validation error.
     pub editing: Option<TodoId>,
     pub edit_error: Option<String>,
-    pub show_completed: bool,
+    show_completed: bool,
     pub toast: Option<Toast>,
     /// Replays the list crossfade / empty-state entrance on filter change (0 = never).
     pub filter_generation: u64,
 
     motion: HashMap<TodoId, RowMotion>,
     leaving: HashSet<TodoId>,
-    settling: HashSet<TodoId>,
+    /// Rows that just got ticked and stay in place for a moment: id → timer generation.
+    settling: HashMap<TodoId, u64>,
     progress_tween: (f32, u64),
     next_generation: u64,
 }
@@ -170,7 +173,7 @@ impl TodoModel {
             filter_generation: 0,
             motion: HashMap::new(),
             leaving: HashSet::new(),
-            settling: HashSet::new(),
+            settling: HashMap::new(),
             progress_tween: (0., 0),
             next_generation: 0,
         }
@@ -210,8 +213,11 @@ impl TodoModel {
                         if was_done != value.done {
                             self.motion.insert(value.id, RowMotion::Done(g));
                             if value.done && self.filter.groups_completed() {
-                                self.settling.insert(value.id);
-                                effects.push(Effect::Settle(value.id));
+                                self.settling.insert(value.id, g);
+                                effects.push(Effect::Settle(value.id, g));
+                            } else {
+                                // Unticked while settling: its timer must not move it later.
+                                self.settling.remove(&value.id);
                             }
                         } else if !was_important && value.important {
                             self.motion.insert(value.id, RowMotion::Star(g));
@@ -227,7 +233,7 @@ impl TodoModel {
         let present: HashSet<TodoId> = self.items.iter().map(|t| t.id).collect();
         self.motion.retain(|id, _| present.contains(id));
         self.leaving.retain(|id| present.contains(id));
-        self.settling.retain(|id| present.contains(id));
+        self.settling.retain(|id, _| present.contains(id));
         self.hovered = self.hovered.filter(|id| present.contains(id));
         self.selected = self.selected.filter(|id| present.contains(id));
         if self.editing.is_some_and(|id| !present.contains(&id)) {
@@ -238,17 +244,48 @@ impl TodoModel {
         if (after - before).abs() > f32::EPSILON {
             self.progress_tween = (before, self.bump());
         }
+        self.keep_selection_visible();
         effects
     }
 
     /// The settle delay is over: the row moves to the completed group, entering there.
-    pub fn finish_settle(&mut self, id: TodoId) -> bool {
-        let moved = self.settling.remove(&id);
-        if moved {
-            let g = self.bump();
-            self.motion.insert(id, RowMotion::Enter(g));
+    /// A stale timer (the row was unticked, or ticked again since) does nothing.
+    pub fn finish_settle(&mut self, id: TodoId, generation: u64) -> bool {
+        if self.settling.get(&id) != Some(&generation) {
+            return false;
         }
-        moved
+        self.settling.remove(&id);
+        let g = self.bump();
+        self.motion.insert(id, RowMotion::Enter(g));
+        self.keep_selection_visible();
+        true
+    }
+
+    /// Folds or unfolds the "Đã xong" group.
+    pub fn toggle_completed_group(&mut self) {
+        self.show_completed = !self.show_completed;
+        self.keep_selection_visible();
+    }
+
+    /// The selection (and a rename) always points at a row the user can see: when filters,
+    /// folding or settling hide it, it moves to the next visible row, else the previous one.
+    fn keep_selection_visible(&mut self) {
+        let visible = self.navigable_ids();
+        if self.editing.is_some_and(|id| !visible.contains(&id)) {
+            self.cancel_edit();
+        }
+        let Some(sel) = self.selected else { return };
+        if visible.contains(&sel) {
+            return;
+        }
+        let order: Vec<TodoId> = self.items.iter().map(|t| t.id).collect();
+        self.selected = order.iter().position(|id| *id == sel).and_then(|p| {
+            order[p + 1..]
+                .iter()
+                .find(|id| visible.contains(id))
+                .or_else(|| order[..p].iter().rev().find(|id| visible.contains(id)))
+                .copied()
+        });
     }
 
     // -- user actions ------------------------------------------------------------------------
@@ -325,15 +362,16 @@ impl TodoModel {
         self.edit_error = None;
     }
 
-    /// Starts the exit animation. Returns false when there is nothing to delete or the
-    /// rows are already leaving. The view commits to the core after the animation.
-    pub fn begin_delete(&mut self, target: DeleteTarget) -> bool {
+    /// Starts the exit animation and returns the rows that leave; `None` when there is
+    /// nothing to delete or they are already leaving. After the animation the view removes
+    /// exactly these ids (`store.remove_many`), so nothing ticked meanwhile goes with them.
+    pub fn begin_delete(&mut self, target: DeleteTarget) -> Option<Vec<TodoId>> {
         let ids: Vec<TodoId> = match target {
             DeleteTarget::One(id) => vec![id],
             DeleteTarget::Completed => self.items.iter().filter(|t| t.done).map(|t| t.id).collect(),
         };
         if ids.is_empty() || ids.iter().any(|id| self.leaving.contains(id)) {
-            return false;
+            return None;
         }
         if let Some(sel) = self.selected
             && ids.contains(&sel)
@@ -343,8 +381,13 @@ impl TodoModel {
         if self.editing.is_some_and(|id| ids.contains(&id)) {
             self.cancel_edit();
         }
-        self.leaving.extend(ids);
-        true
+        self.leaving.extend(ids.iter().copied());
+        Some(ids)
+    }
+
+    /// A leaving row is on its way out: it takes no clicks and no keys.
+    pub fn is_leaving(&self, id: TodoId) -> bool {
+        self.leaving.contains(&id)
     }
 
     /// The core removed rows: offer Undo. Returns the toast id (for the dismiss timer).
@@ -369,11 +412,7 @@ impl TodoModel {
     }
 
     /// Deleting failed after the exit animation: the rows come back, the toast says why.
-    pub fn delete_failed(&mut self, target: DeleteTarget, err: &TodoError) -> u64 {
-        let ids: HashSet<TodoId> = match target {
-            DeleteTarget::One(id) => HashSet::from([id]),
-            DeleteTarget::Completed => self.items.iter().filter(|t| t.done).map(|t| t.id).collect(),
-        };
+    pub fn delete_failed(&mut self, ids: &[TodoId], err: &TodoError) -> u64 {
         self.leaving.retain(|id| !ids.contains(id));
         self.failed(err)
     }
@@ -417,6 +456,7 @@ impl TodoModel {
         if !self.filter.groups_completed() || self.show_completed {
             ids.extend(done.iter().map(|t| t.id));
         }
+        ids.retain(|id| !self.leaving.contains(id));
         ids
     }
 
@@ -494,7 +534,7 @@ impl TodoModel {
             .filter(|t| self.filter.matches(t))
             .cloned();
         if self.filter.groups_completed() {
-            visible.partition(|t| !t.done || self.settling.contains(&t.id))
+            visible.partition(|t| !t.done || self.settling.contains_key(&t.id))
         } else {
             (visible.collect(), Vec::new())
         }
@@ -678,10 +718,72 @@ mod tests {
     fn completed_rows_settle_then_move_to_group() {
         let mut h = Harness::new(&["a", "b"]);
         h.store.toggle(h.id(0)).unwrap();
-        assert_eq!(h.sync(), vec![Effect::Settle(h.id(0))]);
+        let [Effect::Settle(id, g)] = h.sync()[..] else {
+            panic!("one settle")
+        };
+        assert_eq!(id, h.id(0));
         assert_eq!(h.rows(), ["a", "b"], "stays in place while settling");
-        assert!(h.model.finish_settle(h.id(0)));
+        assert!(h.model.finish_settle(id, g));
         assert_eq!(h.rows(), ["b", "[done 1]", "a"]);
+    }
+
+    #[test]
+    fn a_stale_settle_timer_does_nothing() {
+        let mut h = Harness::new(&["a", "b"]);
+        let a = h.id(0);
+        h.store.toggle(a).unwrap();
+        let [Effect::Settle(_, first)] = h.sync()[..] else {
+            panic!()
+        };
+        h.store.toggle(a).unwrap(); // untick while settling
+        assert!(h.sync().is_empty());
+        assert!(!h.model.finish_settle(a, first), "unticked: stays put");
+        h.store.toggle(a).unwrap(); // tick again
+        let [Effect::Settle(_, second)] = h.sync()[..] else {
+            panic!()
+        };
+        assert!(
+            !h.model.finish_settle(a, first),
+            "the old timer cannot move it early"
+        );
+        assert_eq!(h.rows(), ["a", "b"]);
+        assert!(h.model.finish_settle(a, second));
+        assert_eq!(h.rows(), ["b", "[done 1]", "a"]);
+    }
+
+    #[test]
+    fn the_selection_never_points_at_a_hidden_row() {
+        // "Đang làm": ticking the selected row hides it; the selection moves on.
+        let mut h = Harness::new(&["a", "b", "c"]);
+        h.model.set_filter(Filter::Active);
+        h.model.select(h.id(1));
+        h.store.toggle(h.id(1)).unwrap();
+        h.sync();
+        assert_eq!(h.model.selected, Some(h.id(2)));
+
+        // Folding "Đã xong" with a finished row selected.
+        let mut h = Harness::new(&["a", "b"]);
+        h.store.toggle(h.id(1)).unwrap();
+        let [Effect::Settle(id, g)] = h.sync()[..] else {
+            panic!()
+        };
+        h.model.finish_settle(id, g);
+        h.model.select(h.id(1));
+        h.model.toggle_completed_group();
+        assert_eq!(h.model.selected, Some(h.id(0)));
+        assert_eq!(
+            h.model.begin_edit(),
+            Some("a".into()),
+            "renames what is shown"
+        );
+    }
+
+    #[test]
+    fn leaving_rows_take_no_keys() {
+        let mut h = Harness::new(&["a", "b"]);
+        h.model.begin_delete(DeleteTarget::One(h.id(0))).unwrap();
+        assert_eq!(h.model.navigable_ids(), vec![h.id(1)]);
+        assert!(h.model.is_leaving(h.id(0)));
     }
 
     #[test]
@@ -697,9 +799,11 @@ mod tests {
     fn collapsed_group_hides_rows_and_skips_navigation() {
         let mut h = Harness::new(&["a", "b"]);
         h.store.toggle(h.id(1)).unwrap();
-        h.sync();
-        h.model.finish_settle(h.id(1));
-        h.model.show_completed = false;
+        let [Effect::Settle(id, g)] = h.sync()[..] else {
+            panic!()
+        };
+        h.model.finish_settle(id, g);
+        h.model.toggle_completed_group();
         assert_eq!(h.rows(), ["a", "[done 1]"]);
         assert_eq!(h.model.navigable_ids(), vec![h.id(0)]);
     }
@@ -765,9 +869,9 @@ mod tests {
     fn delete_moves_selection_and_undo_restores() {
         let mut h = Harness::new(&["a", "b", "c"]);
         h.model.select(h.id(1));
-        assert!(h.model.begin_delete(DeleteTarget::One(h.id(1))));
+        assert!(h.model.begin_delete(DeleteTarget::One(h.id(1))).is_some());
         assert!(
-            !h.model.begin_delete(DeleteTarget::One(h.id(1))),
+            h.model.begin_delete(DeleteTarget::One(h.id(1))).is_none(),
             "already leaving"
         );
         assert_eq!(h.model.selected, Some(h.id(2)));
@@ -793,17 +897,19 @@ mod tests {
         h.sync();
 
         // Delete animated out, then the save failed: the row is back, the toast says why.
-        assert!(h.model.begin_delete(DeleteTarget::One(h.id(1))));
-        h.model.delete_failed(DeleteTarget::One(h.id(1)), &disk);
-        assert!(!h.row(0).leaving);
+        let b = h.id(1);
+        let ids = h.model.begin_delete(DeleteTarget::One(b)).unwrap();
+        assert!(h.model.is_leaving(b));
+        h.model.delete_failed(&ids, &disk);
+        assert!(!h.model.is_leaving(b), "the row that left is back");
         let toast = h.model.toast.as_ref().unwrap();
         assert_eq!(toast.message, super::STORAGE_ERROR);
         assert!(toast.problem && toast.removal.is_none());
 
-        assert!(h.model.begin_delete(DeleteTarget::Completed));
-        h.model.delete_failed(DeleteTarget::Completed, &disk);
+        let ids = h.model.begin_delete(DeleteTarget::Completed).unwrap();
+        h.model.delete_failed(&ids, &disk);
         assert!(
-            h.model.begin_delete(DeleteTarget::Completed),
+            h.model.begin_delete(DeleteTarget::Completed).is_some(),
             "nothing is stuck leaving"
         );
 
@@ -825,7 +931,7 @@ mod tests {
         h.sync();
         h.model.set_filter(Filter::Completed);
         h.model.select(h.id(0));
-        assert!(h.model.begin_delete(DeleteTarget::Completed));
+        assert!(h.model.begin_delete(DeleteTarget::Completed).is_some());
         assert_eq!(h.model.selected, None, "every visible row leaves");
     }
 
@@ -869,10 +975,12 @@ mod tests {
     fn reveal_switches_list_and_unfolds_done_group() {
         let mut h = Harness::new(&["a", "b"]);
         h.store.toggle(h.id(1)).unwrap();
-        h.sync();
-        h.model.finish_settle(h.id(1));
+        let [Effect::Settle(id, g)] = h.sync()[..] else {
+            panic!()
+        };
+        h.model.finish_settle(id, g);
         h.model.set_filter(Filter::Active);
-        h.model.show_completed = false;
+        h.model.toggle_completed_group();
         assert!(h.model.reveal(h.id(1)));
         assert_eq!(h.model.filter, Filter::All, "Đang làm hides a done task");
         assert!(h.model.show_completed);
