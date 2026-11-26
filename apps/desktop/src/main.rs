@@ -4,7 +4,8 @@
 //! components. See docs/ARCHITECTURE.md.
 //!
 //! ```text
-//! app_desktop                          normal app (theme follows the OS)
+//! app_desktop                          normal app; the list is saved in the user data dir
+//! app_desktop --data <file.json>       use another file (e.g. a throwaway one)
 //! app_desktop --scenario <name>        open a fixed state (see scenarios.rs)
 //! app_desktop --gallery                every component in every state
 //! app_desktop --list                   print scenario names
@@ -13,18 +14,27 @@
 //! ```
 
 mod commands;
+mod project;
 mod scenarios;
 mod todo;
 
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
-use app_core::TodoStore;
+use app_core::{JsonFile, TodoStore};
 use app_ui::{ThemeMode, layout};
 use gpui_kit::*;
 
 use scenarios::Scenario;
 
 const GALLERY_SIZE: (f32, f32) = (1120., 2300.);
+/// `<data dir>/<app id>/todos.json` (`~/.local/share`, `~/Library/Application Support`,
+/// `%APPDATA%`), or `todos.json` in the working dir if the OS has none.
+fn default_data_file() -> PathBuf {
+    dirs::data_dir()
+        .map(|d| d.join(project::APP_ID))
+        .unwrap_or_default()
+        .join("todos.json")
+}
 
 enum Mode {
     App,
@@ -36,6 +46,7 @@ struct Args {
     mode: Mode,
     theme: ThemeMode,
     size: Option<(f32, f32)>,
+    data: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -44,6 +55,7 @@ fn parse_args() -> Result<Args, String> {
         mode: Mode::App,
         theme: ThemeMode::System,
         size: None,
+        data: None,
     };
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -86,6 +98,7 @@ fn parse_args() -> Result<Args, String> {
                     h.parse().map_err(|_| "bad height")?,
                 ));
             }
+            "--data" => out.data = Some(args.next().ok_or("--data needs a file path")?.into()),
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
@@ -130,7 +143,7 @@ fn main() {
                     let opts =
                         window_options("Gallery", args.size.unwrap_or(GALLERY_SIZE), true, cx);
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        cx.new(|cx| app_ui::gallery::Gallery::new(window, cx))
+                        cx.new(|cx| app_ui::gallery::Gallery::new(project::NAME, window, cx))
                     })
                     .map(|_| ())
                 }
@@ -150,12 +163,30 @@ fn main() {
                 }
                 Mode::App => {
                     // In a real app this would be your session / dependency container.
-                    let store = Arc::new(TodoStore::new());
-                    scenarios::seed_default(&store);
-                    let opts =
-                        window_options("xong", args.size.unwrap_or(scenarios::WIDE), false, cx);
+                    let path = args.data.clone().unwrap_or_else(default_data_file);
+                    // An unreadable file is left untouched; this launch runs in memory.
+                    let (store, open_failed) = match TodoStore::open(JsonFile::new(&path)) {
+                        Ok(store) => (store, false),
+                        Err(err) => {
+                            eprintln!("app_desktop: {}: {err}", path.display());
+                            (TodoStore::new(), true)
+                        }
+                    };
+                    let store = Arc::new(store);
+                    let opts = window_options(
+                        project::NAME,
+                        args.size.unwrap_or(scenarios::WIDE),
+                        false,
+                        cx,
+                    );
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        cx.new(|cx| todo::TodoScreen::new(store, window, cx))
+                        cx.new(|cx| {
+                            let mut screen = todo::TodoScreen::new(store, window, cx);
+                            if open_failed {
+                                screen.show_open_error(cx);
+                            }
+                            screen
+                        })
                     })
                     .map(|_| ())
                 }

@@ -5,7 +5,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use app_core::{TodoId, TodoStore};
+use app_core::{TodoError, TodoId, TodoStore};
 use futures_util::StreamExt;
 use gpui_kit::component::h_flex;
 use gpui_kit::component::input::{InputEvent, InputState};
@@ -45,22 +45,28 @@ actions!(
     ]
 );
 
-/// Key map; the hints shown in the UI come from `Command::keys`. Single-key bindings
-/// live in "TodoList" only, so typing in a text field is never intercepted.
+/// Key map; the hints shown in the UI come from `Command::keys`.
+///
+/// List keys use `LIST`: the list adds `typing` to its context while one of its text fields
+/// (composer, row editor) has focus, so typing "s", "n" or a space is never intercepted.
+/// (Context predicates match any ancestor, so "TodoList" alone would also match inside
+/// those fields — the bug this replaced.)
+const LIST: &str = "TodoList && !typing";
+
 pub fn bind_keys(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("down", SelectNext, Some("TodoList")),
-        KeyBinding::new("j", SelectNext, Some("TodoList")),
-        KeyBinding::new("up", SelectPrev, Some("TodoList")),
-        KeyBinding::new("k", SelectPrev, Some("TodoList")),
-        KeyBinding::new("space", ToggleSelected, Some("TodoList")),
+        KeyBinding::new("down", SelectNext, Some(LIST)),
+        KeyBinding::new("j", SelectNext, Some(LIST)),
+        KeyBinding::new("up", SelectPrev, Some(LIST)),
+        KeyBinding::new("k", SelectPrev, Some(LIST)),
+        KeyBinding::new("space", ToggleSelected, Some(LIST)),
         // Alternates first: menus show the binding registered last.
-        KeyBinding::new("f2", RenameSelected, Some("TodoList")),
-        KeyBinding::new("enter", RenameSelected, Some("TodoList")),
-        KeyBinding::new("s", StarSelected, Some("TodoList")),
-        KeyBinding::new("backspace", DeleteSelected, Some("TodoList")),
-        KeyBinding::new("delete", DeleteSelected, Some("TodoList")),
-        KeyBinding::new("n", FocusComposer, Some("TodoList")),
+        KeyBinding::new("f2", RenameSelected, Some(LIST)),
+        KeyBinding::new("enter", RenameSelected, Some(LIST)),
+        KeyBinding::new("s", StarSelected, Some(LIST)),
+        KeyBinding::new("backspace", DeleteSelected, Some(LIST)),
+        KeyBinding::new("delete", DeleteSelected, Some(LIST)),
+        KeyBinding::new("n", FocusComposer, Some(LIST)),
         KeyBinding::new("secondary-n", FocusComposer, Some("TodoScreen")),
         KeyBinding::new("secondary-k", OpenPalette, Some("TodoScreen")),
         // Inside a text field the Input's own ctrl/cmd-z (text undo) wins: deeper context.
@@ -246,12 +252,8 @@ impl TodoScreen {
             Command::NewTask => self
                 .composer
                 .update(cx, |input, cx| input.focus(window, cx)),
-            Command::ToggleSelected => self.on_selected(|s, id| {
-                let _ = s.toggle(id);
-            }),
-            Command::StarSelected => self.on_selected(|s, id| {
-                let _ = s.toggle_important(id);
-            }),
+            Command::ToggleSelected => self.on_selected(|s, id| s.toggle(id).map(drop), cx),
+            Command::StarSelected => self.on_selected(|s, id| s.toggle_important(id).map(drop), cx),
             Command::RenameSelected => self.begin_edit(window, cx),
             Command::DeleteSelected => {
                 if let Some(id) = self.model.selected {
@@ -260,14 +262,20 @@ impl TodoScreen {
             }
             Command::ClearCompleted => self.delete(DeleteTarget::Completed, cx),
             Command::Undo => {
-                if let Some(removal) = self.model.take_undo() {
-                    self.store.restore(removal);
+                if let Some(removal) = self.model.take_undo()
+                    && let Err(err) = self.store.restore(&removal)
+                {
+                    let id = self.model.undo_failed(removal, &err);
+                    self.schedule_toast_dismiss(id, cx);
                 }
             }
             Command::Theme(mode) => app_ui::set_theme_mode(mode, window, cx),
             Command::AddSamples => {
-                for title in SAMPLE_TASKS {
-                    let _ = self.store.add(title);
+                if let Err(err) = SAMPLE_TASKS
+                    .iter()
+                    .try_for_each(|t| self.store.add(t).map(drop))
+                {
+                    self.show_error(&err, cx);
                 }
                 self.model.set_filter(Filter::All);
             }
@@ -282,10 +290,30 @@ impl TodoScreen {
         move |this, _, window, cx| this.run(command, window, cx)
     }
 
-    fn on_selected(&self, f: impl FnOnce(&TodoStore, TodoId)) {
-        if let Some(id) = self.model.selected {
-            f(&self.store, id);
+    fn on_selected(
+        &mut self,
+        f: impl FnOnce(&TodoStore, TodoId) -> Result<(), TodoError>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(id) = self.model.selected
+            && let Err(err) = f(&self.store, id)
+        {
+            self.show_error(&err, cx);
         }
+    }
+
+    /// A change was not saved: the toast says so (and closes itself).
+    pub fn show_error(&mut self, err: &TodoError, cx: &mut Context<Self>) {
+        let id = self.model.failed(err);
+        self.schedule_toast_dismiss(id, cx);
+    }
+
+    /// The saved list could not be opened at launch (it is left untouched).
+    pub fn show_open_error(&mut self, cx: &mut Context<Self>) {
+        let id = self
+            .model
+            .show_toast(super::model::OPEN_ERROR.into(), None, true);
+        self.schedule_toast_dismiss(id, cx);
     }
 
     fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -335,14 +363,14 @@ impl TodoScreen {
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(motion::exit_commit()).await;
             let _ = this.update(cx, |this, cx| {
-                let removal = match target {
-                    DeleteTarget::One(id) => match store.remove(id) {
-                        Ok(r) => r,
-                        Err(_) => return,
-                    },
+                let result = match target {
+                    DeleteTarget::One(id) => store.remove(id),
                     DeleteTarget::Completed => store.clear_completed(),
                 };
-                let id = this.model.deleted(removal);
+                let id = match result {
+                    Ok(removal) => this.model.deleted(removal),
+                    Err(err) => this.model.delete_failed(target, &err),
+                };
                 this.schedule_toast_dismiss(id, cx);
                 cx.notify();
             });
@@ -471,7 +499,7 @@ impl TodoScreen {
                 cx.listener(move |this, _, window, cx| this.run(Command::Theme(next), window, cx)),
             );
         (
-            AppBrand::new("xong"),
+            AppBrand::new(crate::project::NAME),
             h_flex().child(search).child(theme).into_any_element(),
         )
     }
@@ -680,10 +708,16 @@ impl TodoScreen {
             })
             .collect();
 
+        let typing = self.composer.read(cx).focus_handle(cx).is_focused(window)
+            || self.editor.read(cx).focus_handle(cx).is_focused(window);
         div()
             .id("todo-list")
             .track_focus(&self.list_focus)
-            .key_context("TodoList")
+            .key_context(if typing {
+                "TodoList typing"
+            } else {
+                "TodoList"
+            })
             .on_action(cx.listener(|this, _: &SelectNext, _, cx| {
                 this.model.move_selection(1);
                 cx.notify();
@@ -747,7 +781,13 @@ impl TodoScreen {
 
     fn toast(&self, cx: &mut Context<Self>) -> Option<Toast> {
         let toast = self.model.toast.as_ref()?;
-        let view = Toast::new(toast.id, toast.message.clone()).icon(IconName::Trash);
+        // One shape, one meaning: trash only for "deleted", the alert circle for problems.
+        let icon = if toast.problem {
+            IconName::CircleAlert
+        } else {
+            IconName::Trash
+        };
+        let view = Toast::new(toast.id, toast.message.clone()).icon(icon);
         Some(match toast.removal {
             Some(_) => view.action(
                 "Hoàn tác",
@@ -794,3 +834,7 @@ impl Render for TodoScreen {
             )
     }
 }
+
+#[cfg(test)]
+#[path = "view_tests.rs"]
+mod tests;

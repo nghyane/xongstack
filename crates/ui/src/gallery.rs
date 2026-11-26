@@ -8,6 +8,8 @@ use crate::IconName;
 use crate::components::*;
 
 pub struct Gallery {
+    /// The app's name, for the wordmark (the design system does not know the app).
+    brand: SharedString,
     idle: Entity<InputState>,
     focused: Entity<InputState>,
     error: Entity<InputState>,
@@ -17,7 +19,11 @@ pub struct Gallery {
 }
 
 impl Gallery {
-    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        brand: impl Into<SharedString>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let field = |text: &str, placeholder: &str, window: &mut Window, cx: &mut Context<Self>| {
             let (text, placeholder) = (text.to_string(), placeholder.to_string());
             cx.new(|cx| {
@@ -27,6 +33,7 @@ impl Gallery {
             })
         };
         Self {
+            brand: brand.into(),
             idle: field("", "Thêm việc mới…", window, cx),
             focused: field("Mua sữa", "", window, cx),
             error: field("", "Thêm việc mới…", window, cx),
@@ -58,7 +65,7 @@ impl Render for Gallery {
 
         AppShell::new()
             .sidebar(
-                Sidebar::new(AppBrand::new("xong"))
+                Sidebar::new(AppBrand::new(self.brand.clone()))
                     .search(Button::ghost("g-search", "Tìm việc hoặc lệnh").icon(IconName::Search).kbd("Ctrl K").full_width(true))
                     .label("Danh sách")
                     .items([

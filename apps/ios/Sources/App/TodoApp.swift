@@ -3,8 +3,9 @@ import UIKit
 
 @main
 struct TodoApp: App {
-    // The real Rust-backed service. Previews/tests use `TodoServiceProxyMock` instead.
-    private let todoService: TodoServiceProxyProtocol = TodoServiceProxy()
+    // The real Rust-backed service, saved in Application Support.
+    // Previews/tests use `TodoServiceProxyMock` instead.
+    private let todoService: TodoServiceProxyProtocol = TodoServiceProxy.persistent()
 
     init() {
         Self.styleNavigationTitles()

@@ -848,7 +848,7 @@ public protocol TodoServiceProtocol: AnyObject, Sendable {
     /**
      * Removes all completed items. `count()` on the result is how many were removed.
      */
-    func clearCompleted()  -> TodoRemoval
+    func clearCompleted() throws  -> TodoRemoval
     
     /**
      * Example of an async API: pretends to fetch items from the network.
@@ -869,8 +869,9 @@ public protocol TodoServiceProtocol: AnyObject, Sendable {
     
     /**
      * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+     * If saving fails the token is kept, so Undo can be tried again.
      */
-    func restore(removal: TodoRemoval) 
+    func restore(removal: TodoRemoval) throws 
     
     /**
      * Sends `Reset` with the current list synchronously, then streams diffs.
@@ -922,6 +923,9 @@ open class TodoService: TodoServiceProtocol, @unchecked Sendable {
     public func uniffiCloneHandle() -> UInt64 {
         return try! rustCall { uniffi_app_ffi_fn_clone_todoservice(self.handle, $0) }
     }
+    /**
+     * In-memory service: nothing is saved. For tests and previews.
+     */
 public convenience init() {
     let handle =
         try! rustCall() {
@@ -942,6 +946,20 @@ public convenience init() {
     }
 
     
+    /**
+     * Opens (or creates) the list saved at `path`, a JSON file in the app's data
+     * directory. Every change is saved before it is shown. An unreadable file is an
+     * error, not a wipe: show it, or fall back to `new()` for this launch.
+     */
+public static func `open`(path: String)throws  -> TodoService  {
+    return try  FfiConverterTypeTodoService_lift(try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
+        uniffiCallStatus in
+    uniffi_app_ffi_fn_constructor_todoservice_open(
+        FfiConverterString.lower(path),uniffiCallStatus
+    )
+})
+}
+    
 
     
 open func add(title: String)throws  -> TodoItem  {
@@ -957,8 +975,8 @@ open func add(title: String)throws  -> TodoItem  {
     /**
      * Removes all completed items. `count()` on the result is how many were removed.
      */
-open func clearCompleted() -> TodoRemoval  {
-    return try!  FfiConverterTypeTodoRemoval_lift(try! rustCall() {
+open func clearCompleted()throws  -> TodoRemoval  {
+    return try  FfiConverterTypeTodoRemoval_lift(try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
         uniffiCallStatus in
     uniffi_app_ffi_fn_method_todoservice_clear_completed(
             self.uniffiCloneHandle(),uniffiCallStatus
@@ -1030,8 +1048,9 @@ open func rename(id: UInt64, title: String)throws  -> TodoItem  {
     
     /**
      * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+     * If saving fails the token is kept, so Undo can be tried again.
      */
-open func restore(removal: TodoRemoval)  {try! rustCall() {
+open func restore(removal: TodoRemoval)throws   {try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
         uniffiCallStatus in
     uniffi_app_ffi_fn_method_todoservice_restore(
             self.uniffiCloneHandle(),
@@ -1353,6 +1372,12 @@ enum TodoServiceError: Swift.Error, Equatable, Hashable, Foundation.LocalizedErr
     )
     case NotFound(id: UInt64
     )
+    /**
+     * Saving or loading failed (disk full, unreadable file…). Nothing was changed.
+     * (Not `message`: that name clashes with `Throwable.message` in Kotlin.)
+     */
+    case Storage(reason: String
+    )
 
     
 
@@ -1389,6 +1414,9 @@ public struct FfiConverterTypeTodoServiceError: FfiConverterRustBuffer {
         case 3: return .NotFound(
             id: try FfiConverterUInt64.read(from: &buf)
             )
+        case 4: return .Storage(
+            reason: try FfiConverterString.read(from: &buf)
+            )
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1413,6 +1441,11 @@ public struct FfiConverterTypeTodoServiceError: FfiConverterRustBuffer {
         case let .NotFound(id):
             writeInt(&buf, Int32(3))
             FfiConverterUInt64.write(id, into: &buf)
+            
+        
+        case let .Storage(reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(reason, into: &buf)
             
         }
     }
@@ -1710,7 +1743,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_app_ffi_checksum_method_todoservice_add() != 1717) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_app_ffi_checksum_method_todoservice_clear_completed() != 9400) {
+    if (uniffi_app_ffi_checksum_method_todoservice_clear_completed() != 37076) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_import_samples() != 15846) {
@@ -1728,7 +1761,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_app_ffi_checksum_method_todoservice_rename() != 65233) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_app_ffi_checksum_method_todoservice_restore() != 31240) {
+    if (uniffi_app_ffi_checksum_method_todoservice_restore() != 9680) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_subscribe() != 51945) {
@@ -1740,7 +1773,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_app_ffi_checksum_method_todoservice_toggle_important() != 34482) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_app_ffi_checksum_constructor_todoservice_new() != 45798) {
+    if (uniffi_app_ffi_checksum_constructor_todoservice_new() != 42409) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_app_ffi_checksum_constructor_todoservice_open() != 62860) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todolistlistener_on_update() != 61625) {

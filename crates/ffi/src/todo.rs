@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use app_core::{Todo, TodoError, TodoStore, VectorDiff};
+use app_core::{JsonFile, Todo, TodoError, TodoStore, VectorDiff};
 use futures_util::StreamExt;
 
 use crate::{runtime, task_handle::TaskHandle};
@@ -89,6 +89,10 @@ pub enum TodoServiceError {
     TitleTooLong { max: u32 },
     #[error("todo {id} not found")]
     NotFound { id: u64 },
+    /// Saving or loading failed (disk full, unreadable file…). Nothing was changed.
+    /// (Not `message`: that name clashes with `Throwable.message` in Kotlin.)
+    #[error("storage: {reason}")]
+    Storage { reason: String },
 }
 
 impl From<TodoError> for TodoServiceError {
@@ -97,6 +101,7 @@ impl From<TodoError> for TodoServiceError {
             TodoError::EmptyTitle => Self::EmptyTitle,
             TodoError::TitleTooLong { max } => Self::TitleTooLong { max: max as u32 },
             TodoError::NotFound(id) => Self::NotFound { id },
+            TodoError::Storage(reason) => Self::Storage { reason },
         }
     }
 }
@@ -144,11 +149,22 @@ pub struct TodoService {
 
 #[uniffi::export]
 impl TodoService {
+    /// In-memory service: nothing is saved. For tests and previews.
     #[uniffi::constructor]
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
             store: Arc::new(TodoStore::new()),
         })
+    }
+
+    /// Opens (or creates) the list saved at `path`, a JSON file in the app's data
+    /// directory. Every change is saved before it is shown. An unreadable file is an
+    /// error, not a wipe: show it, or fall back to `new()` for this launch.
+    #[uniffi::constructor]
+    pub fn open(path: String) -> Result<Arc<Self>, TodoServiceError> {
+        Ok(Arc::new(Self {
+            store: Arc::new(TodoStore::open(JsonFile::new(path))?),
+        }))
     }
 
     /// Sends `Reset` with the current list synchronously, then streams diffs.
@@ -194,15 +210,19 @@ impl TodoService {
     }
 
     /// Removes all completed items. `count()` on the result is how many were removed.
-    pub fn clear_completed(&self) -> Arc<TodoRemoval> {
-        TodoRemoval::new(self.store.clear_completed())
+    pub fn clear_completed(&self) -> Result<Arc<TodoRemoval>, TodoServiceError> {
+        Ok(TodoRemoval::new(self.store.clear_completed()?))
     }
 
     /// Undoes a removal. Calling it twice (or after the items came back) is a no-op.
-    pub fn restore(&self, removal: Arc<TodoRemoval>) {
-        if let Some(r) = removal.inner.lock().unwrap().take() {
-            self.store.restore(r);
+    /// If saving fails the token is kept, so Undo can be tried again.
+    pub fn restore(&self, removal: Arc<TodoRemoval>) -> Result<(), TodoServiceError> {
+        let mut slot = removal.inner.lock().unwrap();
+        if let Some(r) = slot.as_ref() {
+            self.store.restore(r)?;
+            *slot = None;
         }
+        Ok(())
     }
 
     /// Example of an async API: pretends to fetch items from the network.
@@ -262,13 +282,33 @@ mod tests {
             .and_then(|t| service.remove(t.id))
             .unwrap();
         assert_eq!(removal.count(), 1);
-        service.restore(removal.clone());
-        service.restore(removal);
+        service.restore(removal.clone()).unwrap();
+        service.restore(removal).unwrap();
         assert_eq!(service.items().len(), 1);
         assert!(matches!(
             service.toggle(42),
             Err(TodoServiceError::NotFound { id: 42 })
         ));
+    }
+
+    #[test]
+    fn open_saves_and_reloads() {
+        let dir = std::env::temp_dir().join(format!("app-ffi-test-{}", std::process::id()));
+        let path = dir.join("todos.json").to_string_lossy().into_owned();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let service = TodoService::open(path.clone()).unwrap();
+        service.add("Mua sữa".into()).unwrap();
+        drop(service);
+        let service = TodoService::open(path.clone()).unwrap();
+        assert_eq!(service.items()[0].title, "Mua sữa");
+
+        std::fs::write(&path, "garbage").unwrap();
+        assert!(matches!(
+            TodoService::open(path),
+            Err(TodoServiceError::Storage { .. })
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

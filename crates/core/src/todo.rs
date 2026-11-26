@@ -2,10 +2,16 @@
 //!
 //! Replace or extend this with your own domain. Keep the shape:
 //! `Store` (owns state) -> `subscribe()` (snapshot + diff stream) -> mutations return `Result`.
+//!
+//! Persistence: a store opened with [`TodoStore::open`] saves through a [`TodoStorage`]
+//! *before* a change becomes visible. A failed save returns [`TodoError::Storage`] and
+//! leaves the list (and subscribers) untouched, so the UI never shows unsaved state.
 
 use std::sync::Mutex;
 
 use eyeball_im::{ObservableVector, Vector, VectorSubscriberBatchedStream};
+
+use crate::storage::TodoStorage;
 
 pub type TodoId = u64;
 
@@ -27,6 +33,8 @@ pub enum TodoError {
     TitleTooLong { max: usize },
     #[error("todo {0} not found")]
     NotFound(TodoId),
+    #[error("storage: {0}")]
+    Storage(String),
 }
 
 /// Stream of diff batches. Each item is applied in order on top of the snapshot
@@ -55,6 +63,7 @@ pub struct TodoStore {
 struct Inner {
     items: ObservableVector<Todo>,
     next_id: TodoId,
+    storage: Option<Box<dyn TodoStorage>>,
 }
 
 impl Default for TodoStore {
@@ -64,13 +73,31 @@ impl Default for TodoStore {
 }
 
 impl TodoStore {
+    /// An in-memory store: nothing is saved. For tests, previews and scenarios.
     pub fn new() -> Self {
         Self {
             inner: Mutex::new(Inner {
                 items: ObservableVector::new(),
                 next_id: 1,
+                storage: None,
             }),
         }
+    }
+
+    /// Loads the saved list and saves every later change through `storage`.
+    ///
+    /// A file that cannot be read (corrupt, newer format) is an error, never silently
+    /// replaced: the caller decides what to tell the user.
+    pub fn open(storage: impl TodoStorage + 'static) -> Result<Self, TodoError> {
+        let todos = storage.load().map_err(|e| TodoError::Storage(e.0))?;
+        let next_id = todos.iter().map(|t| t.id).max().unwrap_or(0) + 1;
+        Ok(Self {
+            inner: Mutex::new(Inner {
+                items: ObservableVector::from(todos.into_iter().collect::<Vector<_>>()),
+                next_id,
+                storage: Some(Box::new(storage)),
+            }),
+        })
     }
 
     /// Returns the current items and a stream of subsequent changes.
@@ -106,8 +133,8 @@ impl TodoStore {
             done: false,
             important: false,
         };
+        inner.commit(|list| list.push_back(todo.clone()))?;
         inner.next_id += 1;
-        inner.items.push_back(todo.clone());
         Ok(todo)
     }
 
@@ -116,7 +143,7 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.done = !todo.done;
-        inner.items.set(index, todo.clone());
+        inner.commit(|list| list.set(index, todo.clone()))?;
         Ok(todo)
     }
 
@@ -125,7 +152,7 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.important = !todo.important;
-        inner.items.set(index, todo.clone());
+        inner.commit(|list| list.set(index, todo.clone()))?;
         Ok(todo)
     }
 
@@ -135,7 +162,7 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.title = title.to_owned();
-        inner.items.set(index, todo.clone());
+        inner.commit(|list| list.set(index, todo.clone()))?;
         Ok(todo)
     }
 
@@ -143,39 +170,96 @@ impl TodoStore {
     pub fn remove(&self, id: TodoId) -> Result<Removal, TodoError> {
         let mut inner = self.inner.lock().unwrap();
         let index = inner.index_of(id)?;
-        let todo = inner.items.remove(index);
+        let todo = inner.items[index].clone();
+        inner.commit(|list| list.remove(index))?;
         Ok(Removal {
             entries: vec![(index, todo)],
         })
     }
 
     /// Removes all completed items. `removal.len()` is how many were removed.
-    pub fn clear_completed(&self) -> Removal {
+    pub fn clear_completed(&self) -> Result<Removal, TodoError> {
         let mut inner = self.inner.lock().unwrap();
-        let mut entries = Vec::new();
-        // Iterate backwards so indices stay valid.
-        for index in (0..inner.items.len()).rev() {
-            if inner.items[index].done {
-                let todo = inner.items.remove(index);
-                entries.push((index, todo));
-            }
+        // Ascending index order, required by `restore`.
+        let entries: Vec<(usize, Todo)> = inner
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.done)
+            .map(|(i, t)| (i, t.clone()))
+            .collect();
+        if !entries.is_empty() {
+            inner.commit(|list| {
+                // Backwards so indices stay valid.
+                for (index, _) in entries.iter().rev() {
+                    list.remove(*index);
+                }
+            })?;
         }
-        entries.reverse(); // ascending index order, required by `restore`
-        Removal { entries }
+        Ok(Removal { entries })
     }
 
     /// Undoes a removal: puts items back at their original positions (clamped to the
     /// current length). Items whose id is already present are skipped, so calling it
-    /// twice is harmless.
-    pub fn restore(&self, removal: Removal) {
+    /// twice is harmless. Takes a reference so a failed save can be retried.
+    pub fn restore(&self, removal: &Removal) -> Result<(), TodoError> {
         let mut inner = self.inner.lock().unwrap();
-        for (index, todo) in removal.entries {
+        let mut len = inner.items.len();
+        let mut plan = Vec::new();
+        for (index, todo) in &removal.entries {
             if inner.index_of(todo.id).is_ok() {
                 continue;
             }
-            let index = index.min(inner.items.len());
-            inner.items.insert(index, todo);
+            plan.push(((*index).min(len), todo.clone()));
+            len += 1;
         }
+        if plan.is_empty() {
+            return Ok(());
+        }
+        inner.commit(|list| {
+            for (index, todo) in &plan {
+                list.insert(*index, todo.clone());
+            }
+        })
+    }
+}
+
+/// The list operations a change is made of. Implemented by the live list and by the
+/// draft that is saved first, so both receive exactly the same change.
+trait ListOps {
+    fn push_back(&mut self, todo: Todo);
+    fn set(&mut self, index: usize, todo: Todo);
+    fn remove(&mut self, index: usize);
+    fn insert(&mut self, index: usize, todo: Todo);
+}
+
+impl ListOps for Vector<Todo> {
+    fn push_back(&mut self, todo: Todo) {
+        Vector::push_back(self, todo);
+    }
+    fn set(&mut self, index: usize, todo: Todo) {
+        Vector::set(self, index, todo);
+    }
+    fn remove(&mut self, index: usize) {
+        Vector::remove(self, index);
+    }
+    fn insert(&mut self, index: usize, todo: Todo) {
+        Vector::insert(self, index, todo);
+    }
+}
+
+impl ListOps for ObservableVector<Todo> {
+    fn push_back(&mut self, todo: Todo) {
+        ObservableVector::push_back(self, todo);
+    }
+    fn set(&mut self, index: usize, todo: Todo) {
+        ObservableVector::set(self, index, todo);
+    }
+    fn remove(&mut self, index: usize) {
+        ObservableVector::remove(self, index);
+    }
+    fn insert(&mut self, index: usize, todo: Todo) {
+        ObservableVector::insert(self, index, todo);
     }
 }
 
@@ -201,6 +285,18 @@ impl Removal {
 }
 
 impl Inner {
+    /// Saves the list with `change` applied, then applies it to the live list.
+    /// If saving fails nothing changes and subscribers see nothing.
+    fn commit(&mut self, change: impl Fn(&mut dyn ListOps)) -> Result<(), TodoError> {
+        if let Some(storage) = &self.storage {
+            let mut draft: Vector<Todo> = (*self.items).clone(); // O(1), structural sharing
+            change(&mut draft);
+            storage.save(&draft).map_err(|e| TodoError::Storage(e.0))?;
+        }
+        change(&mut self.items);
+        Ok(())
+    }
+
     fn index_of(&self, id: TodoId) -> Result<usize, TodoError> {
         self.items
             .iter()
@@ -243,7 +339,7 @@ mod tests {
         assert!(store.toggle_important(a.id).unwrap().important);
         store.toggle(b.id).unwrap();
         assert_eq!(store.remaining_count(), 1);
-        assert_eq!(store.clear_completed().len(), 2);
+        assert_eq!(store.clear_completed().unwrap().len(), 2);
         assert_eq!(store.items().len(), 1);
         assert_eq!(store.remove(999).unwrap_err(), TodoError::NotFound(999));
     }
@@ -257,17 +353,17 @@ mod tests {
         let before = store.items();
 
         let removal = store.remove(b.id).unwrap();
-        store.restore(removal.clone());
+        store.restore(&removal).unwrap();
         assert_eq!(store.items(), before);
-        store.restore(removal); // idempotent
+        store.restore(&removal).unwrap(); // idempotent
         assert_eq!(store.items(), before);
 
         store.toggle(a.id).unwrap();
         store.toggle(c.id).unwrap();
         let before = store.items();
-        let cleared = store.clear_completed();
+        let cleared = store.clear_completed().unwrap();
         assert_eq!(store.items().len(), 1);
-        store.restore(cleared);
+        store.restore(&cleared).unwrap();
         assert_eq!(store.items(), before);
     }
 
@@ -306,7 +402,7 @@ mod tests {
         let a = store.add("a").unwrap();
         store.add("b").unwrap();
         store.toggle(a.id).unwrap();
-        store.clear_completed();
+        store.clear_completed().unwrap();
 
         // Drain everything that is ready.
         while let Some(Some(batch)) = stream.next().now_or_never() {
@@ -315,5 +411,76 @@ mod tests {
             }
         }
         assert_eq!(mirror, store.items());
+    }
+
+    // -- persistence ----------------------------------------------------------------------
+
+    use crate::storage::{JsonFile, tests::Shared, tests::temp_file};
+
+    #[test]
+    fn reopening_restores_items_and_ids_continue() {
+        let storage = Shared::default();
+        let store = TodoStore::open(storage.clone()).unwrap();
+        let a = store.add("a").unwrap();
+        store.add("b").unwrap();
+        store.toggle(a.id).unwrap();
+        store.rename(a.id, "a2").unwrap();
+        let removal = store.clear_completed().unwrap();
+        store.restore(&removal).unwrap();
+        let before = store.items();
+        drop(store);
+
+        let store = TodoStore::open(storage).unwrap();
+        assert_eq!(store.items(), before);
+        assert_eq!(
+            store.add("c").unwrap().id,
+            3,
+            "ids never repeat after a restart"
+        );
+    }
+
+    #[tokio::test]
+    async fn failed_save_changes_nothing() {
+        let storage = Shared::default();
+        let store = TodoStore::open(storage.clone()).unwrap();
+        let a = store.add("a").unwrap();
+        let (_, mut stream) = store.subscribe();
+        let before = store.items();
+
+        *storage.fail.lock().unwrap() = true;
+        assert!(matches!(store.add("b"), Err(TodoError::Storage(_))));
+        assert!(matches!(store.toggle(a.id), Err(TodoError::Storage(_))));
+        assert!(matches!(store.remove(a.id), Err(TodoError::Storage(_))));
+        assert_eq!(store.items(), before, "list unchanged");
+        assert!(
+            stream.next().now_or_never().is_none(),
+            "no diff was emitted"
+        );
+
+        *storage.fail.lock().unwrap() = false;
+        assert_eq!(
+            store.add("b").unwrap().id,
+            2,
+            "a failed add does not burn an id"
+        );
+    }
+
+    #[test]
+    fn json_file_end_to_end() {
+        let path = temp_file("todos.json");
+        let store = TodoStore::open(JsonFile::new(&path)).unwrap();
+        store.add("Mua sữa").unwrap();
+        store.toggle_important(1).unwrap();
+        drop(store);
+
+        let store = TodoStore::open(JsonFile::new(&path)).unwrap();
+        assert_eq!(store.items()[0].title, "Mua sữa");
+        assert!(store.items()[0].important);
+
+        std::fs::write(&path, "garbage").unwrap();
+        assert!(matches!(
+            TodoStore::open(JsonFile::new(&path)),
+            Err(TodoError::Storage(_))
+        ));
     }
 }

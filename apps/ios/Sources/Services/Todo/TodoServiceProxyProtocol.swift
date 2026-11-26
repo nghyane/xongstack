@@ -26,6 +26,8 @@ enum TodoServiceProxyError: Error, Equatable {
     case emptyTitle
     case titleTooLong(max: Int)
     case notFound
+    /// The change was not saved (the core changed nothing).
+    case storage
     case unknown(String)
 
     init(_ error: Error) {
@@ -33,6 +35,7 @@ enum TodoServiceProxyError: Error, Equatable {
         case .EmptyTitle: self = .emptyTitle
         case .TitleTooLong(let max): self = .titleTooLong(max: Int(max))
         case .NotFound: self = .notFound
+        case .Storage: self = .storage
         case nil: self = .unknown(String(describing: error))
         }
     }

@@ -115,7 +115,10 @@ pub enum Effect {
 pub struct Toast {
     pub id: u64,
     pub message: String,
+    /// Present → the toast offers Undo.
     pub removal: Option<Removal>,
+    /// Something went wrong (shown with the alert icon, not the trash icon).
+    pub problem: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -357,15 +360,36 @@ impl TodoModel {
             }
             n => format!("Đã xoá {n} việc đã xong"),
         };
-        self.show_toast(message, Some(removal))
+        self.show_toast(message, Some(removal), false)
     }
 
-    pub fn show_toast(&mut self, message: String, removal: Option<Removal>) -> u64 {
+    /// A change was not saved (the core changed nothing): say so. Returns the toast id.
+    pub fn failed(&mut self, err: &TodoError) -> u64 {
+        self.show_toast(localize_error(err), None, true)
+    }
+
+    /// Deleting failed after the exit animation: the rows come back, the toast says why.
+    pub fn delete_failed(&mut self, target: DeleteTarget, err: &TodoError) -> u64 {
+        let ids: HashSet<TodoId> = match target {
+            DeleteTarget::One(id) => HashSet::from([id]),
+            DeleteTarget::Completed => self.items.iter().filter(|t| t.done).map(|t| t.id).collect(),
+        };
+        self.leaving.retain(|id| !ids.contains(id));
+        self.failed(err)
+    }
+
+    /// Undo was not saved: keep the removal on the toast so Undo can be tried again.
+    pub fn undo_failed(&mut self, removal: Removal, err: &TodoError) -> u64 {
+        self.show_toast(localize_error(err), Some(removal), true)
+    }
+
+    pub fn show_toast(&mut self, message: String, removal: Option<Removal>, problem: bool) -> u64 {
         let id = self.bump();
         self.toast = Some(Toast {
             id,
             message,
             removal,
+            problem,
         });
         id
     }
@@ -581,17 +605,24 @@ fn ellipsize(s: &str, max: usize) -> String {
     }
 }
 
+/// Shown when a change could not be saved (same copy on iOS and Android).
+pub const STORAGE_ERROR: &str = "Chưa lưu được thay đổi. Thử lại nhé.";
+/// Shown at launch when the saved list cannot be read; the file is left untouched.
+pub const OPEN_ERROR: &str = "Không mở được dữ liệu đã lưu. Lần này chưa lưu thay đổi.";
+
 fn localize_error(err: &TodoError) -> String {
     match err {
         TodoError::EmptyTitle => "Hãy nhập nội dung công việc.".into(),
         TodoError::TitleTooLong { max } => format!("Nội dung quá dài (tối đa {max} ký tự)."),
         TodoError::NotFound(_) => "Công việc này không còn tồn tại.".into(),
+        TodoError::Storage(_) => STORAGE_ERROR.into(),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::{DeleteTarget, Effect, Entry, Filter, TodoModel};
+    use app_core::TodoError;
     use app_core::{TodoStore, Vector, VectorDiff};
     use futures_util::{FutureExt as _, StreamExt};
 
@@ -748,10 +779,41 @@ mod tests {
         assert_eq!(h.model.toast.as_ref().unwrap().message, "Đã xoá “b”");
         assert_eq!(h.rows(), ["a", "c"]);
 
-        h.store.restore(h.model.take_undo().unwrap());
+        h.store.restore(&h.model.take_undo().unwrap()).unwrap();
         h.sync();
         assert_eq!(h.rows(), ["a", "b", "c"]);
         assert!(!h.model.dismiss_toast(toast), "undo already closed it");
+    }
+
+    #[test]
+    fn failed_saves_bring_rows_back_and_keep_undo() {
+        let disk = TodoError::Storage("disk full".into());
+        let mut h = Harness::new(&["a", "b"]);
+        h.store.toggle(h.id(0)).unwrap();
+        h.sync();
+
+        // Delete animated out, then the save failed: the row is back, the toast says why.
+        assert!(h.model.begin_delete(DeleteTarget::One(h.id(1))));
+        h.model.delete_failed(DeleteTarget::One(h.id(1)), &disk);
+        assert!(!h.row(0).leaving);
+        let toast = h.model.toast.as_ref().unwrap();
+        assert_eq!(toast.message, super::STORAGE_ERROR);
+        assert!(toast.problem && toast.removal.is_none());
+
+        assert!(h.model.begin_delete(DeleteTarget::Completed));
+        h.model.delete_failed(DeleteTarget::Completed, &disk);
+        assert!(
+            h.model.begin_delete(DeleteTarget::Completed),
+            "nothing is stuck leaving"
+        );
+
+        // Undo that could not be saved keeps its token for another try.
+        let removal = h.store.remove(h.id(1)).unwrap();
+        h.sync();
+        h.model.deleted(removal);
+        let removal = h.model.take_undo().unwrap();
+        h.model.undo_failed(removal, &disk);
+        assert!(h.model.take_undo().is_some());
     }
 
     #[test]

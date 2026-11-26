@@ -144,6 +144,7 @@ final class TodoListScreenViewModel {
         case .emptyTitle: "Hãy nhập nội dung công việc."
         case .titleTooLong(let max): "Nội dung quá dài (tối đa \(max) ký tự)."
         case .notFound: "Công việc này không còn tồn tại."
+        case .storage: "Chưa lưu được thay đổi. Thử lại nhé."
         case .unknown(let message): message
         }
     }

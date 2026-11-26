@@ -310,6 +310,11 @@ uint64_t uniffi_app_ffi_fn_constructor_todoservice_new(RustCallStatus *_Nonnull 
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CONSTRUCTOR_TODOSERVICE_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CONSTRUCTOR_TODOSERVICE_OPEN
+uint64_t uniffi_app_ffi_fn_constructor_todoservice_open(RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_ADD
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_ADD
 RustBuffer uniffi_app_ffi_fn_method_todoservice_add(uint64_t ptr, RustBuffer title, RustCallStatus *_Nonnull out_status
@@ -729,6 +734,12 @@ uint16_t uniffi_app_ffi_checksum_method_todoservice_toggle_important(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_CONSTRUCTOR_TODOSERVICE_NEW
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_CONSTRUCTOR_TODOSERVICE_NEW
 uint16_t uniffi_app_ffi_checksum_constructor_todoservice_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_CONSTRUCTOR_TODOSERVICE_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_CONSTRUCTOR_TODOSERVICE_OPEN
+uint16_t uniffi_app_ffi_checksum_constructor_todoservice_open(void
     
 );
 #endif

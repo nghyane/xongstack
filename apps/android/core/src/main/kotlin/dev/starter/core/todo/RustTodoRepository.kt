@@ -25,6 +25,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Wraps the Rust `TodoService` (Element X: `RustMatrixClient`).
+ * - Pass `TodoService.open(path)` to keep the list between launches (see [openService]);
+ *   the default in-memory service is for tests and previews.
  * - FFI calls run on [ioDispatcher] and are wrapped in [Result].
  * - Rust listener -> [callbackFlow] -> diffs applied to a [StateFlow].
  * - [close] cancels subscriptions and destroys the native object.
@@ -53,13 +55,18 @@ class RustTodoRepository(
     override fun toggleImportant(id: Long) = catching { service.toggleImportant(id.toULong()).toTodo() }
     override fun rename(id: Long, title: String) = catching { service.rename(id.toULong(), title).toTodo() }
     override fun remove(id: Long) = catching { keep(service.remove(id.toULong())) }
-    override fun clearCompleted(): Int = service.clearCompleted().let { keep(it); it.count().toInt() }
+    /** A failed save removes nothing (the core saves before it changes the list), so 0 is accurate. */
+    override fun clearCompleted(): Int =
+        catching { service.clearCompleted() }.map { keep(it); it.count().toInt() }.getOrDefault(0)
 
     override fun undoLastRemoval() {
         val removal = lastRemoval ?: return
-        lastRemoval = null
-        service.restore(removal) // rows come back through the diff stream
-        removal.destroy()
+        // Rows come back through the diff stream. If saving fails the token is kept,
+        // so Undo can be tried again.
+        catching { service.restore(removal) }.onSuccess {
+            lastRemoval = null
+            removal.destroy()
+        }
     }
 
     /** Keeps only the most recent undo token; older ones are released. */
@@ -116,10 +123,24 @@ internal fun List<TodoItem>.applyUpdate(update: TodoListUpdate): List<TodoItem> 
     is TodoListUpdate.Reset -> update.values
 }
 
+/**
+ * Opens the list saved at [path] (a file in the app's data directory). If the file cannot be
+ * read (corrupt, written by a newer version) it is left untouched and this launch runs in memory,
+ * so nothing the user had is overwritten.
+ */
+fun openService(path: String, onError: (Exception) -> Unit = {}): TodoService =
+    try {
+        TodoService.open(path)
+    } catch (e: TodoServiceException) {
+        onError(e)
+        TodoService()
+    }
+
 internal fun TodoItem.toTodo() = Todo(id = id.toLong(), title = title, done = done, important = important)
 
 internal fun TodoServiceException.toFailure(): TodoFailure = when (this) {
     is TodoServiceException.EmptyTitle -> TodoFailure.EmptyTitle
     is TodoServiceException.TitleTooLong -> TodoFailure.TitleTooLong(max.toInt())
     is TodoServiceException.NotFound -> TodoFailure.NotFound
+    is TodoServiceException.Storage -> TodoFailure.Unknown(this)
 }

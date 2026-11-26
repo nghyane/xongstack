@@ -10,3 +10,4 @@ apps/ios/Frameworks/
 apps/ios/*.xcodeproj
 apps/android/core/src/main/jniLibs/
 __pycache__/
+.claude/worktrees/

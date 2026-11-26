@@ -24,6 +24,8 @@ targets:
         buildPhase: resources
     settings:
       base:
+        # Name and ids come from project.json (scripts/gen-project.py): edit there, not here.
+        PRODUCT_BUNDLE_IDENTIFIER: dev.starter.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - framework: Frameworks/AppCoreFFIFFI.xcframework  # scripts/build-ios.sh
@@ -32,7 +34,7 @@ targets:
       path: Sources/App/Info.plist
       properties:
         UILaunchScreen: {}
-        CFBundleDisplayName: xong
+        CFBundleDisplayName: "xong"
         UIAppFonts:
           - BeVietnamPro-Regular.ttf
           - BeVietnamPro-Medium.ttf

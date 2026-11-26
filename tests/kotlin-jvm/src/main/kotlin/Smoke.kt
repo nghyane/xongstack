@@ -1,6 +1,7 @@
 import dev.starter.core.todo.RustTodoRepository
 import dev.starter.core.todo.TodoException
 import dev.starter.core.todo.TodoFailure
+import dev.starter.core.todo.openService
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -27,5 +28,20 @@ fun main() = runBlocking {
     repo.remove(items[1].id).getOrThrow()
     withTimeout(2000) { repo.items.first { it.size == 2 } }
     repo.close()
+
+    // Persistence through the same wrapper the app uses.
+    val dir = kotlin.io.path.createTempDirectory("kotlin-smoke").toFile()
+    val path = dir.resolve("todos.json").path
+    RustTodoRepository(openService(path)).apply { add("Mua sữa").getOrThrow(); close() }
+    val reopened = RustTodoRepository(openService(path))
+    withTimeout(2000) { reopened.items.first { it.map { t -> t.title } == listOf("Mua sữa") } }
+    reopened.close()
+    dir.resolve("todos.json").writeText("garbage")
+    var reported = false
+    openService(path) { reported = true }.destroy()
+    check(reported) { "a broken file must be reported, not wiped" }
+    check(dir.resolve("todos.json").readText() == "garbage")
+    dir.deleteRecursively()
+
     println("kotlin smoke OK: ${items.map { it.title }}")
 }

@@ -194,7 +194,8 @@ impl RenderOnce for AppShell {
     }
 }
 
-/// The wordmark "xong" (text only) at the start of the toolbar or sidebar.
+/// The wordmark: the app's name as text (from project.json), at the start of the toolbar
+/// or sidebar.
 #[derive(IntoElement)]
 pub struct AppBrand {
     name: SharedString,

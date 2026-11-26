@@ -71,6 +71,23 @@ def main():
 
     handle.cancel()
     assert svc.remaining_count() == 4
+
+    # Persistence: a reopened service sees what was saved; a broken file is an error.
+    import tempfile, os
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "todos.json")
+        saved = ffi.TodoService.open(path)
+        saved.add("Mua sữa")
+        del saved
+        assert [t.title for t in ffi.TodoService.open(path).items()] == ["Mua sữa"]
+        with open(path, "w") as f:
+            f.write("garbage")
+        try:
+            ffi.TodoService.open(path)
+            raise AssertionError("expected Storage error")
+        except ffi.TodoServiceError.Storage:
+            pass
+
     print("ffi smoke test OK, core", ffi.core_version())
 
 

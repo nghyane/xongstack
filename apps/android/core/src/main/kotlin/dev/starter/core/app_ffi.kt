@@ -738,6 +738,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_app_ffi_checksum_constructor_todoservice_new(
     ): Int
+    external fun uniffi_app_ffi_checksum_constructor_todoservice_open(
+    ): Int
     external fun uniffi_app_ffi_checksum_method_todolistlistener_on_update(
     ): Int
     external fun ffi_app_ffi_uniffi_contract_version(
@@ -780,6 +782,8 @@ internal object UniffiLib {
     external fun uniffi_app_ffi_fn_free_todoservice(`handle`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     external fun uniffi_app_ffi_fn_constructor_todoservice_new(uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    external fun uniffi_app_ffi_fn_constructor_todoservice_open(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_app_ffi_fn_method_todoservice_add(`ptr`: Long,`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -941,7 +945,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_add() and 0xFFFF) != 1717) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_ffi_checksum_method_todoservice_clear_completed() and 0xFFFF) != 9400) {
+    if ((lib.uniffi_app_ffi_checksum_method_todoservice_clear_completed() and 0xFFFF) != 37076) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_import_samples() and 0xFFFF) != 15846) {
@@ -959,7 +963,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_rename() and 0xFFFF) != 65233) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_ffi_checksum_method_todoservice_restore() and 0xFFFF) != 31240) {
+    if ((lib.uniffi_app_ffi_checksum_method_todoservice_restore() and 0xFFFF) != 9680) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_subscribe() and 0xFFFF) != 51945) {
@@ -971,7 +975,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_toggle_important() and 0xFFFF) != 34482) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_app_ffi_checksum_constructor_todoservice_new() and 0xFFFF) != 45798) {
+    if ((lib.uniffi_app_ffi_checksum_constructor_todoservice_new() and 0xFFFF) != 42409) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_ffi_checksum_constructor_todoservice_open() and 0xFFFF) != 62860) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_ffi_checksum_method_todolistlistener_on_update() and 0xFFFF) != 61625) {
@@ -2003,6 +2010,7 @@ public interface TodoServiceInterface {
     
     /**
      * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+     * If saving fails the token is kept, so Undo can be tried again.
      */
     fun `restore`(`removal`: TodoRemoval)
     
@@ -2043,6 +2051,9 @@ open class TodoService: Disposable, AutoCloseable, TodoServiceInterface
         this.handle = 0
         this.cleanable = null
     }
+    /**
+     * In-memory service: nothing is saved. For tests and previews.
+     */
     constructor() :
         this(UniffiWithHandle, 
     uniffiRustCall() { _status ->
@@ -2146,10 +2157,11 @@ open class TodoService: Disposable, AutoCloseable, TodoServiceInterface
     
     /**
      * Removes all completed items. `count()` on the result is how many were removed.
-     */override fun `clearCompleted`(): TodoRemoval {
+     */
+    @Throws(TodoServiceException::class)override fun `clearCompleted`(): TodoRemoval {
             return FfiConverterTypeTodoRemoval.lift(
     callWithHandle {
-    uniffiRustCall() { _status ->
+    uniffiRustCallWithError(TodoServiceException) { _status ->
     UniffiLib.uniffi_app_ffi_fn_method_todoservice_clear_completed(
         it,
         _status)
@@ -2248,10 +2260,12 @@ open class TodoService: Disposable, AutoCloseable, TodoServiceInterface
     
     /**
      * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
-     */override fun `restore`(`removal`: TodoRemoval)
+     * If saving fails the token is kept, so Undo can be tried again.
+     */
+    @Throws(TodoServiceException::class)override fun `restore`(`removal`: TodoRemoval)
         = 
     callWithHandle {
-    uniffiRustCall() { _status ->
+    uniffiRustCallWithError(TodoServiceException) { _status ->
     UniffiLib.uniffi_app_ffi_fn_method_todoservice_restore(
         it,
         
@@ -2315,11 +2329,27 @@ open class TodoService: Disposable, AutoCloseable, TodoServiceInterface
 
 
     
-    
+    companion object {
+        
     /**
-     * @suppress
+     * Opens (or creates) the list saved at `path`, a JSON file in the app's data
+     * directory. Every change is saved before it is shown. An unreadable file is an
+     * error, not a wipe: show it, or fall back to `new()` for this launch.
      */
-    companion object
+    @Throws(TodoServiceException::class) fun `open`(`path`: kotlin.String): TodoService {
+            return FfiConverterTypeTodoService.lift(
+    uniffiRustCallWithError(TodoServiceException) { _status ->
+    UniffiLib.uniffi_app_ffi_fn_constructor_todoservice_open(
+    
+        
+        FfiConverterString.lower(`path`),_status)
+}
+    )
+    }
+    
+
+        
+    }
     
 }
 
@@ -2704,6 +2734,18 @@ sealed class TodoServiceException: kotlin.Exception() {
             get() = "id=${ `id` }"
     }
     
+    /**
+     * Saving or loading failed (disk full, unreadable file…). Nothing was changed.
+     * (Not `message`: that name clashes with `Throwable.message` in Kotlin.)
+     */
+    class Storage(
+        
+        val `reason`: kotlin.String
+        ) : TodoServiceException() {
+        override val message
+            get() = "reason=${ `reason` }"
+    }
+    
 
     
 
@@ -2730,6 +2772,9 @@ public object FfiConverterTypeTodoServiceError : FfiConverterRustBuffer<TodoServ
             3 -> TodoServiceException.NotFound(
                 FfiConverterULong.read(buf),
                 )
+            4 -> TodoServiceException.Storage(
+                FfiConverterString.read(buf),
+                )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -2750,6 +2795,11 @@ public object FfiConverterTypeTodoServiceError : FfiConverterRustBuffer<TodoServ
                 4UL
                 + FfiConverterULong.allocationSize(value.`id`)
             )
+            is TodoServiceException.Storage -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
         }
     }
 
@@ -2767,6 +2817,11 @@ public object FfiConverterTypeTodoServiceError : FfiConverterRustBuffer<TodoServ
             is TodoServiceException.NotFound -> {
                 buf.putInt(3)
                 FfiConverterULong.write(value.`id`, buf)
+                Unit
+            }
+            is TodoServiceException.Storage -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`reason`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }

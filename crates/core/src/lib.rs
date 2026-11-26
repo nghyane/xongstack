@@ -6,8 +6,12 @@
 //! - State that a screen renders lives here. Lists are exposed as an initial snapshot
 //!   plus a stream of [`VectorDiff`] batches (the same pattern as `matrix-sdk-ui`).
 //! - Every mutation goes through a method on a store; UIs never mutate state directly.
+//! - Persistence sits behind [`TodoStorage`] (default [`JsonFile`]); a change is saved
+//!   before it becomes visible.
 
+mod storage;
 mod todo;
 
 pub use eyeball_im::{Vector, VectorDiff};
+pub use storage::{FORMAT_VERSION, JsonFile, StorageError, TodoStorage};
 pub use todo::{Removal, Todo, TodoError, TodoId, TodoStore, TodoStream};

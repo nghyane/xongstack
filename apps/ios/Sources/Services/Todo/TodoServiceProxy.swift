@@ -12,6 +12,23 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
 
     let itemsPublisher = CurrentValueSubject<[TodoItem], Never>([])
 
+    /// Opens the list saved at `fileURL` (Application Support by default). An unreadable
+    /// file is left untouched and this launch runs in memory, so nothing is overwritten.
+    static func persistent(fileURL: URL = defaultFileURL) -> TodoServiceProxy {
+        do {
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            return TodoServiceProxy(service: try TodoService.open(path: fileURL.path))
+        } catch {
+            print("TodoServiceProxy: cannot open \(fileURL.path): \(error)")
+            return TodoServiceProxy(service: TodoService())
+        }
+    }
+
+    static var defaultFileURL: URL {
+        URL.applicationSupportDirectory.appending(path: "todos.json")
+    }
+
     init(service: TodoService = TodoService()) {
         self.service = service
         listHandle = service.subscribe(listener: SDKListener.onMainActor { [weak self] updates in
@@ -42,16 +59,20 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
         Result { lastRemoval = try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
     }
 
+    /// A failed save removes nothing (the core saves before it changes the list), so 0 is accurate.
     func clearCompleted() -> Int {
-        let removal = service.clearCompleted()
+        guard let removal = try? service.clearCompleted() else { return 0 }
         lastRemoval = removal
         return Int(removal.count())
     }
 
     func undoLastRemoval() {
         guard let removal = lastRemoval else { return }
-        lastRemoval = nil
-        service.restore(removal: removal) // rows come back through the diff stream
+        // Rows come back through the diff stream. If saving fails the token is kept,
+        // so Undo can be tried again.
+        if (try? service.restore(removal: removal)) != nil {
+            lastRemoval = nil
+        }
     }
 
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {

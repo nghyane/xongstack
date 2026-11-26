@@ -11,6 +11,7 @@ pub enum IconName {
     CircleCheck,
     Check,
     Trash,
+    CircleAlert,
     Plus,
     Search,
     Moon,
@@ -34,7 +35,7 @@ pub enum IconName {
 
 impl IconName {
     /// Every icon, in manifest order (gallery).
-    pub const ALL: &[IconName] = &[Self::Inbox, Self::Circle, Self::Star, Self::CircleCheck, Self::Check, Self::Trash, Self::Plus, Self::Search, Self::Moon, Self::Sun, Self::Monitor, Self::SunMoon, Self::Sparkles, Self::PartyPopper, Self::ListTodo, Self::ChevronRight, Self::ChevronDown, Self::ArrowUp, Self::Undo2, Self::Pencil, Self::Ellipsis, Self::X, Self::StarOff, Self::StarFilled, Self::CheckBold];
+    pub const ALL: &[IconName] = &[Self::Inbox, Self::Circle, Self::Star, Self::CircleCheck, Self::Check, Self::Trash, Self::CircleAlert, Self::Plus, Self::Search, Self::Moon, Self::Sun, Self::Monitor, Self::SunMoon, Self::Sparkles, Self::PartyPopper, Self::ListTodo, Self::ChevronRight, Self::ChevronDown, Self::ArrowUp, Self::Undo2, Self::Pencil, Self::Ellipsis, Self::X, Self::StarOff, Self::StarFilled, Self::CheckBold];
 
     pub fn path(self) -> &'static str {
         match self {
@@ -44,6 +45,7 @@ impl IconName {
             Self::CircleCheck => "icons/xong/circle-check.svg",
             Self::Check => "icons/xong/check.svg",
             Self::Trash => "icons/xong/trash.svg",
+            Self::CircleAlert => "icons/xong/circle-alert.svg",
             Self::Plus => "icons/xong/plus.svg",
             Self::Search => "icons/xong/search.svg",
             Self::Moon => "icons/xong/moon.svg",
@@ -75,6 +77,7 @@ pub const SVGS: &[(&str, &str)] = &[
     ("icons/xong/circle-check.svg", include_str!("../../../design/icons/svg/circle-check.svg")),
     ("icons/xong/check.svg", include_str!("../../../design/icons/svg/check.svg")),
     ("icons/xong/trash.svg", include_str!("../../../design/icons/svg/trash.svg")),
+    ("icons/xong/circle-alert.svg", include_str!("../../../design/icons/svg/circle-alert.svg")),
     ("icons/xong/plus.svg", include_str!("../../../design/icons/svg/plus.svg")),
     ("icons/xong/search.svg", include_str!("../../../design/icons/svg/search.svg")),
     ("icons/xong/moon.svg", include_str!("../../../design/icons/svg/moon.svg")),

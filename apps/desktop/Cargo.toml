@@ -7,5 +7,13 @@ edition = "2024"
 app_core.workspace = true
 app_ui.workspace = true
 
+dirs.workspace = true
+
 futures-util.workspace = true
 gpui-kit = "0.7"
+
+[dev-dependencies]
+# Headless windows + simulated keystrokes for interaction tests (src/todo/view_tests.rs).
+# Enables GPUI's own test support on the GPUI build gpui-kit already uses; gpui-kit's
+# `test-support` feature cannot resolve (it pulls a second GPUI with conflicting pins).
+gpui = { package = "gpui-pre", version = "=0.3.9", features = ["test-support"] }

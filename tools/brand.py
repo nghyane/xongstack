@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "design" / "brand"
 TOKENS = json.loads((ROOT / "design" / "tokens.json").read_text())
+NAME = json.loads((ROOT / "project.json").read_text())["name"]  # the wordmark
 LIGHT, DARK = TOKENS["theme"]["light"], TOKENS["theme"]["dark"]
 FONT = ROOT / "design" / "fonts" / "BeVietnamPro"
 SS = 4  # supersampling for anti-aliasing
@@ -79,10 +80,10 @@ def app_icon(size=1024, square=False):
 def wordmark(bg, fill, ink, text_color, path):
     h, pad = 120, 40
     f = font("SemiBold", 64 * SS)
-    tw = ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength("xong", font=f) / SS
+    tw = ImageDraw.Draw(Image.new("RGB", (1, 1))).textlength(NAME, font=f) / SS
     img, d = canvas(int(pad * 2 + 72 + 20 + tw), h, bg)
     done_dot(d, (pad + 36) * SS, h / 2 * SS, 72 * SS, fill, ink)
-    d.text(((pad + 72 + 20) * SS, h / 2 * SS), "xong", font=f, fill=rgb(text_color), anchor="lm")
+    d.text(((pad + 72 + 20) * SS, h / 2 * SS), NAME, font=f, fill=rgb(text_color), anchor="lm")
     finish(img, path)
 
 
@@ -129,17 +130,17 @@ def sheet(path):
     img, d = canvas(W, H, LIGHT["surface"])
     t = lambda x, y, s, txt, weight="Regular", color=LIGHT["text"], anchor="la": d.text(
         (x * SS, y * SS), txt, font=font(weight, s * SS), fill=rgb(color), anchor=anchor)
-    t(80, 70, 15, "XONG · NHẬN DIỆN THƯƠNG HIỆU", "SemiBold", LIGHT["textSecondary"])
+    t(80, 70, 15, f"{NAME.upper()} · NHẬN DIỆN THƯƠNG HIỆU", "SemiBold", LIGHT["textSecondary"])
     t(80, 100, 56, "Việc gì cũng xong.", "SemiBold")
     t(80, 180, 20, "Minimal, đơn sắc; màu ngọc chỉ xuất hiện ở khoảnh khắc “xong”.", "Regular", LIGHT["textSecondary"])
 
     # Logo on light and dark
     d.rounded_rectangle((80 * SS, 250 * SS, 560 * SS, 450 * SS), radius=24 * SS, fill=rgb(LIGHT["canvas"]))
     done_dot(d, 160 * SS, 350 * SS, 72 * SS, LIGHT["done"], LIGHT["onDone"])
-    t(216, 350, 64, "xong", "SemiBold", LIGHT["text"], "lm")
+    t(216, 350, 64, NAME, "SemiBold", LIGHT["text"], "lm")
     d.rounded_rectangle((600 * SS, 250 * SS, 1080 * SS, 450 * SS), radius=24 * SS, fill=rgb(DARK["surface"]))
     done_dot(d, 680 * SS, 350 * SS, 72 * SS, DARK["done"], DARK["onDone"])
-    t(736, 350, 64, "xong", "SemiBold", DARK["text"], "lm")
+    t(736, 350, 64, NAME, "SemiBold", DARK["text"], "lm")
     # App icon
     icon = app_icon(200).resize((200 * SS, 200 * SS), Image.LANCZOS)
     img.paste(icon, (1160 * SS, 250 * SS), icon)
