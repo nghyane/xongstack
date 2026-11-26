@@ -191,6 +191,28 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
   2. Phản hồi mơ hồ ("phá pattern") → đối chiếu với tham chiếu để xác định *pattern là gì* trước khi sửa; nếu vẫn mơ hồ thì hỏi lại.
   3. Đừng thêm cơ chế mới khi phản hồi là "sai"; kiểm tra xem cơ chế hiện có có cần thiết không.
 
+## I. Đo *toàn bộ* tham chiếu, không chỉ thuộc tính đang bị phàn nàn
+
+- **Triệu chứng:** sau mục H, bản desktop "khớp" 4 con số mép viền (39/30/22/28), nhưng người dùng thấy style **trộn quá nhiều**. Đo lại đầy đủ: chữ lạnh (`#EDEDF2`) thay vì kem ấm (`#F5F0E8`), nền ngả xanh + glow tím thay vì đen tuyền, accent tím phủ khắp nơi thay vì đất nung chỉ ở logo/icon, 4 sắc trạng thái, 5 loại mặt, bo góc không theo quy luật.
+- **Nguyên nhân gốc:**
+  1. Chỉ đo **kênh đỏ** của **vài pixel** ở mép, rồi tuyên bố "khớp" — chọn số liệu có lợi; các tín hiệu thị giác lớn nhất (nhiệt độ màu, accent, nền) chưa từng được đo.
+  2. Lần đo đầu dùng **toạ độ ảnh thu nhỏ** thay vì ảnh gốc.
+  3. Mỗi vòng sửa một thuộc tính, không dựng spec trọn vẹn → rác của các vòng trước cộng dồn (glow, accent tím, ô phím ↵, chế độ sáng…).
+  4. Checker chỉ kiểm quy tắc **do mình đặt ra**, không kiểm **độ giống tham chiếu** → vẫn xanh khi đã lệch.
+  5. Tự thêm phần tham chiếu không có mà không nói rõ là "suy ra".
+- **Sửa:** viết `design/reference-spec.md` (đo được vs suy ra), một bảng màu tối duy nhất đúng số đo, vai trò màu (`tokens.json > roles`), viết lại toàn bộ phần hiển thị thay vì vá từng chỗ.
+- **Cơ chế:**
+  - `scripts/check-reference.py`: token phải bằng số đo (`tokens.json > reference`).
+  - `scripts/check-edges.py`: cấm accent làm nền/nút/tint.
+  - Kiểm chứng bằng **màu phổ biến của từng vùng** + lấy lõi nét chữ (loại viền màu khử răng cưa subpixel), không bằng vài pixel lẻ.
+  - Trang so sánh trực quan (ảnh cắt tham chiếu ↔ bản dựng) để người dùng tự đối chiếu.
+- **Kết quả đo bản desktop:** nền, mặt, chữ chính, chữ phụ (lõi nét), accent, viền dưới **trùng tuyệt đối**; viền trên `#272729` (tham chiếu `#262628`–`#272729`).
+- **Bài học tổng quát:**
+  1. Trước khi nói "khớp", liệt kê **mọi** thuộc tính thị giác (màu nền, mặt, chữ ×3, accent + chỗ dùng, viền, bo góc, kích thước, chữ) và đo từng cái.
+  2. Một con số khớp không chứng minh giao diện khớp; đặt ảnh cạnh nhau ở cùng tỉ lệ.
+  3. Khi đổi style, **viết lại** lớp hiển thị theo spec mới; vá từng chỗ là cách style bị trộn.
+  4. Phần tự suy ra phải được ghi là suy ra.
+
 ## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)
 
 | Vấn đề | Cách làm |
@@ -217,7 +239,7 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 - [ ] Bật giảm chuyển động: không còn transform, không vỡ layout.
 - [ ] Sáng + tối đều chụp lại ảnh trong `design/screenshots/`.
 - [ ] Thao tác phá huỷ có hoàn tác (logic ở core) hoặc xác nhận.
-- [ ] Có ảnh tham chiếu: đã đo bằng `tools/measure-surface.py` và bản render khớp số đo.
+- [ ] Có ảnh tham chiếu: `design/reference-spec.md` đủ mọi thuộc tính (đo được / suy ra), `check-reference.py` xanh, ảnh đặt cạnh nhau cùng tỉ lệ, so màu theo vùng.
 - [ ] Có nền sáng (backdrop): đo màu nền tối nhất dưới chữ và cập nhật `backdropPeak`.
 - [ ] Font mới qua `check-fonts.py`.
 - [ ] `check-edges.py` xanh: bề mặt = nền phẳng + viền 1pt; không bóng/glow; đường chia thụt thẳng hàng chữ.

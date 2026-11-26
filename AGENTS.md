@@ -18,12 +18,13 @@
 6. Chạy `scripts/test-all.sh` trước khi commit.
 
 ## Thiết kế & motion
-- Token duy nhất: `design/tokens.json` (màu sáng/tối, contrast rules, motion, radius). **Không sửa tay** file sinh ra: `apps/desktop/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` → chạy `python3 -I scripts/gen-tokens.py`.
+- Token duy nhất: `design/tokens.json` (**một bảng màu tối** đo từ tham chiếu, vai trò màu, contrast rules, motion, radius, size). **Không sửa tay** file sinh ra: `apps/desktop/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` → chạy `python3 -I scripts/gen-tokens.py`.
 - Thêm cặp màu chữ/nền mới → thêm vào `contrast.rules`; `scripts/check-contrast.py` phải xanh.
 - Không hard-code màu/cỡ chữ/duration trong màn hình; dùng token.
-- Font: Inter cho UI, Playfair Display cho tiêu đề (desktop, Android); iOS dùng SF Pro + New York (serif hệ thống). Font mới phải qua `scripts/check-fonts.py` (đủ tiếng Việt). Copy giao diện bằng tiếng Việt.
-- Bề mặt (đo từ ảnh tham chiếu, `docs/LESSONS.md` mục H): nền phẳng + **một viền 1pt gradient** (`frame`+`raised_fill` / `dsSurface` / `Modifier.surface`); control ghost = trong suốt + hairline 1pt (`ghost`); nút chính phẳng, disabled → ghost; focus = viền đổi màu, cùng độ dày. **Không** bóng đổ, bóng trong, glow, gradient fill, Liquid Glass. `scripts/check-edges.py` phải xanh.
-- Có ảnh tham chiếu thì **đo trước** bằng `tools/measure-surface.py`, không thiết kế theo cảm nhận.
+- Font: Inter cho UI, Playfair Display cho tiêu đề (desktop, Android); iOS dùng SF Pro + New York (serif hệ thống). Font mới phải qua `scripts/check-fonts.py` (đủ tiếng Việt). Copy giao diện bằng tiếng Việt. Chỉ chế độ tối.
+- Style = `design/reference-spec.md` (đo từ EasyComix). Bề mặt: nền phẳng + **một viền 1pt gradient**; ghost = trong suốt + hairline; tag = mặt không viền; nút chính nền kem chữ đen, disabled → ghost. **Không** bóng, glow, gradient fill, Liquid Glass.
+- Vai trò màu (`tokens.json > roles`): accent **chỉ** cho chữ thương hiệu, icon tính năng, sao, chữ lỗi — không làm nền/nút/focus/mục chọn. `textTertiary` chỉ cho placeholder/disabled/trang trí; chữ mang thông tin dùng `textSecondary`.
+- `check-edges.py`, `check-reference.py` phải xanh. Có ảnh tham chiếu thì **đo toàn bộ trước** (LESSONS H, I), ghi rõ phần tự suy ra.
 - **Đọc `docs/LESSONS.md` trước khi làm UI.** Quy tắc cứng rút ra từ đó:
   - Thay đổi layout (thu/giãn hàng) dùng easing `standard`, không `accelerate`. Xoá: animate trước, commit vào core sau.
   - Thao tác phá huỷ phải hoàn tác được; logic hoàn tác ở core.
@@ -41,7 +42,8 @@
 | Test Rust | `cargo test` (+ `cargo test -p app_desktop`) |
 | Sinh tokens | `python3 -I scripts/gen-tokens.py` |
 | Kiểm tương phản | `python3 -I scripts/check-contrast.py` |
-| Kiểm quy tắc bề mặt | `python3 -I scripts/check-edges.py` |
+| Kiểm quy tắc bề mặt + vai trò màu | `python3 -I scripts/check-edges.py` |
+| Kiểm token khớp số đo tham chiếu | `python3 -I scripts/check-reference.py` |
 | Đo bề mặt trên ảnh | `python3 -I tools/measure-surface.py shot.png x y [--scale 3]` |
 | Kiểm font tiếng Việt | `python3 -I scripts/check-fonts.py` (cần `pip install fonttools`) |
 | Quay motion (Xvfb) | `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` |

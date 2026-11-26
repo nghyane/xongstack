@@ -71,6 +71,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.starter.app.designsystem.AppRadius
 import dev.starter.app.designsystem.AppTheme
 import dev.starter.app.designsystem.Backdrop
@@ -199,7 +200,7 @@ private fun Header(state: TodoListState) {
         label = "progress",
     )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(date.uppercase(Locale("vi")), style = t.overline, color = c.textTertiary)
+        Text(date.uppercase(Locale("vi")), style = t.overline, color = c.textSecondary)
         Text(state.filter.title, style = t.display, color = c.textPrimary)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -211,7 +212,7 @@ private fun Header(state: TodoListState) {
             Text("${(state.progress * 100).toInt()}%", style = t.callout, color = c.textPrimary)
         }
         Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.hairline)) {
-            Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(CircleShape).background(c.accent))
+            Box(Modifier.fillMaxWidth(progress).height(4.dp).clip(CircleShape).background(c.textPrimary))
         }
     }
 }
@@ -233,8 +234,8 @@ private fun FilterBar(state: TodoListState) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(filter.title, style = AppTheme.type.callout, color = if (selected) c.accent else c.textSecondary)
-                Text("${state.count(filter)}", style = AppTheme.type.callout, color = if (selected) c.accent else c.textTertiary)
+                Text(filter.title, style = AppTheme.type.callout, color = if (selected) c.textPrimary else c.control)
+                Text("${state.count(filter)}", style = AppTheme.type.callout, color = c.textSecondary)
             }
         }
     }
@@ -247,9 +248,9 @@ private fun Composer(state: TodoListState) {
     var focused by remember { mutableStateOf(false) }
     val empty = state.newTitle.isBlank()
     val border = when {
-        state.errorMessage != null -> c.danger
-        focused -> c.accent
-        else -> c.border
+        state.errorMessage != null -> c.accent
+        focused -> c.control
+        else -> c.hairline
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -262,7 +263,7 @@ private fun Composer(state: TodoListState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = c.accent, modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Add, contentDescription = null, tint = c.control, modifier = Modifier.size(20.dp))
             Box(Modifier.weight(1f)) {
                 if (state.newTitle.isEmpty()) {
                     Text("Thêm một việc cần làm…", style = t.body, color = c.textTertiary)
@@ -271,7 +272,7 @@ private fun Composer(state: TodoListState) {
                     value = state.newTitle,
                     onValueChange = { state.eventSink(TodoListEvent.UpdateTitle(it)) },
                     textStyle = t.body.copy(color = c.textPrimary),
-                    cursorBrush = SolidColor(c.accent),
+                    cursorBrush = SolidColor(c.textPrimary),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { state.eventSink(TodoListEvent.Add) }),
@@ -286,11 +287,11 @@ private fun Composer(state: TodoListState) {
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Thêm", style = t.callout, color = if (empty) c.textTertiary else c.onAccent)
+                Text("Thêm", style = t.callout, color = if (empty) c.textTertiary else c.onPrimary)
             }
         }
         AnimatedVisibility(state.errorMessage != null, enter = fadeIn(tween(AppMotion.FAST)), exit = fadeOut(tween(AppMotion.FAST))) {
-            Text(state.errorMessage.orEmpty(), style = t.caption, color = c.danger, modifier = Modifier.padding(start = 4.dp))
+            Text(state.errorMessage.orEmpty(), style = t.caption, color = c.accent, modifier = Modifier.padding(start = 4.dp))
         }
     }
 }
@@ -309,8 +310,8 @@ private fun SwipeRow(todo: Todo, divider: Boolean, eventSink: (TodoListEvent) ->
         state = dismiss,
         enableDismissFromStartToEnd = false,
         backgroundContent = {
-            Box(Modifier.fillMaxSize().background(c.danger).padding(end = 20.dp), contentAlignment = Alignment.CenterEnd) {
-                Icon(Icons.Outlined.Delete, contentDescription = "Xoá", tint = c.onAccent)
+            Box(Modifier.fillMaxSize().background(c.hover).padding(end = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Xoá", tint = c.textPrimary)
             }
         },
     ) {
@@ -325,7 +326,7 @@ private fun SwipeRow(todo: Todo, divider: Boolean, eventSink: (TodoListEvent) ->
 private fun TodoRow(todo: Todo, eventSink: (TodoListEvent) -> Unit) {
     val c = AppTheme.colors
     val haptics = LocalHapticFeedback.current
-    val textColor by animateColorAsState(if (todo.done) c.textTertiary else c.textPrimary, tween(AppMotion.BASE), label = "title")
+    val textColor by animateColorAsState(if (todo.done) c.textSecondary else c.textPrimary, tween(AppMotion.BASE), label = "title")
     // Row tap does nothing destructive; only the checkbox toggles (avoids accidental completes).
     Row(
         Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
@@ -356,7 +357,7 @@ private fun TodoRow(todo: Todo, eventSink: (TodoListEvent) -> Unit) {
         IconAction(
             Icons.Filled.Star,
             if (todo.important) "Bỏ gắn sao" else "Gắn sao",
-            if (todo.important) c.star else c.borderStrong,
+            if (todo.important) c.accent else c.control,
             Modifier.scale(starScale),
         ) { eventSink(TodoListEvent.ToggleImportant(todo.id)) }
     }
@@ -366,18 +367,18 @@ private fun TodoRow(todo: Todo, eventSink: (TodoListEvent) -> Unit) {
 private fun Checkbox(checked: Boolean) {
     val c = AppTheme.colors
     val reduce = AppTheme.reduceMotion
-    val bg by animateColorAsState(if (checked) c.success else Color.Transparent, tween(AppMotion.BASE), label = "check")
+    val bg by animateColorAsState(if (checked) c.textPrimary else Color.Transparent, tween(AppMotion.BASE), label = "check")
     val checkScale by animateFloatAsState(
         if (checked) 1f else 0.4f,
         if (reduce) tween(0) else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "checkScale",
     )
     Box(
-        Modifier.size(22.dp).clip(CircleShape).background(bg).border(2.dp, if (checked) Color.Transparent else c.borderStrong, CircleShape),
+        Modifier.size(22.dp).clip(CircleShape).background(bg).border(AppSurface.strokeWidth, if (checked) Color.Transparent else c.control, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         if (checked) {
-            Icon(Icons.Filled.Check, contentDescription = "Đã xong", tint = c.onSuccess, modifier = Modifier.size(14.dp).scale(checkScale))
+            Icon(Icons.Filled.Check, contentDescription = "Đã xong", tint = c.onPrimary, modifier = Modifier.size(14.dp).scale(checkScale))
         }
     }
 }
@@ -399,10 +400,10 @@ private fun CompletedHeader(state: TodoListState) {
             Icon(
                 if (state.showCompleted) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
                 contentDescription = if (state.showCompleted) "Thu gọn" else "Mở rộng",
-                tint = c.textTertiary,
+                tint = c.control,
                 modifier = Modifier.size(18.dp),
             )
-            Text("ĐÃ XONG · ${state.completedItems.size}", style = AppTheme.type.overline, color = c.textTertiary)
+            Text("ĐÃ XONG · ${state.completedItems.size}", style = AppTheme.type.overline, color = c.textSecondary)
         }
     }
 }
@@ -414,14 +415,14 @@ private fun Footer(state: TodoListState) {
         Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp).padding(start = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${state.visibleItems.size} công việc", style = AppTheme.type.caption, color = c.textTertiary, modifier = Modifier.weight(1f))
+        Text("${state.visibleItems.size} công việc", style = AppTheme.type.caption, color = c.textSecondary, modifier = Modifier.weight(1f))
         if (state.isImporting) {
-            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.accent)
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.control)
         } else if (BuildConfig.DEBUG) {
             TextAction("Thêm việc mẫu") { state.eventSink(TodoListEvent.ImportSamples) } // developer affordance
         }
         if (state.doneCount > 0) {
-            TextAction("Xoá việc đã xong", color = c.danger) { state.eventSink(TodoListEvent.ClearCompleted) }
+            TextAction("Xoá việc đã xong", color = c.textSecondary) { state.eventSink(TodoListEvent.ClearCompleted) }
         }
     }
 }
@@ -445,7 +446,7 @@ private fun Toast(state: TodoListState, modifier: Modifier = Modifier) {
         ) {
             Text(toast.message, style = AppTheme.type.callout, color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (toast.canUndo) {
-                TextAction("Hoàn tác", color = c.accent) { state.eventSink(TodoListEvent.Undo) }
+                TextAction("Hoàn tác", color = c.textPrimary) { state.eventSink(TodoListEvent.Undo) }
             }
         }
     }
@@ -484,7 +485,7 @@ private fun EmptyState(filter: TodoFilter) {
         TodoFilter.Completed -> "Chưa xong việc nào" to "Chạm vào vòng tròn khi bạn làm xong."
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(48.dp).clip(CircleShape).background(c.accentSoft), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).ghost(CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = c.accent)
         }
         Spacer(Modifier.height(12.dp))
@@ -501,15 +502,15 @@ private val previewItems = listOf(
     Todo(4, "Đóng gói AAR cho Android", done = false, important = true),
 )
 
-@Preview(name = "Sáng", showBackground = true, heightDp = 760)
+@Preview(name = "Danh sách", showBackground = true, backgroundColor = 0xFF000000, heightDp = 760)
 @Composable
-private fun TodoListLightPreview() = AppTheme(darkTheme = false) {
+private fun TodoListPreview() = AppTheme {
     TodoListView(TodoListState(previewItems, TodoFilter.All, "", null, false) {})
 }
 
-@Preview(name = "Tối · toast", showBackground = true, heightDp = 760)
+@Preview(name = "Quan trọng · toast", showBackground = true, backgroundColor = 0xFF000000, heightDp = 760)
 @Composable
-private fun TodoListDarkPreview() = AppTheme(darkTheme = true) {
+private fun TodoListToastPreview() = AppTheme {
     TodoListView(
         TodoListState(previewItems, TodoFilter.Important, "", null, false, toast = TodoToast(1, "Đã xoá “Viết test”", true)) {},
     )

@@ -11,6 +11,7 @@ struct TodoApp: App {
                 TodoListScreen(viewModel: TodoListScreenViewModel(todoService: todoService))
             }
             .environment(\.locale, Locale(identifier: "vi_VN")) // UI copy is Vietnamese (spec)
+            .preferredColorScheme(.dark) // dark-only, like the reference
         }
     }
 }

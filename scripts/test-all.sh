@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 python3 -I scripts/check-contrast.py >/dev/null || python3 -I scripts/check-contrast.py
 python3 -I scripts/gen-tokens.py --check
 python3 -I scripts/check-edges.py
+python3 -I scripts/check-reference.py
 python3 -I scripts/check-fonts.py >/dev/null || python3 -I scripts/check-fonts.py
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings

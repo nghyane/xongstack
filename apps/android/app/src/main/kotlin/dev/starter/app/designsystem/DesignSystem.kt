@@ -1,10 +1,8 @@
 package dev.starter.app.designsystem
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -38,16 +36,16 @@ val Playfair = FontFamily(
 /** Type scale (`type` in tokens.json). */
 @Immutable
 data class AppType(
-    val display: TextStyle = TextStyle(fontFamily = Playfair, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal),
+    val display: TextStyle = TextStyle(fontFamily = Playfair, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Normal),
     val brand: TextStyle = TextStyle(fontFamily = Playfair, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
     val title: TextStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
-    val body: TextStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
+    val body: TextStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
     val callout: TextStyle = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
     val caption: TextStyle = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal),
-    val overline: TextStyle = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+    val overline: TextStyle = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 3.6.sp),
 )
 
-private val LocalAppColors = staticCompositionLocalOf { LightColors }
+private val LocalAppColors = staticCompositionLocalOf { Colors }
 private val LocalAppType = staticCompositionLocalOf { AppType() }
 
 private val LocalReduceMotion = staticCompositionLocalOf { false }
@@ -61,15 +59,16 @@ object AppTheme {
 }
 
 @Composable
-fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val colors = if (darkTheme) DarkColors else LightColors
+/** Dark-only, like the reference. */
+fun AppTheme(content: @Composable () -> Unit) {
+    val colors = Colors
     val type = AppType()
-    // Map tokens onto Material 3 so stock components (TextField, ripple, dialogs) match.
-    val scheme = (if (darkTheme) darkColorScheme() else lightColorScheme()).copy(
-        primary = colors.accentSolid, onPrimary = colors.onAccent, primaryContainer = colors.accentSoft,
+    // Map tokens onto Material 3 so stock components (ripple, dialogs) match the roles.
+    val scheme = darkColorScheme().copy(
+        primary = colors.textPrimary, onPrimary = colors.onPrimary, primaryContainer = colors.raisedFill,
         background = colors.background, onBackground = colors.textPrimary,
-        surface = colors.surface, onSurface = colors.textPrimary, onSurfaceVariant = colors.textSecondary,
-        outline = colors.border, outlineVariant = colors.border, error = colors.danger,
+        surface = colors.raisedFill, onSurface = colors.textPrimary, onSurfaceVariant = colors.textSecondary,
+        outline = colors.hairline, outlineVariant = colors.hairline, error = colors.accent,
     )
     val material = Typography().let { base ->
         Typography(

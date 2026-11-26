@@ -7,7 +7,7 @@ use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
 use gpui_kit::*;
 
-use crate::tokens::{self, ColorTokens, surface};
+use crate::tokens::{self, ColorTokens, surface, typescale};
 
 pub const FONT_FAMILY: &str = tokens::FONT_BODY;
 /// Editorial serif for display titles (Playfair Display, full Vietnamese coverage).
@@ -65,45 +65,29 @@ impl AssetSource for AppAssets {
 }
 
 // ---------------------------------------------------------------------------------------
-// Color
+// Color — one dark palette, measured from the reference (tokens.json `color` + `roles`)
 // ---------------------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Appearance {
-    Light,
-    Dark,
-}
-
-/// Color tokens resolved to GPUI colors for one appearance. Mirrors every token, so
-/// some fields may be unused by the current screens.
-#[allow(dead_code)]
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub background: Hsla,
-    pub sidebar: Hsla,
-    pub surface: Hsla,
-    pub surface_hover: Hsla,
-    pub border: Hsla,
-    pub border_strong: Hsla,
-    pub text_primary: Hsla,
-    pub text_secondary: Hsla,
-    pub text_tertiary: Hsla,
-    pub accent: Hsla,
-    pub accent_hover: Hsla,
-    pub accent_soft: Hsla,
-    pub accent_solid: Hsla,
-    pub on_accent: Hsla,
-    pub success: Hsla,
-    pub on_success: Hsla,
-    pub danger: Hsla,
-    pub star: Hsla,
-    pub glow: Hsla,
-    pub backdrop_peak: Hsla,
     pub raised_fill: Hsla,
     pub stroke_top: Hsla,
     pub stroke_bottom: Hsla,
     pub hairline: Hsla,
-    pub glow_alpha: f32,
+    pub hover: Hsla,
+    pub backdrop_sheen: Hsla,
+    /// Titles, item text, primary button fill (cream).
+    pub text_primary: Hsla,
+    /// Every informative secondary text (subtitles, counts, dates, done items).
+    pub text_secondary: Hsla,
+    /// Placeholder, disabled, decorative only — never information.
+    pub text_tertiary: Hsla,
+    /// Ghost chip text, icon buttons, checkbox ring.
+    pub control: Hsla,
+    /// Brand word, feature icons, starred, error text. Never buttons/focus/selection.
+    pub accent: Hsla,
+    pub on_primary: Hsla,
 }
 
 fn hex(v: u32) -> Hsla {
@@ -111,40 +95,22 @@ fn hex(v: u32) -> Hsla {
 }
 
 impl Palette {
-    fn from_tokens(t: &ColorTokens, glow_alpha: f32) -> Self {
+    pub fn get() -> Self {
+        let t: &ColorTokens = &tokens::COLORS;
         Self {
             background: hex(t.background),
-            sidebar: hex(t.sidebar),
-            surface: hex(t.surface),
-            surface_hover: hex(t.surface_hover),
-            border: hex(t.border),
-            border_strong: hex(t.border_strong),
-            text_primary: hex(t.text_primary),
-            text_secondary: hex(t.text_secondary),
-            text_tertiary: hex(t.text_tertiary),
-            accent: hex(t.accent),
-            accent_hover: hex(t.accent_hover),
-            accent_soft: hex(t.accent_soft),
-            accent_solid: hex(t.accent_solid),
-            on_accent: hex(t.on_accent),
-            success: hex(t.success),
-            on_success: hex(t.on_success),
-            danger: hex(t.danger),
-            star: hex(t.star),
-            glow: hex(t.glow),
-            backdrop_peak: hex(t.backdrop_peak),
             raised_fill: hex(t.raised_fill),
             stroke_top: hex(t.stroke_top),
             stroke_bottom: hex(t.stroke_bottom),
             hairline: hex(t.hairline),
-            glow_alpha,
-        }
-    }
-
-    pub fn for_appearance(appearance: Appearance) -> Self {
-        match appearance {
-            Appearance::Light => Self::from_tokens(&tokens::LIGHT, surface::GLOW_ALPHA_LIGHT),
-            Appearance::Dark => Self::from_tokens(&tokens::DARK, surface::GLOW_ALPHA_DARK),
+            hover: hex(t.hover),
+            backdrop_sheen: hex(t.backdrop_sheen),
+            text_primary: hex(t.text_primary),
+            text_secondary: hex(t.text_secondary),
+            text_tertiary: hex(t.text_tertiary),
+            control: hex(t.control),
+            accent: hex(t.accent),
+            on_primary: hex(t.on_primary),
         }
     }
 }
@@ -164,9 +130,10 @@ pub fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
 }
 
 // ---------------------------------------------------------------------------------------
-// Surfaces — measured from the reference, not invented (tokens.json `surface`):
-//   raised = flat fill + ONE 1pt stroke, lighter at the top, darker at the bottom
-//   ghost  = transparent + uniform 1pt hairline (chips, icon buttons, disabled primary)
+// Surfaces — measured (tokens.json `surface`):
+//   raised = flat fill + ONE 1pt stroke, strokeTop at the top → strokeBottom at the bottom
+//   ghost  = transparent + uniform 1pt hairline
+//   tag    = raised fill, no stroke
 //   NO drop shadows, NO inner shadows, NO glow, NO gradient fills.
 // ---------------------------------------------------------------------------------------
 
@@ -206,40 +173,46 @@ pub trait Surface: Styled + Sized {
         self.border_r_1().border_color(p.hairline)
     }
 
-    /// Primary action: flat accent fill.
+    /// Primary action: cream fill, black label.
     fn primary(self, p: &Palette) -> Self {
-        self.bg(p.accent_solid).text_color(p.on_accent)
+        self.bg(p.text_primary).text_color(p.on_primary)
     }
 
-    /// Disabled primary: becomes a ghost with a muted label (same shape, no fill).
+    /// Ghost on top of a raised surface. The measured hairline (#1F1F21) is for the
+    /// black page and disappears on #1C1C1E, so on a surface the ring uses strokeTop.
+    fn ghost_on_surface(self, p: &Palette) -> Self {
+        self.border_1().border_color(p.stroke_top)
+    }
+
+    /// Disabled primary (it sits on the input surface): ghost ring + tertiary label.
     fn primary_disabled(self, p: &Palette) -> Self {
-        self.ghost(p).text_color(p.text_tertiary)
+        self.ghost_on_surface(p).text_color(p.text_tertiary)
     }
 }
 
 impl<T: Styled> Surface for T {}
 
-/// 1pt hairline divider, inset to the text column (never edge to edge in a surface).
+/// 1pt divider *inside* a raised surface, inset to the text column. Uses strokeBottom
+/// (the surface's own darker edge tone): the page hairline is invisible on the fill.
 pub fn hairline_divider(p: &Palette, inset: Pixels) -> Div {
     div()
         .w_full()
         .pl(inset)
         .flex_shrink_0()
-        .child(div().h(px(surface::STROKE_WIDTH)).bg(p.hairline))
+        .child(div().h(px(surface::STROKE_WIDTH)).bg(p.stroke_bottom))
 }
 
-/// Ambient light behind the content (the reference has soft light in the page
-/// background). A background treatment only — surfaces themselves stay flat.
+/// The reference page is black with a faint neutral sheen at the top. Background only.
 pub fn backdrop(p: &Palette) -> impl IntoElement {
     div().absolute().inset_0().bg(linear_gradient(
         180.,
-        linear_color_stop(p.glow.opacity(p.glow_alpha), 0.),
-        linear_color_stop(p.background.opacity(0.), 0.5),
+        linear_color_stop(p.backdrop_sheen, 0.),
+        linear_color_stop(p.background, 0.4),
     ))
 }
 
 // ---------------------------------------------------------------------------------------
-// Radius & type
+// Radius, size & type (tokens.json `radius`, `size`, `type`)
 // ---------------------------------------------------------------------------------------
 
 pub mod radius {
@@ -247,41 +220,50 @@ pub mod radius {
 
     use crate::tokens::radius as t;
 
-    pub const SM: Pixels = px(t::SM);
-    pub const MD: Pixels = px(t::MD);
-    pub const LG: Pixels = px(t::LG);
+    #[allow(dead_code)] // part of the measured scale; unused by the todo screen
+    pub const TAG: Pixels = px(t::TAG);
+    pub const CHIP: Pixels = px(t::CHIP);
+    pub const CARD: Pixels = px(t::CARD);
 }
 
-/// Type scale (`type` in tokens.json): size / line height / weight.
+pub mod size {
+    pub use crate::tokens::size::*;
+}
+
 pub trait TypeScale: Styled + Sized {
-    fn type_style(self, size: f32, line: f32, weight: FontWeight) -> Self {
+    fn type_style(self, (size, line, weight): (f32, f32, u16)) -> Self {
         self.text_size(px(size))
             .line_height(px(line))
-            .font_weight(weight)
+            .font_weight(FontWeight(weight as f32))
     }
-    /// Editorial serif title (Playfair Display). Larger and lighter than a sans title.
+    /// Editorial serif page title (Playfair Display).
     fn t_display(self) -> Self {
         self.font_family(FONT_DISPLAY)
-            .type_style(34., 40., FontWeight::NORMAL)
+            .type_style(typescale::DISPLAY)
+    }
+    #[allow(dead_code)] // part of the measured scale; unused by the todo screen
+    fn t_section(self) -> Self {
+        self.font_family(FONT_DISPLAY)
+            .type_style(typescale::SECTION)
     }
     fn t_brand(self) -> Self {
-        self.font_family(FONT_DISPLAY)
-            .type_style(21., 26., FontWeight::SEMIBOLD)
+        self.font_family(FONT_DISPLAY).type_style(typescale::BRAND)
     }
     fn t_title(self) -> Self {
-        self.type_style(17., 24., FontWeight::SEMIBOLD)
+        self.type_style(typescale::TITLE)
     }
     fn t_body(self) -> Self {
-        self.type_style(15., 22., FontWeight::NORMAL)
+        self.type_style(typescale::BODY)
     }
-    fn t_callout(self) -> Self {
-        self.type_style(13., 18., FontWeight::MEDIUM)
+    fn t_secondary(self) -> Self {
+        self.type_style(typescale::SECONDARY)
     }
     fn t_caption(self) -> Self {
-        self.type_style(12., 16., FontWeight::NORMAL)
+        self.type_style(typescale::CAPTION)
     }
+    /// Uppercase, widely spaced label (the reference tagline style).
     fn t_overline(self) -> Self {
-        self.type_style(11., 16., FontWeight::SEMIBOLD)
+        self.type_style(typescale::OVERLINE)
     }
 }
 

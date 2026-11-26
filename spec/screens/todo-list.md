@@ -18,14 +18,14 @@ Spec chung cho cả 3 nền tảng. Agent hiện thực UI phải đọc file n�
 Mỗi mục có badge đếm số lượng.
 
 ## Bố cục
-- **Desktop (≥ 900px)**: sidebar 248px (logo, smart lists, nút đổi giao diện sáng/tối, phiên bản core) + vùng nội dung, rộng tối đa 760px, canh giữa.
+- **Desktop (≥ 900px)**: sidebar 248px (logo, smart lists, phiên bản core) + vùng nội dung, rộng tối đa 760px, canh giữa.
 - **Mobile**: navigation title lớn = tên bộ lọc; bộ lọc là segmented control / chip ở trên danh sách.
 
 ## Thành phần
 1. **Header**: overline ngày hiện tại (`THỨ TƯ, 26 THÁNG 11`), tiêu đề display = tên bộ lọc, phụ đề `3 việc còn lại · 2 đã xong`, thanh tiến độ (accent, cao 6px, bo full) + phần trăm.
 2. **Composer**: card `surface`, viền `border`, bo `lg`; icon `plus` (accent) + ô nhập không viền + nút primary "Thêm" kèm gợi ý phím ↵. Enter = thêm.
 3. **Danh sách**: card `surface`, các hàng cao 52px, phân cách `border`.
-   - Checkbox tròn 20px: chưa xong = viền `borderStrong`; xong = nền `success` + icon check màu `onSuccess` (trắng ở chế độ sáng, tối ở chế độ tối).
+   - Checkbox tròn 20px: chưa xong = vòng 1pt `control`; xong = nền kem + dấu đen.
    - Tiêu đề `body`; xong → gạch ngang + `textTertiary`.
    - Sao: luôn hiện nếu `important` (màu `star`), còn lại chỉ hiện khi hover (desktop).
    - Xoá: icon trash, chỉ hiện khi hover (desktop) / swipe (mobile), hover màu `danger`.
@@ -72,19 +72,23 @@ Mỗi mục có badge đếm số lượng.
 - Trạng thái không chỉ dựa vào màu (sao tô đặc, checkbox có dấu ✓, gạch ngang).
 - Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá.
 
-## Bề mặt (đo từ ảnh tham chiếu — `tokens.json > surface`, LESSONS H)
+## Style (theo `design/reference-spec.md`)
+Chỉ chế độ tối. Nền đen + vệt sáng trung tính mờ phía trên.
+
 | Thành phần | Cách vẽ |
 |---|---|
-| Nền trang | ánh sáng mờ (gradient) ở phía trên — chỉ nền trang |
-| Ô nhập (viên thuốc), card danh sách, toast, chip/mục sidebar đang chọn | nền phẳng `raisedFill` + viền 1pt gradient `strokeTop → strokeBottom` |
-| Chip chưa chọn, nút icon | ghost: trong suốt + hairline 1pt |
-| Nút "Thêm" | nền accent phẳng; disabled → ghost + chữ tertiary |
-| Đường chia hàng | hairline 1pt, thụt thẳng hàng chữ (48px desktop, 52dp Android); giữa các phần thụt 16 |
-| Sidebar \| nội dung | hairline 1pt |
-| Focus / lỗi | viền 1pt đổi màu accent / danger, cùng độ dày |
-| Thanh tiến độ | track `hairline`, fill accent phẳng |
-| Tiêu đề, tên app | serif display (Playfair / New York) |
-| Cấm | bóng đổ, bóng trong, glow, gradient fill, Liquid Glass |
+| Ô nhập | capsule cao 50, mặt `#1C1C1E` + viền 1pt gradient; icon `+` màu `control`; focus → viền `control`, lỗi → viền accent + chữ lỗi accent dưới ô |
+| Nút "Thêm" | nền kem, chữ đen; ô trống → ghost (viền `strokeTop`) + chữ mờ |
+| Card danh sách, toast | mặt + viền 1pt gradient, card bo 16, toast capsule |
+| Đường chia hàng | 1pt `strokeBottom`, thụt thẳng hàng chữ (48 desktop / 52 Android); giữa các phần thụt 16 |
+| Checkbox | vòng 1pt `control`; xong → nền kem + dấu đen |
+| Việc đã xong | chữ `textSecondary` + gạch ngang |
+| Sao | gắn → sao đặc accent; chưa → viền `control` (chỉ hiện khi hover/chọn) |
+| Mục sidebar / chip bộ lọc | chọn → mặt + hairline, chữ kem; chưa → chữ `textSecondary`/`control`; chip bo 8, cao 35 |
+| Tên app | serif: "Việc" kem + "cần làm" accent (như "Easy" + "Comix") |
+| Tiêu đề | serif 40 thường; nhãn ngày / "ĐÃ XONG" viết hoa giãn rộng, `textSecondary` |
+| Thanh tiến độ | track hairline cao 4, fill kem |
+| Cấm | bóng, glow, gradient fill, accent làm nền/nút/focus |
 
 ## Ngôn ngữ
-Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).
+Giao diện tiếng Việt (Inter, Playfair hỗ trợ đầy đủ dấu tiếng Việt).

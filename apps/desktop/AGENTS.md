@@ -4,7 +4,7 @@
 - Một màn hình = một struct `impl Render` (vd. `todo_screen.rs`):
   - giữ bản sao danh sách (`Vector<T>`) + `Task` lắng nghe stream diff từ core (`cx.spawn`), gọi `cx.notify()` sau mỗi batch;
   - thao tác người dùng → gọi method của store; không sửa bản sao trực tiếp.
-- Style chỉ qua `theme.rs`: `Palette` (màu, từ `tokens.rs` sinh ra), `TypeScale` (`t_display` … `t_overline`), `radius::*`, `motion::{animation, duration, travel, scale}`.
+- Style chỉ qua `theme.rs` (spec: `design/reference-spec.md`): `Palette::get()` (một bảng màu tối), `frame()` + `raised_fill()` (mặt + viền 1pt gradient), `ghost()`, `primary()`/`primary_disabled()`, `hairline_divider()`, `TypeScale` (`t_display` … `t_overline`), `radius::*`, `size::*`, `motion::*`. Nhãn viết hoa giãn rộng: `tracked()` (GPUI không có letter-spacing).
 - Motion: `el.with_animation(eid("tên", id, generation), motion::animation(Speed::Base, Curve::Standard), |el, d| ...)`. Quyết định animate từ `VectorDiff` trước khi apply (xem `apply_batch`). Dùng `motion::travel/scale` để tự tắt transform khi `APP_REDUCE_MOTION=1`.
 - Icon: `gpui_kit::assets::IconName` (Lucide) + icon riêng trong `theme::AppAssets` (vd. `STAR_FILLED`).
 - Phím tắt: `todo_screen::bind_keys`; context `TodoScreen` (toàn màn hình), `TodoList` (danh sách có focus), `TodoComposer > Input` (ô nhập).

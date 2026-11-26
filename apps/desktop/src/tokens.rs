@@ -2,97 +2,57 @@
 #![allow(dead_code)]
 #![cfg_attr(rustfmt, rustfmt::skip)]
 
-/// Raw sRGB colors (0xRRGGBB) for one appearance.
+/// Raw sRGB colors (0xRRGGBB). Dark-only palette measured from the reference.
 pub struct ColorTokens {
     pub background: u32,
-    pub sidebar: u32,
-    pub surface: u32,
-    pub surface_hover: u32,
-    pub border: u32,
-    pub border_strong: u32,
-    pub text_primary: u32,
-    pub text_secondary: u32,
-    pub text_tertiary: u32,
-    pub accent: u32,
-    pub accent_hover: u32,
-    pub accent_soft: u32,
-    pub on_accent: u32,
-    pub success: u32,
-    pub danger: u32,
-    pub star: u32,
-    pub accent_solid: u32,
-    pub on_success: u32,
-    pub glow: u32,
-    pub backdrop_peak: u32,
     pub raised_fill: u32,
     pub stroke_top: u32,
     pub stroke_bottom: u32,
     pub hairline: u32,
+    pub hover: u32,
+    pub backdrop_sheen: u32,
+    pub text_primary: u32,
+    pub text_secondary: u32,
+    pub text_tertiary: u32,
+    pub control: u32,
+    pub accent: u32,
+    pub on_primary: u32,
 }
 
-pub const LIGHT: ColorTokens = ColorTokens {
-    background: 0xF7F7F8,
-    sidebar: 0xF0F0F3,
-    surface: 0xFFFFFF,
-    surface_hover: 0xF7F7FA,
-    border: 0xE6E6EB,
-    border_strong: 0x8E8E99,
-    text_primary: 0x17171C,
-    text_secondary: 0x4F4F5A,
-    text_tertiary: 0x696974,
-    accent: 0x5B5BD6,
-    accent_hover: 0x4F4FC4,
-    accent_soft: 0xEDEDFC,
-    on_accent: 0xFFFFFF,
-    success: 0x2F9E6E,
-    danger: 0xC93A40,
-    star: 0xC2810F,
-    accent_solid: 0x5B5BD6,
-    on_success: 0xFFFFFF,
-    glow: 0x5B5BD6,
-    backdrop_peak: 0xEBEBF5,
-    raised_fill: 0xFFFFFF,
-    stroke_top: 0xECECF1,
-    stroke_bottom: 0xD6D6DE,
-    hairline: 0xE2E2E8,
-};
-
-pub const DARK: ColorTokens = ColorTokens {
-    background: 0x0F0F12,
-    sidebar: 0x141418,
-    surface: 0x19191E,
-    surface_hover: 0x202027,
-    border: 0x27272E,
-    border_strong: 0x71717B,
-    text_primary: 0xEDEDF2,
-    text_secondary: 0xA3A3AF,
-    text_tertiary: 0x8E8E9A,
-    accent: 0x8B8BF5,
-    accent_hover: 0x9C9CF7,
-    accent_soft: 0x23233D,
-    on_accent: 0xFFFFFF,
-    success: 0x3DBF85,
-    danger: 0xF2555A,
-    star: 0xF7B547,
-    accent_solid: 0x5B5BD6,
-    on_success: 0x0F0F12,
-    glow: 0x7B7BF0,
-    backdrop_peak: 0x1E1E31,
-    raised_fill: 0x1C1C1F,
-    stroke_top: 0x27272A,
-    stroke_bottom: 0x161619,
-    hairline: 0x222226,
+pub const COLORS: ColorTokens = ColorTokens {
+    background: 0x000000,
+    raised_fill: 0x1C1C1E,
+    stroke_top: 0x272729,
+    stroke_bottom: 0x161618,
+    hairline: 0x1F1F21,
+    hover: 0x1F1F21,
+    backdrop_sheen: 0x101012,
+    text_primary: 0xF5F0E8,
+    text_secondary: 0x898683,
+    text_tertiary: 0x62605F,
+    control: 0x7D7A76,
+    accent: 0xD75931,
+    on_primary: 0x000000,
 };
 
 pub const FONT_BODY: &str = "Inter";
 pub const FONT_DISPLAY: &str = "Playfair Display";
 
-/// Surfaces: flat fill + one 1pt stroke (gradient strokeTop → strokeBottom).
-/// No shadows, no inner light, no glow on surfaces (see tokens.json `surface`).
+/// Surfaces: flat fill + one 1pt stroke (strokeTop → strokeBottom). No shadows/glow.
 pub mod surface {
     pub const STROKE_WIDTH: f32 = 1.0;
-    pub const GLOW_ALPHA_LIGHT: f32 = 0.08;
-    pub const GLOW_ALPHA_DARK: f32 = 0.18;
+}
+
+/// Type scale: (size, line height, weight).
+pub mod typescale {
+    pub const DISPLAY: (f32, f32, u16) = (40.0, 44.0, 400);
+    pub const SECTION: (f32, f32, u16) = (28.0, 32.0, 400);
+    pub const BRAND: (f32, f32, u16) = (22.0, 26.0, 600);
+    pub const TITLE: (f32, f32, u16) = (17.0, 22.0, 600);
+    pub const BODY: (f32, f32, u16) = (16.0, 22.0, 400);
+    pub const SECONDARY: (f32, f32, u16) = (15.0, 20.0, 400);
+    pub const CAPTION: (f32, f32, u16) = (13.0, 18.0, 400);
+    pub const OVERLINE: (f32, f32, u16) = (12.0, 16.0, 500);
 }
 
 pub mod motion {
@@ -105,7 +65,17 @@ pub mod motion {
 }
 
 pub mod radius {
-    pub const SM: f32 = 6.;
-    pub const MD: f32 = 10.;
-    pub const LG: f32 = 14.;
+    pub const TAG: f32 = 4.0;
+    pub const CHIP: f32 = 8.0;
+    pub const CARD: f32 = 16.0;
+    pub const FULL: f32 = 999.0;
+}
+
+pub mod size {
+    pub const INPUT: f32 = 50.0;
+    pub const CHIP: f32 = 35.0;
+    pub const ICON_BUTTON: f32 = 44.0;
+    pub const TAG: f32 = 21.0;
+    pub const ROW: f32 = 52.0;
+    pub const CHECKBOX: f32 = 20.0;
 }

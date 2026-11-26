@@ -30,7 +30,7 @@ struct TodoListScreen: View {
             } footer: {
                 if state.completedItems.isEmpty { footer }
             }
-            .listRowBackground(DS.Colors.surface)
+            .listRowBackground(DS.Colors.raisedFill)
             .listRowSeparatorTint(DS.Colors.hairline) // 1pt hairline, inset to the text by the system
 
             if !state.completedItems.isEmpty {
@@ -48,14 +48,15 @@ struct TodoListScreen: View {
                             Text("Đã xong · \(state.completedItems.count)")
                         }
                         .font(DS.Typography.overline)
-                        .foregroundStyle(DS.Colors.textTertiary)
+                        .tracking(DS.Typography.overlineTracking)
+                        .foregroundStyle(DS.Colors.textSecondary)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(state.showCompleted ? "Thu gọn việc đã xong" : "Mở rộng việc đã xong")
                 } footer: {
                     footer
                 }
-                .listRowBackground(DS.Colors.surface)
+                .listRowBackground(DS.Colors.raisedFill)
                 .listRowSeparatorTint(DS.Colors.hairline) // 1pt hairline, inset to the text by the system
             }
         }
@@ -68,7 +69,7 @@ struct TodoListScreen: View {
         .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.settling)
         .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.toast)
         .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.showCompleted)
-        .tint(DS.Colors.accent)
+        .tint(DS.Colors.textPrimary)
         .overlay(alignment: .bottom) { toastView }
     }
 
@@ -78,8 +79,9 @@ struct TodoListScreen: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                 .font(DS.Typography.overline)
+                .tracking(DS.Typography.overlineTracking)
                 .textCase(.uppercase)
-                .foregroundStyle(DS.Colors.textTertiary)
+                .foregroundStyle(DS.Colors.textSecondary)
             Text(state.filter.title)
                 .font(DS.Typography.display)
                 .foregroundStyle(DS.Colors.textPrimary)
@@ -94,7 +96,7 @@ struct TodoListScreen: View {
                     .contentTransition(.numericText())
             }
             ProgressView(value: state.progress)
-                .tint(DS.Colors.accent)
+                .tint(DS.Colors.textPrimary)
                 .padding(.top, 4)
                 // Spec: progress tweens (slow), but never animates under Reduce Motion.
                 .animation(reduceMotion ? nil : .easeInOut(duration: DS.Motion.slow), value: state.progress)
@@ -114,12 +116,12 @@ struct TodoListScreen: View {
                             Image(systemName: filter.systemImage)
                             Text(filter.title)
                             Text("\(state.count(filter))")
-                                .foregroundStyle(selected ? DS.Colors.accent : DS.Colors.textTertiary)
+                                .foregroundStyle(DS.Colors.textSecondary)
                         }
                         .font(DS.Typography.callout)
-                        .padding(.horizontal, 14)
-                        .frame(height: 36)
-                        .foregroundStyle(selected ? DS.Colors.accent : DS.Colors.textSecondary)
+                        .padding(.horizontal, 11)
+                        .frame(height: DS.Size.chip)
+                        .foregroundStyle(selected ? DS.Colors.textPrimary : DS.Colors.control)
                         .modifier(ChipSurface(selected: selected))
                     }
                     .buttonStyle(.plain)
@@ -136,7 +138,7 @@ struct TodoListScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "plus")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(DS.Colors.accent)
+                        .foregroundStyle(DS.Colors.control)
                     TextField("Thêm một việc cần làm…", text: $viewModel.state.newTitle)
                         .font(DS.Typography.body)
                         .onChange(of: viewModel.state.newTitle) { viewModel.titleChanged() }
@@ -155,14 +157,14 @@ struct TodoListScreen: View {
             .dsSurface(in: Capsule(), focus: composerFocused || state.errorMessage != nil ? composerBorder : nil)
             .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
             if let error = state.errorMessage {
-                Text(error).font(DS.Typography.caption).foregroundStyle(DS.Colors.danger).padding(.leading, 4)
+                Text(error).font(DS.Typography.caption).foregroundStyle(DS.Colors.accent).padding(.leading, 4)
             }
         }
     }
 
     private var composerBorder: Color {
-        if state.errorMessage != nil { return DS.Colors.danger }
-        return composerFocused ? DS.Colors.accent : .clear
+        if state.errorMessage != nil { return DS.Colors.accent }
+        return composerFocused ? DS.Colors.control : .clear
     }
 
     // MARK: - Toast
@@ -177,7 +179,7 @@ struct TodoListScreen: View {
                         viewModel.send(.undo)
                     } label: {
                         Label("Hoàn tác", systemImage: "arrow.uturn.backward")
-                            .foregroundStyle(DS.Colors.accent)
+                            .foregroundStyle(DS.Colors.textPrimary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -204,7 +206,7 @@ struct TodoListScreen: View {
                 .font(.title3)
                 .foregroundStyle(DS.Colors.accent)
                 .frame(width: 48, height: 48)
-                .background(DS.Colors.accentSoft, in: Circle())
+                .dsGhost(in: Circle())
             Text(title).font(DS.Typography.title).foregroundStyle(DS.Colors.textPrimary)
             Text(message).font(.subheadline).foregroundStyle(DS.Colors.textSecondary)
         }
@@ -229,21 +231,21 @@ struct TodoListScreen: View {
             }
         }
         .font(DS.Typography.caption)
-        .foregroundStyle(DS.Colors.textTertiary)
+        .foregroundStyle(DS.Colors.textSecondary)
         .padding(.top, 4)
     }
 }
 
-/// Filter chip: selected = raised surface, others = ghost (as in the reference).
+/// Filter chip (reference: 35pt tall, radius 8, hairline ring on the black page).
+/// Selected adds the surface fill under the same ring. Same rule as the desktop sidebar.
 private struct ChipSurface: ViewModifier {
     let selected: Bool
 
     func body(content: Content) -> some View {
-        if selected {
-            content.dsSurface(in: Capsule())
-        } else {
-            content.dsGhost(in: Capsule())
-        }
+        let shape = RoundedRectangle(cornerRadius: DS.Radius.chip)
+        content
+            .background(shape.fill(selected ? DS.Colors.raisedFill : .clear))
+            .dsGhost(in: shape)
     }
 }
 
@@ -262,14 +264,14 @@ private struct TodoRow: View {
 
             Text(item.title)
                 .font(DS.Typography.body)
-                .strikethrough(item.done, color: DS.Colors.textTertiary)
-                .foregroundStyle(item.done ? DS.Colors.textTertiary : DS.Colors.textPrimary)
+                .strikethrough(item.done, color: DS.Colors.textSecondary)
+                .foregroundStyle(item.done ? DS.Colors.textSecondary : DS.Colors.textPrimary)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Button { send(.toggleImportant(id: item.id)) } label: {
                 Image(systemName: item.important ? "star.fill" : "star")
-                    .foregroundStyle(item.important ? DS.Colors.star : DS.Colors.textTertiary)
+                    .foregroundStyle(item.important ? DS.Colors.accent : DS.Colors.control)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(item.important ? "Bỏ gắn sao" : "Gắn sao")
@@ -280,7 +282,7 @@ private struct TodoRow: View {
         }
         .swipeActions(edge: .leading) {
             Button(item.done ? "Chưa xong" : "Xong", systemImage: "checkmark") { send(.toggle(id: item.id)) }
-                .tint(DS.Colors.success)
+                .tint(DS.Colors.control)
         }
     }
 }

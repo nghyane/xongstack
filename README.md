@@ -15,13 +15,11 @@ Một codebase logic, ba UI native:
 
 Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Compose), thêm desktop GPUI.
 
-| Desktop · Sáng | Desktop · Tối |
-|---|---|
-| ![](design/screenshots/desktop-light.png) | ![](design/screenshots/desktop-dark.png) |
+![](design/screenshots/desktop-dark.png)
 
 Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![](design/screenshots/desktop-motion.gif)
 
-Đối chiếu với ảnh tham chiếu (bề mặt đo bằng `tools/measure-surface.py`: nền phẳng + viền 1pt gradient, không bóng): ![](design/screenshots/reference-vs-ours.png)
+Style đo từ ảnh tham chiếu — xem `design/reference-spec.md` (đo được / suy ra). Đặt cạnh nhau: ![](design/screenshots/reference-vs-ours.png)
 
 ## Cấu trúc
 
@@ -33,7 +31,7 @@ Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![
 | `apps/desktop` | GPUI (`gpui-kit` 0.7) dùng thẳng `app_core`. |
 | `apps/ios` | SwiftUI, MVVM + proxy (XcodeGen). |
 | `apps/android` | Compose, Presenter pattern (Gradle). |
-| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, surface, radius), font Inter + Playfair Display (OFL), ảnh chụp & GIF. |
+| `design/` | `tokens.json` (một bảng màu tối đo từ tham chiếu, vai trò màu, luật tương phản, số đo tham chiếu, motion, radius, size), `reference-spec.md`, font Inter + Playfair Display (OFL), ảnh chụp & GIF. |
 | `docs/LESSONS.md` | Đúc kết kinh nghiệm + checklist "màn hình xong". |
 | `tools/` | `capture-motion.py` (quay GIF motion dưới Xvfb), `measure-surface.py` (đo nền/viền/bóng của bề mặt trên ảnh). |
 | `spec/screens/` | Spec màn hình dùng chung cho cả 3 nền tảng. |
@@ -87,7 +85,7 @@ Linux cần thêm thư viện hệ thống cho GPUI:
 | Core, FFI | `cargo test` |
 | Binding (object, lỗi, listener, async, TaskHandle) | `tests/ffi_smoke.py` qua binding Python |
 | Lớp Kotlin (`RustTodoRepository`, `callbackFlow`) | `scripts/test-kotlin-jvm.sh` trên JVM |
-| Tokens & font | `gen-tokens.py --check` (không lệch), `check-contrast.py` (WCAG AA, sáng + tối, cả nền glow), `check-fonts.py` (đủ tiếng Việt) |
+| Tokens & font | `gen-tokens.py --check` (không lệch), `check-reference.py` (khớp số đo tham chiếu), `check-contrast.py` (WCAG AA), `check-edges.py` (bề mặt + vai trò màu), `check-fonts.py` (đủ tiếng Việt) |
 | Desktop GPUI | Build + chạy, thao tác thật, chụp ảnh + quay GIF motion, soi từng khung hình |
 | iOS, Android UI | **Chưa build** trong môi trường tạo starter (không có Xcode / Android SDK). Chạy lần đầu trên máy có toolchain. |
 

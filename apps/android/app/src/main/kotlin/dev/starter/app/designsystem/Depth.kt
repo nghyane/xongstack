@@ -2,7 +2,6 @@ package dev.starter.app.designsystem
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,26 +42,32 @@ fun Modifier.ghost(shape: Shape): Modifier = composed {
     this.clip(shape).border(AppSurface.strokeWidth, AppTheme.colors.hairline, shape)
 }
 
-/** Primary action: flat accent fill. Disabled keeps the shape and becomes a ghost. */
+/**
+ * Primary action: cream fill (textPrimary), black label. Disabled keeps the shape and
+ * becomes a ghost; it sits on the input surface, so its ring uses strokeTop (the page
+ * hairline vanishes on raisedFill).
+ */
 fun Modifier.primary(shape: Shape, enabled: Boolean = true): Modifier = composed {
-    if (enabled) this.clip(shape).background(AppTheme.colors.accentSolid) else this.ghost(shape)
+    val c = AppTheme.colors
+    if (enabled) {
+        this.clip(shape).background(c.textPrimary)
+    } else {
+        this.clip(shape).border(AppSurface.strokeWidth, c.strokeTop, shape)
+    }
 }
 
-/** 1dp hairline divider, inset to the text column (never edge to edge in a surface). */
+/**
+ * 1dp divider inside a surface, inset to the text column. Uses strokeBottom (the
+ * surface's darker edge tone): the page hairline is invisible on raisedFill.
+ */
 @Composable
 fun HairlineDivider(inset: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(start = inset).height(AppSurface.strokeWidth).background(AppTheme.colors.hairline))
+    Box(modifier.fillMaxWidth().padding(start = inset).height(AppSurface.strokeWidth).background(AppTheme.colors.strokeBottom))
 }
 
-/** Soft light in the page background (as in the reference). Surfaces stay flat. */
+/** The reference page: black with a faint neutral sheen at the top. Background only. */
 @Composable
 fun Backdrop(modifier: Modifier = Modifier) {
     val c = AppTheme.colors
-    val a = if (isSystemInDarkTheme()) AppSurface.GLOW_ALPHA_DARK else AppSurface.GLOW_ALPHA_LIGHT
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(c.background)
-            .background(Brush.verticalGradient(0f to c.glow.copy(alpha = a), 0.5f to Color.Transparent)),
-    )
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(0f to c.backdropSheen, 0.4f to c.background)))
 }

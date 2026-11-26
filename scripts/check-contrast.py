@@ -26,7 +26,9 @@ def ratio(a: str, b: str) -> float:
 def main() -> int:
     tokens = json.loads(TOKENS.read_text())
     failures = 0
-    for mode, palette in tokens["color"].items():
+    color = tokens["color"]
+    palettes = color.items() if all(isinstance(v, dict) for v in color.values()) else [("dark", color)]
+    for mode, palette in palettes:
         for fg, bg, minimum in tokens["contrast"]["rules"]:
             r = ratio(palette[fg], palette[bg])
             ok = r >= minimum

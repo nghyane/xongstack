@@ -3,41 +3,26 @@ import SwiftUI
 import UIKit
 
 extension DS {
+    /// Dark-only palette measured from the reference. The app forces `.dark`.
     enum Colors {
-        static let background = dynamic(0xF7F7F8, 0x0F0F12)
-        static let sidebar = dynamic(0xF0F0F3, 0x141418)
-        static let surface = dynamic(0xFFFFFF, 0x19191E)
-        static let surfaceHover = dynamic(0xF7F7FA, 0x202027)
-        static let border = dynamic(0xE6E6EB, 0x27272E)
-        static let borderStrong = dynamic(0x8E8E99, 0x71717B)
-        static let textPrimary = dynamic(0x17171C, 0xEDEDF2)
-        static let textSecondary = dynamic(0x4F4F5A, 0xA3A3AF)
-        static let textTertiary = dynamic(0x696974, 0x8E8E9A)
-        static let accent = dynamic(0x5B5BD6, 0x8B8BF5)
-        static let accentHover = dynamic(0x4F4FC4, 0x9C9CF7)
-        static let accentSoft = dynamic(0xEDEDFC, 0x23233D)
-        static let onAccent = dynamic(0xFFFFFF, 0xFFFFFF)
-        static let success = dynamic(0x2F9E6E, 0x3DBF85)
-        static let danger = dynamic(0xC93A40, 0xF2555A)
-        static let star = dynamic(0xC2810F, 0xF7B547)
-        static let accentSolid = dynamic(0x5B5BD6, 0x5B5BD6)
-        static let onSuccess = dynamic(0xFFFFFF, 0x0F0F12)
-        static let glow = dynamic(0x5B5BD6, 0x7B7BF0)
-        static let backdropPeak = dynamic(0xEBEBF5, 0x1E1E31)
-        static let raisedFill = dynamic(0xFFFFFF, 0x1C1C1F)
-        static let strokeTop = dynamic(0xECECF1, 0x27272A)
-        static let strokeBottom = dynamic(0xD6D6DE, 0x161619)
-        static let hairline = dynamic(0xE2E2E8, 0x222226)
-
-        private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
-            Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
-        }
+        static let background = Color(UIColor(rgb: 0x000000))
+        static let raisedFill = Color(UIColor(rgb: 0x1C1C1E))
+        static let strokeTop = Color(UIColor(rgb: 0x272729))
+        static let strokeBottom = Color(UIColor(rgb: 0x161618))
+        static let hairline = Color(UIColor(rgb: 0x1F1F21))
+        static let hover = Color(UIColor(rgb: 0x1F1F21))
+        static let backdropSheen = Color(UIColor(rgb: 0x101012))
+        static let textPrimary = Color(UIColor(rgb: 0xF5F0E8))
+        static let textSecondary = Color(UIColor(rgb: 0x898683))
+        static let textTertiary = Color(UIColor(rgb: 0x62605F))
+        static let control = Color(UIColor(rgb: 0x7D7A76))
+        static let accent = Color(UIColor(rgb: 0xD75931))
+        static let onPrimary = Color(UIColor(rgb: 0x000000))
     }
 
-    /// Flat fill + one 1pt stroke (gradient strokeTop → strokeBottom). No shadows.
+    /// Flat fill + one 1pt stroke (strokeTop → strokeBottom). No shadows/glow.
     enum Surface {
         static let strokeWidth: CGFloat = 1
-        static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }
     }
 
     enum Motion {
@@ -47,9 +32,19 @@ extension DS {
     }
 
     enum Radius {
-        static let sm: CGFloat = 6
-        static let md: CGFloat = 10
-        static let lg: CGFloat = 14
+        static let tag: CGFloat = 4
+        static let chip: CGFloat = 8
+        static let card: CGFloat = 16
+        static let full: CGFloat = 999
+    }
+
+    enum Size {
+        static let input: CGFloat = 50
+        static let chip: CGFloat = 35
+        static let iconButton: CGFloat = 44
+        static let tag: CGFloat = 21
+        static let row: CGFloat = 52
+        static let checkbox: CGFloat = 20
     }
 }
 

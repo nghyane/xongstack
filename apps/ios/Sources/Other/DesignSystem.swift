@@ -11,13 +11,15 @@ enum DS {
     /// Type scale (`type` in tokens.json), mapped onto Dynamic Type text styles.
     enum Typography {
         /// Editorial serif (New York, the system serif) — scales with Dynamic Type.
-        static let display = Font.system(.largeTitle, design: .serif)
+        static let display = Font.system(size: 40, weight: .regular, design: .serif)
         static let brand = Font.system(.title3, design: .serif).weight(.semibold)
         static let title = Font.system(.headline).weight(.semibold)
         static let body = Font.system(.body)
         static let callout = Font.system(.subheadline).weight(.medium)
         static let caption = Font.system(.caption)
-        static let overline = Font.system(.caption2).weight(.semibold)
+        /// Uppercase label; apply `.tracking(DS.Typography.overlineTracking)` (0.3em).
+        static let overline = Font.system(.caption).weight(.medium)
+        static let overlineTracking: CGFloat = 3.6
     }
 }
 
@@ -55,8 +57,8 @@ extension View {
     }
 }
 
-/// Primary action: flat accent fill. Disabled keeps the shape and becomes a ghost
-/// (hairline, muted label) — never the enabled style at lower opacity.
+/// Primary action: cream fill (textPrimary), black label. Disabled keeps the shape and
+/// becomes a ghost with a tertiary label — never the enabled style at lower opacity.
 struct DSPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         DSPrimaryButton(configuration: configuration)
@@ -70,33 +72,27 @@ private struct DSPrimaryButton: View {
     var body: some View {
         configuration.label
             .font(DS.Typography.callout)
-            .foregroundStyle(isEnabled ? DS.Colors.onAccent : DS.Colors.textTertiary)
+            .foregroundStyle(isEnabled ? DS.Colors.onPrimary : DS.Colors.textTertiary)
             .padding(.horizontal, 16)
             .frame(height: 40)
-            .background(Capsule().fill(isEnabled ? DS.Colors.accentSolid : .clear))
-            .dsGhost(in: Capsule())
+            .background(Capsule().fill(isEnabled ? DS.Colors.textPrimary : .clear))
+            // Disabled sits on the input surface: ring in strokeTop (the page hairline vanishes there).
+            .overlay(Capsule().strokeBorder(isEnabled ? .clear : DS.Colors.strokeTop, lineWidth: DS.Surface.strokeWidth))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.snappy(duration: DS.Motion.fast), value: configuration.isPressed)
     }
 }
 
-/// Ambient light in the page background (the reference has soft light behind the
-/// content). A background treatment only — surfaces stay flat.
+/// The reference page: black with a faint neutral sheen at the top. Background only.
 struct DSBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        LinearGradient(
-            colors: [DS.Colors.glow.opacity(DS.Surface.glowAlpha(scheme)), DS.Colors.background],
-            startPoint: .top,
-            endPoint: .center
-        )
+        LinearGradient(colors: [DS.Colors.backdropSheen, DS.Colors.background], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.4))
         .background(DS.Colors.background)
         .ignoresSafeArea()
     }
 }
 
-/// Round checkbox: ghost ring when open (2pt borderStrong for 3:1), filled success + check when done.
+/// Round checkbox: 1pt `control` ring when open (>= 3:1), cream fill + black check when done.
 struct DSCheckbox: View {
     let isOn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -104,11 +100,11 @@ struct DSCheckbox: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(isOn ? DS.Colors.success : .clear)
-                .overlay(Circle().strokeBorder(isOn ? .clear : DS.Colors.borderStrong, lineWidth: 2))
+                .fill(isOn ? DS.Colors.textPrimary : .clear)
+                .overlay(Circle().strokeBorder(isOn ? .clear : DS.Colors.control, lineWidth: DS.Surface.strokeWidth))
             Image(systemName: "checkmark")
                 .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(DS.Colors.onSuccess)
+                .foregroundStyle(DS.Colors.onPrimary)
                 .scaleEffect(isOn ? 1 : (reduceMotion ? 1 : 0.4))
                 .opacity(isOn ? 1 : 0)
         }

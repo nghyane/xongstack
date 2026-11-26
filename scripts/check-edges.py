@@ -25,12 +25,14 @@ RULES = {
         (r"border_color\(p\.border\)", "hairlines use the `hairline` token (ghost / hairline_divider)"),
         (r"\.border_[trbl]_1\(\)(?!.*hairline)", "one-sided strokes must use the hairline token"),
         (r"opacity\(0\.[3-5]\d*\)\.cursor_default", "disabled = primary_disabled() (ghost), not lower opacity"),
+        (r"\.bg\(p\.accent\)", "accent is for brand/feature icons/starred/errors, never a fill (tokens roles)"),
     ],
     "apps/ios/Sources/Other/DesignSystem.swift": [
         (r"\.shadow\(", NO_SHADOW),
         (r"glassEffect|\.glassProminent", "reference is flat + hairline, not Liquid Glass"),
     ],
     "apps/ios/Sources/Screens/**/*.swift": [
+        (r"\.tint\(DS\.Colors\.accent\)|fill\(DS\.Colors\.accent\)|background\(DS\.Colors\.accent", "accent is never a fill/tint for controls (tokens roles)"),
         (r"\.shadow\(", NO_SHADOW),
         (r"DS\.Colors\.border\b", "hairlines use DS.Colors.hairline"),
     ],
@@ -42,6 +44,7 @@ RULES = {
         (r"HorizontalDivider\(", "use HairlineDivider(inset = …)"),
         (r"border\([^)]*c\.border\b", "hairlines use c.hairline"),
         (r"alpha = if \(enabled\) 1f else 0\.", "disabled = ghost, not lower alpha"),
+        (r"background\(c\.accent\)", "accent is never a fill (tokens roles)"),
     ],
 }
 

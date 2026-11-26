@@ -5,93 +5,43 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
+/** Dark-only palette measured from the reference. */
 @Immutable
 data class AppColors(
     val background: Color,
-    val sidebar: Color,
-    val surface: Color,
-    val surfaceHover: Color,
-    val border: Color,
-    val borderStrong: Color,
-    val textPrimary: Color,
-    val textSecondary: Color,
-    val textTertiary: Color,
-    val accent: Color,
-    val accentHover: Color,
-    val accentSoft: Color,
-    val onAccent: Color,
-    val success: Color,
-    val danger: Color,
-    val star: Color,
-    val accentSolid: Color,
-    val onSuccess: Color,
-    val glow: Color,
-    val backdropPeak: Color,
     val raisedFill: Color,
     val strokeTop: Color,
     val strokeBottom: Color,
     val hairline: Color,
+    val hover: Color,
+    val backdropSheen: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textTertiary: Color,
+    val control: Color,
+    val accent: Color,
+    val onPrimary: Color,
 )
 
-val LightColors = AppColors(
-    background = Color(0xFFF7F7F8),
-    sidebar = Color(0xFFF0F0F3),
-    surface = Color(0xFFFFFFFF),
-    surfaceHover = Color(0xFFF7F7FA),
-    border = Color(0xFFE6E6EB),
-    borderStrong = Color(0xFF8E8E99),
-    textPrimary = Color(0xFF17171C),
-    textSecondary = Color(0xFF4F4F5A),
-    textTertiary = Color(0xFF696974),
-    accent = Color(0xFF5B5BD6),
-    accentHover = Color(0xFF4F4FC4),
-    accentSoft = Color(0xFFEDEDFC),
-    onAccent = Color(0xFFFFFFFF),
-    success = Color(0xFF2F9E6E),
-    danger = Color(0xFFC93A40),
-    star = Color(0xFFC2810F),
-    accentSolid = Color(0xFF5B5BD6),
-    onSuccess = Color(0xFFFFFFFF),
-    glow = Color(0xFF5B5BD6),
-    backdropPeak = Color(0xFFEBEBF5),
-    raisedFill = Color(0xFFFFFFFF),
-    strokeTop = Color(0xFFECECF1),
-    strokeBottom = Color(0xFFD6D6DE),
-    hairline = Color(0xFFE2E2E8),
+val Colors = AppColors(
+    background = Color(0xFF000000),
+    raisedFill = Color(0xFF1C1C1E),
+    strokeTop = Color(0xFF272729),
+    strokeBottom = Color(0xFF161618),
+    hairline = Color(0xFF1F1F21),
+    hover = Color(0xFF1F1F21),
+    backdropSheen = Color(0xFF101012),
+    textPrimary = Color(0xFFF5F0E8),
+    textSecondary = Color(0xFF898683),
+    textTertiary = Color(0xFF62605F),
+    control = Color(0xFF7D7A76),
+    accent = Color(0xFFD75931),
+    onPrimary = Color(0xFF000000),
 )
 
-val DarkColors = AppColors(
-    background = Color(0xFF0F0F12),
-    sidebar = Color(0xFF141418),
-    surface = Color(0xFF19191E),
-    surfaceHover = Color(0xFF202027),
-    border = Color(0xFF27272E),
-    borderStrong = Color(0xFF71717B),
-    textPrimary = Color(0xFFEDEDF2),
-    textSecondary = Color(0xFFA3A3AF),
-    textTertiary = Color(0xFF8E8E9A),
-    accent = Color(0xFF8B8BF5),
-    accentHover = Color(0xFF9C9CF7),
-    accentSoft = Color(0xFF23233D),
-    onAccent = Color(0xFFFFFFFF),
-    success = Color(0xFF3DBF85),
-    danger = Color(0xFFF2555A),
-    star = Color(0xFFF7B547),
-    accentSolid = Color(0xFF5B5BD6),
-    onSuccess = Color(0xFF0F0F12),
-    glow = Color(0xFF7B7BF0),
-    backdropPeak = Color(0xFF1E1E31),
-    raisedFill = Color(0xFF1C1C1F),
-    strokeTop = Color(0xFF27272A),
-    strokeBottom = Color(0xFF161619),
-    hairline = Color(0xFF222226),
-)
-
-/** Flat fill + one 1dp stroke (gradient strokeTop → strokeBottom). No shadows. */
+/** Flat fill + one 1dp stroke (strokeTop → strokeBottom). No shadows/glow. */
 object AppSurface {
     val strokeWidth = 1.dp
-    const val GLOW_ALPHA_LIGHT = 0.08f
-    const val GLOW_ALPHA_DARK = 0.18f
 }
 
 object AppMotion {
@@ -101,7 +51,17 @@ object AppMotion {
 }
 
 object AppRadius {
-    val sm = 6.dp
-    val md = 10.dp
-    val lg = 14.dp
+    val tag = 4.dp
+    val chip = 8.dp
+    val card = 16.dp
+    val full = 999.dp
+}
+
+object AppSize {
+    val input = 50.dp
+    val chip = 35.dp
+    val iconButton = 44.dp
+    val tag = 21.dp
+    val row = 52.dp
+    val checkbox = 20.dp
 }

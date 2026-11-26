@@ -27,11 +27,12 @@ use gpui_kit::component::{
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use crate::theme::{
-    Appearance, FONT_FAMILY, Palette, STAR_FILLED, Surface as _, TypeScale as _, backdrop, frame,
+    FONT_FAMILY, Palette, STAR_FILLED, Surface as _, TypeScale as _, backdrop, frame,
     hairline_divider, mix,
     motion::{self, Curve, Speed},
-    radius,
+    radius, size,
 };
+use crate::tokens::{self, surface};
 
 actions!(
     todo,
@@ -181,7 +182,6 @@ pub struct TodoScreen {
     /// Mirror of the core list, kept in sync by `_updates`.
     items: Vector<Todo>,
     filter: Filter,
-    appearance: Appearance,
     input: Entity<InputState>,
     error: Option<SharedString>,
 
@@ -242,7 +242,6 @@ impl TodoScreen {
             store,
             items,
             filter: Filter::All,
-            appearance: Appearance::Light,
             input,
             error: None,
             list_focus: cx.focus_handle(),
@@ -459,30 +458,21 @@ impl TodoScreen {
         cx.notify();
     }
 
-    fn toggle_appearance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.appearance = match self.appearance {
-            Appearance::Light => Appearance::Dark,
-            Appearance::Dark => Appearance::Light,
-        };
-        self.apply_component_theme(window, cx);
-        cx.notify();
-    }
-
-    /// Keeps gpui-component widgets (the text input, tooltips) in sync with our tokens.
+    /// Keeps gpui-component widgets (the text input, tooltips) in our palette.
     fn apply_component_theme(&self, window: &mut Window, cx: &mut App) {
-        let mode = match self.appearance {
-            Appearance::Light => ThemeMode::Light,
-            Appearance::Dark => ThemeMode::Dark,
-        };
-        Theme::change(mode, Some(window), cx);
-        let p = Palette::for_appearance(self.appearance);
+        Theme::change(ThemeMode::Dark, Some(window), cx);
+        let p = Palette::get();
         let theme = Theme::global_mut(cx);
         theme.font_family = FONT_FAMILY.into();
-        theme.font_size = px(15.);
+        theme.font_size = px(tokens::typescale::BODY.0);
         theme.foreground = p.text_primary;
-        theme.muted_foreground = p.text_tertiary;
-        theme.caret = p.accent;
-        theme.selection = p.accent.opacity(0.25);
+        theme.muted_foreground = p.text_tertiary; // placeholder
+        theme.caret = p.text_primary;
+        theme.selection = p.control.opacity(0.35);
+        theme.background = p.raised_fill;
+        theme.popover = p.raised_fill;
+        theme.popover_foreground = p.text_primary;
+        theme.border = p.hairline;
         window.refresh();
     }
 
@@ -558,7 +548,9 @@ enum DeleteTarget {
 }
 
 // ---------------------------------------------------------------------------------------
-// Views
+// Views — style measured from the reference (design/reference-spec.md):
+// black page, one surface (flat fill + 1pt gradient stroke), ghost controls with a
+// hairline, warm neutrals, accent only for brand / feature icons / starred / errors.
 // ---------------------------------------------------------------------------------------
 
 impl TodoScreen {
@@ -574,25 +566,31 @@ impl TodoScreen {
             h_flex()
                 .id(SharedString::from(format!("nav-{f:?}")))
                 .h(px(36.))
+                .rounded(radius::CHIP)
                 .when(compact, |el| el.w(px(40.)).justify_center())
-                .when(!compact, |el| el.px_2p5().gap_2p5())
-                .rounded(radius::MD)
+                .when(!compact, |el| el.px_3().gap_2p5())
                 .cursor_pointer()
-                .t_callout()
+                .t_secondary()
+                // Selected = a ghost chip on a surface, as in the reference; others are text.
                 .when(selected, |el| {
-                    el.bg(p.raised_fill).ghost(&p).text_color(p.accent)
+                    el.bg(p.raised_fill).ghost(&p).text_color(p.text_primary)
                 })
                 .when(!selected, |el| {
-                    el.text_color(p.text_secondary)
-                        .hover(move |s| s.bg(p.surface_hover).text_color(p.text_primary))
+                    el.border_1()
+                        .border_color(transparent_black())
+                        .text_color(p.text_secondary)
+                        .hover(move |s| s.bg(p.hover).text_color(p.text_primary))
                 })
-                .child(Icon::new(f.icon()).size(px(16.)))
+                .child(Icon::new(f.icon()).size(px(16.)).text_color(if selected {
+                    p.text_primary
+                } else {
+                    p.control
+                }))
                 .when(!compact, |el| {
                     el.child(div().flex_1().child(f.label())).child(
                         div()
                             .t_caption()
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(if selected { p.accent } else { p.text_tertiary })
+                            .text_color(p.text_secondary)
                             .child(count.to_string()),
                     )
                 })
@@ -606,82 +604,47 @@ impl TodoScreen {
                 }))
         });
 
-        let (mode_icon, mode_label) = match self.appearance {
-            Appearance::Light => (IconName::Moon, "Giao diện tối"),
-            Appearance::Dark => (IconName::Sun, "Giao diện sáng"),
-        };
-
         v_flex()
             .w(px(if compact { 64. } else { 248. }))
             .h_full()
             .flex_shrink_0()
-            .relative()
-            .bg(p.sidebar)
+            .bg(p.background)
             .hairline_right(&p)
-            .when(compact, |el| el.items_center().px_3())
-            .when(!compact, |el| el.px_3())
-            .py_4()
+            .px_3()
+            .when(compact, |el| el.items_center())
+            .pt_6()
+            .pb_4()
             .gap_1()
             .child(
+                // Brand like the reference wordmark: cream word + accent word, serif.
                 h_flex()
-                    .gap_2p5()
                     .when(!compact, |el| el.px_2())
-                    .pb_5()
-                    .child(
-                        div()
-                            .size(px(28.))
-                            .rounded(px(8.))
-                            .primary(&p)
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .child(
-                                Icon::new(IconName::Check)
-                                    .size(px(16.))
-                                    .text_color(p.on_accent),
-                            ),
-                    )
+                    .pb_6()
+                    .t_brand()
+                    .when(compact, |el| {
+                        el.child(div().text_color(p.accent).child("V"))
+                    })
                     .when(!compact, |el| {
-                        el.child(div().t_brand().child("Việc cần làm"))
+                        el.child(div().text_color(p.text_primary).child("Việc\u{00A0}"))
+                            .child(div().text_color(p.accent).child("cần làm"))
                     }),
             )
             .when(!compact, |el| {
                 el.child(
                     div()
                         .px_2()
-                        .pb_1()
+                        .pb_2()
                         .t_overline()
                         .text_color(p.text_tertiary)
-                        .child("DANH SÁCH"),
+                        .child(tracked("Danh sách")),
                 )
             })
             .children(nav)
             .child(div().flex_1())
-            .child(
-                h_flex()
-                    .id("appearance")
-                    .h(px(36.))
-                    .when(compact, |el| el.w(px(40.)).justify_center())
-                    .when(!compact, |el| el.px_2p5().gap_2p5())
-                    .rounded(radius::MD)
-                    .cursor_pointer()
-                    .t_callout()
-                    .text_color(p.text_secondary)
-                    .hover(move |s| s.bg(p.surface_hover).text_color(p.text_primary))
-                    .child(Icon::new(mode_icon).size(px(16.)))
-                    .when(!compact, |el| el.child(mode_label))
-                    .when(compact, |el| {
-                        el.tooltip(move |window, cx| Tooltip::new(mode_label).build(window, cx))
-                    })
-                    .on_click(
-                        cx.listener(|this, _, window, cx| this.toggle_appearance(window, cx)),
-                    ),
-            )
             .when(!compact, |el| {
                 el.child(
                     div()
-                        .px_2p5()
-                        .pt_2()
+                        .px_2()
                         .t_caption()
                         .text_color(p.text_tertiary)
                         .child(format!("Rust core v{} · GPUI", env!("CARGO_PKG_VERSION"))),
@@ -695,7 +658,7 @@ impl TodoScreen {
         let remaining = total - done;
         let tween = self.progress;
 
-        let bar_fill = div().h_full().rounded_full().bg(p.accent);
+        let bar_fill = div().h_full().rounded_full().bg(p.text_primary);
         let bar_fill = if tween.generation == 0 || motion::reduced() {
             bar_fill.w(relative(tween.to)).into_any_element()
         } else {
@@ -712,7 +675,7 @@ impl TodoScreen {
             .when(compact, |el| el.w_full())
             .when(!compact, |el| el.w(px(200.)))
             .gap_2()
-            .pb_1()
+            .pb_2()
             .child(
                 h_flex()
                     .justify_between()
@@ -721,14 +684,13 @@ impl TodoScreen {
                     .child("Tiến độ")
                     .child(
                         div()
-                            .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_primary)
                             .child(format!("{:.0}%", tween.to * 100.)),
                     ),
             )
             .child(
                 div()
-                    .h(px(6.))
+                    .h(px(4.))
                     .w_full()
                     .rounded_full()
                     .bg(p.hairline)
@@ -737,22 +699,26 @@ impl TodoScreen {
 
         let title = v_flex()
             .gap_1()
-            .child(div().t_display().child(self.filter.label()))
             .child(
                 div()
-                    .t_callout()
-                    .font_weight(FontWeight::NORMAL)
+                    .t_display()
+                    .text_color(p.text_primary)
+                    .child(self.filter.label()),
+            )
+            .child(
+                div()
+                    .t_secondary()
                     .text_color(p.text_secondary)
                     .child(format!("{remaining} việc còn lại · {done} đã xong")),
             );
 
         v_flex()
-            .gap_1()
+            .gap_2()
             .child(
                 div()
                     .t_overline()
-                    .text_color(p.text_tertiary)
-                    .child(vietnamese_date()),
+                    .text_color(p.text_secondary)
+                    .child(tracked(&vietnamese_date())),
             )
             .map(|el| {
                 if compact {
@@ -778,76 +744,71 @@ impl TodoScreen {
     ) -> impl IntoElement {
         let focused = self.input.read(cx).focus_handle(cx).is_focused(window);
         let empty = self.input.read(cx).value().trim().is_empty();
-        let border = if self.error.is_some() {
-            p.danger
+        let h = size::INPUT;
+        // Focus = the 1pt stroke becomes `control`; error = `accent`. Nothing else changes.
+        let stroke = if self.error.is_some() {
+            Some(p.accent)
         } else if focused {
-            p.accent
+            Some(p.control)
         } else {
-            p.border
+            None
         };
 
         v_flex()
             .gap_2()
             .child(
-                frame(
-                    &p,
-                    px(28.),
-                    (focused || self.error.is_some()).then_some(border),
-                )
-                .child(
+                frame(&p, px(h / 2.), stroke).child(
                     h_flex()
                         .key_context("TodoComposer")
                         .on_action(cx.listener(|this, _: &FocusList, window, cx| {
                             this.focus_list(window, cx)
                         }))
-                        .h(px(54.))
+                        .h(px(h - 2.))
                         .pl_5()
                         .pr_1p5()
                         .gap_3()
-                        .raised_fill(&p, px(28.))
-                        .child(Icon::new(IconName::Plus).size(px(18.)).text_color(p.accent))
+                        .raised_fill(&p, px(h / 2.))
+                        .child(
+                            Icon::new(IconName::Plus)
+                                .size(px(18.))
+                                .text_color(p.control),
+                        )
                         .child(
                             div()
                                 .flex_1()
+                                .t_body()
                                 .child(Input::new(&self.input).appearance(false)),
                         )
                         .child(
                             h_flex()
                                 .id("add")
-                                .h(px(42.))
+                                .h(px(36.))
                                 .px_4()
-                                .gap_2()
                                 .rounded_full()
-                                .t_callout()
-                                // Disabled = same shape as a ghost (hairline, muted label), no fill.
+                                .t_secondary()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                // Disabled = ghost with a tertiary label; enabled = cream fill.
                                 .when(empty, |el| el.primary_disabled(&p).cursor_default())
                                 .when(!empty, |el| {
                                     el.primary(&p)
+                                        .border_1()
+                                        .border_color(p.text_primary)
                                         .cursor_pointer()
-                                        .hover(move |s| s.bg(p.accent_hover))
+                                        .hover(|s| s.opacity(0.9))
                                         .on_click(
                                             cx.listener(|this, _, window, cx| this.add(window, cx)),
                                         )
                                 })
-                                .child("Thêm")
-                                .child(
-                                    div()
-                                        .px_1()
-                                        .rounded(px(4.))
-                                        .when(!empty, |el| el.bg(white().opacity(0.18)))
-                                        .when(empty, |el| el.ghost(&p))
-                                        .t_caption()
-                                        .child("↵"),
-                                ),
+                                .child("Thêm"),
                         ),
                 ),
             )
             .when_some(self.error.clone(), |el, err| {
                 el.child(
                     div()
-                        .px_1()
+                        .px_5()
                         .t_caption()
-                        .text_color(p.danger)
+                        .text_color(p.accent)
                         .child(err)
                         .with_animation(
                             "error",
@@ -873,10 +834,10 @@ impl TodoScreen {
         let leaving = self.leaving.contains(&id);
         let (toggle, star) = (self.store.clone(), self.store.clone());
 
-        // Checkbox ------------------------------------------------------------------
+        // Checkbox: open = 1pt ring in `control` (>= 3:1); done = cream fill + black check.
         let checkbox = div()
             .id(SharedString::from(format!("check-{id}")))
-            .size(px(20.))
+            .size(px(size::CHECKBOX))
             .flex_shrink_0()
             .rounded_full()
             .flex()
@@ -890,7 +851,7 @@ impl TodoScreen {
         let checkbox = if todo.done {
             let check = Icon::new(IconName::Check)
                 .size(px(13.))
-                .text_color(p.on_success);
+                .text_color(p.on_primary);
             match row_motion {
                 Some(RowMotion::Done(g)) => checkbox
                     .child(check.with_animation(
@@ -901,60 +862,65 @@ impl TodoScreen {
                     .with_animation(
                         eid("check-fill", id, g),
                         motion::animation(Speed::Base, Curve::Standard),
-                        move |el, d| el.bg(mix(p.surface, p.success, d)),
+                        move |el, d| el.bg(mix(p.raised_fill, p.text_primary, d)),
                     )
                     .into_any_element(),
-                _ => checkbox.bg(p.success).child(check).into_any_element(),
+                _ => checkbox.bg(p.text_primary).child(check).into_any_element(),
             }
         } else {
-            // Ghost ring like the reference controls; 2px borderStrong to meet 3:1.
             checkbox
-                .border_2()
-                .border_color(p.border_strong)
-                .hover(move |s| s.border_color(p.accent)) // edge-ok: checkbox ring (3:1), hover affordance
+                .border_1()
+                .border_color(p.control)
+                .hover(move |s| s.border_color(p.text_primary)) // edge-ok: checkbox ring hover
                 .into_any_element()
         };
 
-        // Title ---------------------------------------------------------------------
         let title = div()
             .flex_1()
             .min_w_0()
             .truncate()
             .t_body()
-            .when(todo.done, |el| el.line_through())
-            .child(todo.title.clone());
+            .when(todo.done, |el| el.line_through());
         let title = match (todo.done, row_motion) {
             (true, Some(RowMotion::Done(g))) => title
+                .child(todo.title.clone())
                 .with_animation(
                     eid("title", id, g),
                     motion::animation(Speed::Base, Curve::Standard),
-                    move |el, d| el.text_color(mix(p.text_primary, p.text_tertiary, d)),
+                    move |el, d| el.text_color(mix(p.text_primary, p.text_secondary, d)),
                 )
                 .into_any_element(),
-            (true, _) => title.text_color(p.text_tertiary).into_any_element(),
-            (false, _) => title.text_color(p.text_primary).into_any_element(),
+            (true, _) => title
+                .text_color(p.text_secondary)
+                .child(todo.title.clone())
+                .into_any_element(),
+            (false, _) => title
+                .text_color(p.text_primary)
+                .child(todo.title.clone())
+                .into_any_element(),
         };
 
-        // Actions: only rendered when they can be seen (no invisible click targets) ---
+        // Actions are only rendered when they can be seen (no invisible click targets).
         let show_star = todo.important || hovered || selected;
         let show_delete = hovered || selected;
-        let icon_button = |name: &str, hover: Hsla| {
+        let icon_button = |name: &str| {
             div()
                 .id(SharedString::from(format!("{name}-{id}")))
-                .size(px(30.))
+                .size(px(32.))
                 .flex_shrink_0()
-                .rounded(radius::SM)
+                .rounded(radius::CHIP)
                 .flex()
                 .items_center()
                 .justify_center()
                 .cursor_pointer()
-                .hover(move |s| s.bg(p.background).text_color(hover))
+                .text_color(p.control)
+                .hover(move |s| s.bg(p.hover).text_color(p.text_primary))
         };
         let star_icon = if todo.important {
             let icon = Icon::default()
                 .path(STAR_FILLED)
                 .size(px(16.))
-                .text_color(p.star);
+                .text_color(p.accent);
             match row_motion {
                 Some(RowMotion::Star(g)) => icon
                     .with_animation(
@@ -966,25 +932,21 @@ impl TodoScreen {
                 _ => icon.into_any_element(),
             }
         } else {
-            Icon::new(IconName::Star)
-                .size(px(16.))
-                .text_color(p.text_tertiary)
-                .into_any_element()
+            Icon::new(IconName::Star).size(px(16.)).into_any_element()
         };
         let star_label = if todo.important {
             "Bỏ gắn sao (S)"
         } else {
             "Gắn sao (S)"
         };
-        let star_button = icon_button("star", p.star)
+        let star_button = icon_button("star")
             .tooltip(move |window, cx| Tooltip::new(star_label).build(window, cx))
             .child(star_icon)
             .on_click(move |_, _, cx| {
                 cx.stop_propagation();
                 let _ = star.toggle_important(id);
             });
-        let delete_button = icon_button("remove", p.danger)
-            .text_color(p.text_tertiary)
+        let delete_button = icon_button("remove")
             .tooltip(|window, cx| Tooltip::new("Xoá (Delete)").build(window, cx))
             .child(Icon::new(IconName::Trash).size(px(16.)))
             .on_click(cx.listener(move |this, _, _, cx| {
@@ -992,31 +954,28 @@ impl TodoScreen {
                 this.delete(DeleteTarget::One(id), cx);
             }));
 
-        // Row -----------------------------------------------------------------------
         let row = h_flex()
             .id(SharedString::from(format!("row-{id}")))
             .relative()
-            .h(px(52.))
+            .h(px(size::ROW))
             .flex_shrink_0()
-            .overflow_hidden()
             .pl_4()
             .pr_2()
             .gap_3()
-            .when(selected, |el| el.bg(p.accent_soft.opacity(0.6)))
-            .when(!selected, |el| el.hover(move |s| s.bg(p.surface_hover)))
             .when(selected, |el| {
-                // Keyboard focus indicator: accent bar on the leading edge.
-                el.child(
+                // Keyboard focus: hover tone + a cream bar on the leading edge.
+                el.bg(p.hover).child(
                     div()
                         .absolute()
                         .left_0()
                         .top_2()
                         .bottom_2()
-                        .w(px(3.))
-                        .rounded_r(px(2.))
-                        .bg(p.accent),
+                        .w(px(2.))
+                        .rounded_r(px(1.))
+                        .bg(p.text_primary),
                 )
             })
+            .when(!selected, |el| el.hover(move |s| s.bg(p.hover)))
             .on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
                 if *hovered {
                     this.hovered = Some(id);
@@ -1037,15 +996,15 @@ impl TodoScreen {
             .when(show_delete, |el| el.child(delete_button))
             // Keep the trailing edge stable when actions are hidden.
             .when(!show_star, |el| {
-                el.child(div().size(px(30.)).flex_shrink_0())
+                el.child(div().size(px(32.)).flex_shrink_0())
             })
             .when(!show_delete, |el| {
-                el.child(div().size(px(30.)).flex_shrink_0())
+                el.child(div().size(px(32.)).flex_shrink_0())
             });
 
-        // The etched divider belongs to the row, inset to the text column (16 + 20 + 12),
+        // The hairline belongs to the row (inset to the text column: 16 + 20 + 12),
         // so it enters and leaves together with the row.
-        let row_h = if first { 52. } else { 54. };
+        let row_h = size::ROW + if first { 0. } else { surface::STROKE_WIDTH };
         let row = v_flex()
             .relative()
             .flex_shrink_0()
@@ -1057,10 +1016,8 @@ impl TodoScreen {
             return row
                 .with_animation(
                     eid("leave", id, 0),
-                    // Standard (not accelerate): an accelerate curve "waits" then pops,
-                    // and the row turned invisible before its height collapsed.
+                    // Standard (not accelerate): accelerate "waits" then pops (LESSONS B2).
                     motion::animation(Speed::Base, Curve::Standard),
-                    // Fade out in the first half, collapse height over the whole duration.
                     move |el, d| el.opacity((1. - d * 2.).max(0.)).h(px(row_h * (1. - d))),
                 )
                 .into_any_element();
@@ -1085,16 +1042,17 @@ impl TodoScreen {
         let (empty_title, empty_body, empty_icon) = self.filter.empty_copy();
         let has_done = self.count(Filter::Completed) > 0;
 
-        let text_button = |id: &'static str, label: &'static str, hover: Hsla| {
+        let text_button = |id: &'static str, label: &'static str| {
             div()
                 .id(id)
-                .px_2()
+                .px_2p5()
                 .py_1()
-                .rounded(radius::SM)
+                .rounded(radius::CHIP)
                 .cursor_pointer()
-                .t_callout()
+                .t_caption()
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(p.text_secondary)
-                .hover(move |s| s.bg(p.surface_hover).text_color(hover))
+                .hover(move |s| s.bg(p.hover).text_color(p.text_primary))
                 .child(label)
         };
 
@@ -1117,17 +1075,18 @@ impl TodoScreen {
                             .gap_2()
                             .cursor_pointer()
                             .t_overline()
-                            .text_color(p.text_tertiary)
-                            .hover(move |s| s.text_color(p.text_secondary))
+                            .text_color(p.text_secondary)
+                            .hover(move |s| s.text_color(p.text_primary))
                             .child(
                                 Icon::new(if open {
                                     IconName::ChevronDown
                                 } else {
                                     IconName::ChevronRight
                                 })
-                                .size(px(14.)),
+                                .size(px(14.))
+                                .text_color(p.control),
                             )
-                            .child(format!("ĐÃ XONG · {}", done.len()))
+                            .child(tracked(&format!("Đã xong · {}", done.len())))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.show_completed = !this.show_completed;
                                 cx.notify();
@@ -1160,12 +1119,13 @@ impl TodoScreen {
             .into_any_element()
         };
 
-        frame(&p, radius::LG, list_focused.then_some(p.accent)).child(
+        // Keyboard focus = the card's 1pt stroke becomes `control` (same as the input).
+        frame(&p, radius::CARD, list_focused.then_some(p.control)).child(
             v_flex()
                 .id("todo-list")
                 .track_focus(&self.list_focus)
                 .key_context("TodoList")
-                // Any pointer use inside the list hides the keyboard focus ring again.
+                // Any pointer use inside the list hides the keyboard focus indicator again.
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, _, _, cx| {
@@ -1192,7 +1152,7 @@ impl TodoScreen {
                         this.delete(DeleteTarget::One(id), cx);
                     }
                 }))
-                .raised_fill(&p, radius::LG)
+                .raised_fill(&p, radius::CARD)
                 .overflow_hidden()
                 .when(is_empty, |el| {
                     el.child(
@@ -1202,21 +1162,26 @@ impl TodoScreen {
                             .gap_3()
                             .child(
                                 div()
-                                    .size(px(48.))
+                                    .size(px(size::ICON_BUTTON))
                                     .rounded_full()
-                                    .bg(p.accent_soft)
+                                    .ghost(&p)
                                     .flex()
                                     .items_center()
                                     .justify_center()
                                     .child(
-                                        Icon::new(empty_icon).size(px(22.)).text_color(p.accent),
+                                        Icon::new(empty_icon).size(px(20.)).text_color(p.accent),
                                     ),
                             )
-                            .child(div().pt_1().t_title().child(empty_title))
                             .child(
                                 div()
-                                    .t_callout()
-                                    .font_weight(FontWeight::NORMAL)
+                                    .pt_1()
+                                    .t_title()
+                                    .text_color(p.text_primary)
+                                    .child(empty_title),
+                            )
+                            .child(
+                                div()
+                                    .t_secondary()
                                     .text_color(p.text_secondary)
                                     .child(empty_body),
                             )
@@ -1238,7 +1203,7 @@ impl TodoScreen {
                         .child(
                             div()
                                 .t_caption()
-                                .text_color(p.text_tertiary)
+                                .text_color(p.text_secondary)
                                 .child(format!("{} công việc", active.len() + done.len())),
                         )
                         .child(
@@ -1247,25 +1212,22 @@ impl TodoScreen {
                                 // Developer affordance: hidden in release builds.
                                 .when(cfg!(debug_assertions), |el| {
                                     let store = self.store.clone();
-                                    el.child(
-                                        text_button("samples", "Thêm việc mẫu", p.accent).on_click(
-                                            cx.listener(move |this, _, _, cx| {
-                                                for title in SAMPLE_TASKS {
-                                                    let _ = store.add(title);
-                                                }
-                                                this.set_filter(Filter::All);
-                                                cx.notify();
-                                            }),
-                                        ),
-                                    )
+                                    el.child(text_button("samples", "Thêm việc mẫu").on_click(
+                                        cx.listener(move |this, _, _, cx| {
+                                            for title in SAMPLE_TASKS {
+                                                let _ = store.add(title);
+                                            }
+                                            this.set_filter(Filter::All);
+                                            cx.notify();
+                                        }),
+                                    ))
                                 })
                                 .when(has_done, |el| {
-                                    el.child(
-                                        text_button("clear", "Xoá việc đã xong", p.danger)
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.delete(DeleteTarget::Completed, cx)
-                                            })),
-                                    )
+                                    el.child(text_button("clear", "Xoá việc đã xong").on_click(
+                                        cx.listener(|this, _, _, cx| {
+                                            this.delete(DeleteTarget::Completed, cx)
+                                        }),
+                                    ))
                                 }),
                         ),
                 ),
@@ -1276,31 +1238,41 @@ impl TodoScreen {
         let toast = self.toast.as_ref()?;
         let inner = h_flex()
             .gap_4()
-            .pl_4()
+            .pl_5()
             .pr_1p5()
             .py_1p5()
-            .raised_fill(&p, radius::MD)
+            .raised_fill(&p, px(size::INPUT / 2.))
+            .t_secondary()
             .text_color(p.text_primary)
-            .t_callout()
             .child(toast.message.clone())
             .when(toast.removal.is_some(), |el| {
                 el.child(
                     h_flex()
                         .id("undo")
                         .gap_2()
-                        .px_2p5()
+                        .px_3()
                         .py_1p5()
-                        .rounded(radius::SM)
+                        .rounded_full()
                         .cursor_pointer()
-                        .text_color(p.accent)
-                        .hover(move |s| s.bg(p.surface_hover))
-                        .child(Icon::new(IconName::Undo2).size(px(14.)))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.text_primary)
+                        .hover(move |s| s.bg(p.hover))
+                        .child(
+                            Icon::new(IconName::Undo2)
+                                .size(px(14.))
+                                .text_color(p.control),
+                        )
                         .child("Hoàn tác")
-                        .child(div().t_caption().opacity(0.7).child("Ctrl Z"))
+                        .child(
+                            div()
+                                .t_caption()
+                                .text_color(p.text_tertiary)
+                                .child("Ctrl Z"),
+                        )
                         .on_click(cx.listener(|this, _, _, cx| this.undo(cx))),
                 )
             });
-        let card = frame(&p, radius::MD, None)
+        let card = frame(&p, px(size::INPUT / 2.), None)
             .relative()
             .child(inner)
             .with_animation(
@@ -1322,7 +1294,7 @@ impl TodoScreen {
 
 impl Render for TodoScreen {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = Palette::for_appearance(self.appearance);
+        let p = Palette::get();
         let width = window.viewport_size().width;
         let compact_sidebar = width < px(900.);
         let compact_header = width < px(760.);
@@ -1353,9 +1325,9 @@ impl Render for TodoScreen {
                                 .mx_auto()
                                 .when(compact_sidebar, |el| el.px_6())
                                 .when(!compact_sidebar, |el| el.px_10())
-                                .pt_10()
+                                .pt_12()
                                 .pb_24()
-                                .gap_6()
+                                .gap_8()
                                 .child(self.render_header(p, compact_header))
                                 .child(self.render_composer(p, window, cx))
                                 .child(self.render_list(p, window, cx)),
@@ -1364,6 +1336,23 @@ impl Render for TodoScreen {
                     .children(self.render_toast(p, cx)),
             )
     }
+}
+
+/// GPUI has no letter-spacing, so the reference's wide uppercase labels insert a hair
+/// space (U+200A) between letters. iOS/Android use real tracking instead.
+fn tracked(text: &str) -> String {
+    let upper = text.to_uppercase();
+    let mut out = String::with_capacity(upper.len() * 4);
+    for (i, ch) in upper.chars().enumerate() {
+        if i > 0 {
+            out.push('\u{200A}');
+        }
+        out.push(ch);
+        if ch == ' ' {
+            out.push('\u{200A}');
+        }
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------
