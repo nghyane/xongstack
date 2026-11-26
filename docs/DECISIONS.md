@@ -28,10 +28,10 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Sáng và tối từ cùng vai trò**, theo hệ thống, đổi được lúc chạy.
 - **Ít khung**: tấm nội dung không viền (vòng 1px bằng bóng), không ô/nút có viền trên màn hình chính, Kbd là nền mờ không viền.
 - **Chiều sâu bằng tông màu**: canvas → surface → raised. **Bóng chỉ cho lớp nổi** (ô nhập nổi, toast, bảng lệnh, menu, hàng đang sửa).
-- **Ô nhập là viên nang nổi ở đáy**, cùng keyline với danh sách; luôn trong tầm tay khi cuộn.
+- **Ô nhập nền nhạt, focus thì nổi lên** (desktop, ngay trên danh sách — xem Bố cục); mobile là viên nang nổi ở đáy (tầm ngón cái). Cùng keyline với danh sách.
 - **Tiến độ là bánh tròn nhỏ, không phải cung tròn.** — Cung 25% trông như biểu tượng đang tải.
 - **Danh sách không bọc card, không kẻ dòng**; hover/chọn là nền bo của cả dòng.
-- **Một font (Inter), không viết hoa giãn chữ.** — GPUI không có letter-spacing; chèn ký tự để giả lập là mẹo.
+- **Một font (Be Vietnam Pro), không viết hoa giãn chữ.** — GPUI không có letter-spacing; chèn ký tự để giả lập là mẹo.
 - **Trạng thái không chỉ bằng màu**: sao tô đặc, checkbox có ✓, việc xong gạch ngang.
 - **Font phải đủ tiếng Việt.** — `check-design.py` kiểm 134 ký tự.
 

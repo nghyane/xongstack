@@ -2,6 +2,18 @@
 
 Đọc trước: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (code ở đâu), [docs/DESIGN.md](docs/DESIGN.md) (ngôn ngữ thiết kế, component), [docs/BRAND.md](docs/BRAND.md) (thương hiệu xong, giọng văn), [docs/DECISIONS.md](docs/DECISIONS.md) (đừng lặp lỗi cũ). Mỗi app có `AGENTS.md` riêng.
 
+## Cách làm việc (mọi việc, mọi lần)
+
+1. **Đọc đúng yêu cầu.** Tách: người dùng *nói gì*, *muốn đạt gì*, mình *đang đoán gì*. Phạm vi thay đổi = phạm vi yêu cầu: hỏi về một nút thì không đổi cả style. Câu hỏi thì trả lời trước.
+2. **Hỏi khi lựa chọn đắt hoặc khó lùi** (bỏ một khả năng, đổi hướng thiết kế, xoá dữ liệu, push). Còn lại tự chọn mặc định hợp lý và nói rõ đã chọn gì.
+3. **Viết spec trước code** khi việc lớn hơn một chỗ sửa. Vá theo từng lời chê làm style trộn.
+4. **Phản hồi là triệu chứng.** Hỏi "vì sao lỗi này *có thể* xảy ra?", sửa ở tầng sở hữu, tìm mọi chỗ cùng gốc (kể cả helper dùng chung). Một vùng bị chê lần hai → dừng vá, làm lại từ spec.
+5. **Kiểm bằng bằng chứng đúng tầm câu nói**: build mới, ảnh kích thước thật, cả hai theme, đo đủ RGB. Điều kiểm được thì kiểm, không trả lời theo trí nhớ.
+6. **Báo cáo trung thực**: kết quả trước; đã kiểm gì, *chưa* kiểm gì; không tự chấm điểm khi chưa có chuẩn so.
+7. **Quyết định đổi → sửa đúng dòng cũ** trong `docs/DECISIONS.md`, không để hai luật mâu thuẫn.
+
+Chi tiết và lỗi thật đằng sau từng mục: skill `working-method`, `ui-design`, `ui-architecture`, `ui-review` (`.claude/skills/`).
+
 ## Nguyên tắc
 
 1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu"). Lỗi hiển thị lặp ở nhiều nơi → sửa component hoặc token, không vá màn hình.
