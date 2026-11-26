@@ -51,7 +51,7 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 | Tài liệu | Trả lời câu hỏi |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Code nằm ở đâu, dữ liệu chảy thế nào, muốn đổi X thì sửa file nào |
-| [docs/BRAND.md](docs/BRAND.md) | Thương hiệu xong: logo, màu chanh, chữ, giọng văn, tài sản |
+| [docs/BRAND.md](docs/BRAND.md) | Thương hiệu xong: logo, màu ngọc, chữ, giọng văn, tài sản |
 | [docs/DESIGN.md](docs/DESIGN.md) | Ngôn ngữ thiết kế: nguyên tắc, màu sáng/tối, chữ, keyline, component, UX |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Các quyết định đã chốt và lý do (đừng làm lại lỗi cũ) |
 | [AGENTS.md](AGENTS.md) | Quy trình làm việc + cách tự kiểm chứng (cho người và agent) |

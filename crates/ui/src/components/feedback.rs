@@ -170,7 +170,7 @@ impl RenderOnce for Toast {
 }
 
 /// Empty list: icon in a soft circle, title, hint, optional action. `celebrate()` swaps
-/// the icon for the lime brand mark — the "everything is done" moment.
+/// the icon for the done dot (`done` colour) — the "everything is done" moment.
 #[derive(IntoElement)]
 pub struct EmptyState {
     icon: IconName,
@@ -219,9 +219,7 @@ impl RenderOnce for EmptyState {
             .py(px(layout::SECTION_GAP * 3.))
             .gap(px(layout::STACK))
             .child(div().mb(px(layout::STACK)).child(if self.celebrate {
-                BrandMark::new(layout::EMPTY_ICON)
-                    .identity()
-                    .into_any_element()
+                BrandMark::new(layout::EMPTY_ICON).into_any_element()
             } else {
                 div()
                     .size(px(layout::EMPTY_ICON))

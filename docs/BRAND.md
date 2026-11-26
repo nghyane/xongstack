@@ -4,7 +4,7 @@
 
 ## Ý tưởng
 
-Khoảnh khắc đáng giá nhất của một app việc cần làm là lúc **tick xong**. Mọi thứ của thương hiệu xoay quanh khoảnh khắc đó: tên là nó, logo là nó, màu duy nhất chỉ xuất hiện ở nó.
+Khoảnh khắc đáng giá nhất của một app việc cần làm là lúc **tick xong**. Mọi thứ của thương hiệu xoay quanh khoảnh khắc đó: tên là nó, logo là nó, màu duy nhất (**ngọc**) chỉ xuất hiện ở nó.
 
 - **Tên:** `xong` — viết thường trong logo; trong câu viết "Xong".
 - **Khẩu hiệu:** *Việc gì cũng xong.*
@@ -16,11 +16,10 @@ Hình tròn có dấu ✓: chính là checkbox đã tick, phóng to. Sản phẩ
 
 | Biến thể | Dùng khi | Màu |
 |---|---|---|
-| Theo theme (`BrandMark::new`) | cùng hình với checkbox đã tick (không đặt cạnh tên app) | sáng: tròn mực + ✓ chanh · tối: tròn chanh + ✓ mực (`done` / `onDone`) |
-| Nhận diện (`BrandMark::new().identity()`) | icon app, ăn mừng "Xong hết rồi", tài liệu | tròn chanh + ✓ mực (`brand` / `onBrand`) |
+| Chấm xong (`BrandMark`) | ăn mừng "Xong hết rồi" — cùng hình, cùng màu với checkbox đã tick | `done` / `onDone`: sáng = ngọc + ✓ trắng · tối = ngọc sáng + ✓ đậm |
 | Wordmark trong app | thanh trên | chỉ chữ `xong` (Be Vietnam Pro SemiBold) — **không** kèm chấm xong |
 | Wordmark tài liệu | README, store, slide | chấm xong + `xong` (`wordmark-*.png`) |
-| Icon ứng dụng | launcher, store | squircle mực, chấm xong 52%, ✓ 60% của chấm |
+| Icon ứng dụng | launcher, store | squircle ngọc, chấm xong trắng 52%, ✓ ngọc 60% của chấm |
 
 Không: đổi màu chấm, thêm viền/bóng/gradient, xoay, đặt chữ khác cạnh mark, kéo giãn.
 
@@ -30,12 +29,13 @@ Không: đổi màu chấm, thêm viền/bóng/gradient, xoay, đặt chữ khá
 
 | Tên | Giá trị | Vai trò token | Dùng |
 |---|---|---|---|
-| **Chanh** | #CCF54A | `brand` | màu của "xong": icon, logo, ăn mừng — **chỉ làm nền**, nội dung trên nó là mực |
-| **Mực** | #0A0A0B | `onBrand` | chữ/dấu trên chanh, nền icon app |
-| Xong · sáng | #18181B + ✓ chanh | `done` / `onDone` | checkbox đã tick, bánh tiến độ (theme sáng) |
-| Xong · tối | #CCF54A + ✓ #111113 | `done` / `onDone` | checkbox đã tick, bánh tiến độ (theme tối) |
+| **Ngọc** | #2C7A5A | `brand`, `done` (sáng) | icon app; checkbox đã tick, bánh tiến độ, ăn mừng (theme sáng, ✓ trắng) |
+| Ngọc sáng | #4FAE86 | `done` (tối) | như trên ở theme tối (✓ #0B1A12) |
+| Mực | #18181B | `accent` | nút chính, focus — phần đơn sắc của giao diện |
 
-Phần còn lại của giao diện đơn sắc (`docs/DESIGN.md`). Chanh trên nền trắng chỉ 1.26:1, nên **không bao giờ** dùng chanh làm chữ, đường mảnh hay viền trên nền sáng. Đó là lý do có cặp `done`, đổi chỗ theo theme mà vẫn ≥ 15:1 ở cả hai.
+Phần còn lại của giao diện đơn sắc (`docs/DESIGN.md`). Ngọc là màu **trầm**: độ bão hoà ~0.45, độ sáng trung bình, tương phản 5.2:1 trên trắng và 6.9:1 trên nền tối — đủ rõ, không chói. Nó là màu của "xong" (xanh = hoàn thành), quý và êm như ngọc.
+
+*Lịch sử:* bản đầu dùng **chanh** #CCF54A (neon, bão hoà 0.9) ghép mực: bị đánh giá là chói — cặp neon/đen là ngôn ngữ của nước tăng lực, không phải của "nhẹ đầu". Các phương án đã so: [done-colour-options.png](../design/brand/done-colour-options.png).
 
 ## Chữ
 
@@ -58,9 +58,9 @@ Quy tắc: câu ngắn; động từ trước; không chấm than; không emoji;
 
 ## Chuyển động đặc trưng
 
-Khoảnh khắc "xong": nền checkbox chuyển sang `done`, dấu ✓ bật lên (spring), chữ mờ và gạch ngang, việc đứng yên ~640ms rồi mới vào nhóm "Đã xong". Khi danh sách "Đang làm" trống vì đã xong hết, chấm xong lớn xuất hiện (ăn mừng).
+Khoảnh khắc "xong": nền checkbox chuyển sang ngọc (`done`), dấu ✓ bật lên (spring), chữ mờ và gạch ngang, việc đứng yên ~640ms rồi mới vào nhóm "Đã xong". Khi danh sách "Đang làm" trống vì đã xong hết, chấm xong ngọc lớn xuất hiện (ăn mừng).
 
 ## Tài sản
 
 `python3 -I tools/brand.py` dựng lại toàn bộ từ `design/tokens.json` và font trong repo:
-`design/brand/mark.svg`, `app-icon.svg`, `app-icon-1024.png`, `wordmark-light.png`, `wordmark-dark.png`, `brand-sheet.png`. Đổi màu thương hiệu = đổi token rồi chạy lại script, không sửa ảnh tay.
+`design/brand/mark.svg`, `app-icon.svg`, `app-icon-1024.png`, `app-icon-ios-1024.png` (→ iOS AppIcon), `wordmark-light.png`, `wordmark-dark.png`, `brand-sheet.png`, và icon launcher Android (`ic_launcher_foreground.xml`, `ic_launcher.xml`). Đổi màu thương hiệu = đổi token rồi chạy lại script, không sửa ảnh tay.

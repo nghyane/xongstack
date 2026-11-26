@@ -165,7 +165,7 @@ struct TodoListScreen: View {
     }
 
     /// The composer is always in reach right below, so (like desktop) no button here.
-    /// "Đang làm" with work done celebrates with the lime brand mark.
+    /// "Đang làm" with work done celebrates with the done dot.
     private var emptyState: some View {
         let (title, message, icon) = state.filter.emptyState
         return DSEmptyState(
@@ -498,7 +498,7 @@ private struct RenameField: View {
     .preferredColorScheme(.dark)
 }
 
-/// "Đang làm" with everything done: the lime brand mark celebrates.
+/// "Đang làm" with everything done: the done dot celebrates.
 private func celebratingPreviewModel() -> TodoListScreenViewModel {
     let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock(items: [
         .init(id: 1, title: "Đọc kiến trúc Element X", done: true, important: false),

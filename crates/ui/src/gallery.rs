@@ -113,7 +113,7 @@ impl Render for Gallery {
                             .child(Checkbox::new(901, false))
                             .child(Checkbox::new(902, true))
                             .child(BrandMark::new(20.))
-                            .child(BrandMark::new(20.).identity())
+                            .child(BrandMark::new(32.))
                             .child(ProgressRing::new(0.))
                             .child(ProgressRing::new(0.33))
                             .child(ProgressRing::new(0.75))

@@ -12,7 +12,7 @@ use crate::tokens::icon;
 /// Round checkbox — the brand moment.
 /// - Open: 1.5px ring in `control`. Hover previews the result: ring turns `text` and a
 ///   faint check appears, so it reads "click to finish".
-/// - Done: `done` fill + bold `on_done` check (black + lime in light, lime + black in dark),
+/// - Done: `done` fill + bold `on_done` check (jade + white check in light, light jade + dark check in dark),
 ///   check pops once per `animate(Some(generation))`.
 /// - Hit area is the 28px control square, wider than the 20px circle you see.
 #[derive(IntoElement)]

@@ -74,7 +74,7 @@ data class TodoListState(
     val showsProgress: Boolean get() = items.isNotEmpty()
 
     /**
-     * The empty state celebrates (lime brand mark) when everything is done — "Đang làm" is
+     * The empty state celebrates (done dot) when everything is done — "Đang làm" is
      * empty and something was finished — not when nothing exists (desktop `celebrates`).
      */
     val celebrates: Boolean get() = filter == TodoFilter.Active && doneCount > 0

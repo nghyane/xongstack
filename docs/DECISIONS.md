@@ -14,12 +14,13 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 ## Thương hiệu
 
 - **Tên "xong", thương hiệu xoay quanh khoảnh khắc tick xong.** — "Việc cần làm" là mô tả, không phải tên; một app minimal cần một ý tưởng nhận ra được.
-- **Một màu thương hiệu (chanh), chỉ ở khoảnh khắc "xong".** — Accent phủ khắp giao diện từng bị chê "cũ"; màu hiếm thì có nghĩa.
-- **Chanh không bao giờ là chữ/đường mảnh trên nền sáng** (1.26:1). Cặp `done`/`onDone` đổi chỗ theo theme: sáng = mực + ✓ chanh, tối = chanh + ✓ mực (≥ 15:1).
+- **Một màu thương hiệu (ngọc #2C7A5A), chỉ ở khoảnh khắc "xong".** — Accent phủ khắp giao diện từng bị chê "cũ"; màu hiếm thì có nghĩa.
+- **Màu thương hiệu phải trầm: bão hoà vừa, độ sáng trung bình, tương phản 4–8:1 — không tối đa.** — Chanh neon #CCF54A (bão hoà 0.9) ghép mực bị chê "chói": theme sáng là những chấm đen 17.7:1 có ✓ neon, theme tối là chấm phát sáng. So 5 phương án dựng trên chính checkbox (chanh, ngọc, ngọc trầm, rêu, đơn sắc) rồi chọn ngọc trầm. Tương phản đủ là mục tiêu; tương phản tối đa là gắt.
+- **Ăn mừng dùng cùng màu `done` với checkbox** (bỏ biến thể "identity"): một hình, một nghĩa, một màu. `brand` chỉ còn cho icon app.
 - **Logo là checkbox đã tick — nhưng trong app chỉ xuất hiện ở nơi nghĩa là "xong".** — Đặt cạnh tên app, nó giống hệt checkbox đã tick ở theme sáng: người dùng hỏi "dấu tích có tác dụng gì?". Nguyên tắc *một hình, một nghĩa*; thanh trên chỉ còn chữ `xong`. Chấm xong dùng cho icon app và ăn mừng.
 - **Nút tìm kiếm phải trông như ô tìm và phải tìm được.** — Nút ghost "Tìm kiếm" đọc như nhãn chữ, và chỉ mở danh sách lệnh: gõ tên việc không ra gì. Nay `SearchField` (viên nang, kính lúp) + bảng tìm trả về việc (không dấu) trước, lệnh sau; chọn việc thì đưa nó ra (`TodoModel::reveal`).
 - **Be Vietnam Pro** thay Inter: font Việt cho thương hiệu Việt. — GitHub bị chặn khi tải; lấy TTF từ gói npm `@expo-google-fonts/be-vietnam-pro`, kiểm giấy phép OFL + 134 ký tự trước khi đưa vào repo.
-- **Tài sản thương hiệu sinh bằng script** (`tools/brand.py`) từ token + font, không vẽ tay.
+- **Tài sản thương hiệu sinh bằng script** (`tools/brand.py`) từ token + font, không vẽ tay — kể cả icon launcher Android và AppIcon iOS. — Icon Android từng chép tay màu từ token: đổi màu thương hiệu là lệch.
 
 ## Style
 

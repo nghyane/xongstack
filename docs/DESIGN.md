@@ -1,12 +1,12 @@
 # Ngôn ngữ thiết kế
 
-Ứng dụng quản lý việc: người dùng mở ra vài giây, thêm/tick/xoá việc rồi đi. Hướng: **minimal đơn sắc, một cột**, mang thương hiệu **xong** ([BRAND.md](BRAND.md)) — nội dung là trung tâm, khung gần như vô hình; màu chanh chỉ xuất hiện ở khoảnh khắc "xong".
+Ứng dụng quản lý việc: người dùng mở ra vài giây, thêm/tick/xoá việc rồi đi. Hướng: **minimal đơn sắc, một cột**, mang thương hiệu **xong** ([BRAND.md](BRAND.md)) — nội dung là trung tâm, khung gần như vô hình; màu ngọc chỉ xuất hiện ở khoảnh khắc "xong".
 
 ## Nguyên tắc
 
 1. **Một cột.** Thanh trên, tiêu đề, bộ lọc, ô nhập, danh sách nằm trên **một** cột canh giữa (680), một mặt phẳng. Không sidebar cho 4 bộ lọc cố định: khung không được nặng hơn nội dung.
 2. **Gần nhau = liên quan.** Ô nhập ngay trên danh sách nó thêm vào; bộ lọc ngay dưới tiêu đề nó đổi; "Xoá hết" trên chính nhóm nó xoá.
-3. **Đơn sắc + một màu thương hiệu.** Tương tác dùng màu chữ (đen ở sáng, trắng ở tối): nút chính, vòng focus. Màu chanh chỉ ở khoảnh khắc "xong" (checkbox đã tick, tiến độ, logo, ăn mừng). Màu khác chỉ mang nghĩa: sao = vàng, xoá/lỗi = đỏ.
+3. **Đơn sắc + một màu thương hiệu.** Tương tác dùng màu chữ (đen ở sáng, trắng ở tối): nút chính, vòng focus. Màu ngọc (trầm, không chói) chỉ ở khoảnh khắc "xong" (checkbox đã tick, tiến độ, ăn mừng). Màu khác chỉ mang nghĩa: sao = vàng, xoá/lỗi = đỏ.
 4. **Ít khung, nhiều khoảng thở.** Không ô có viền, không nút có viền trên màn hình chính, không kẻ dòng. Phân tầng bằng tông màu; lớp nổi có một vòng 1px + bóng mềm.
 5. **Bàn phím trước trên desktop, chạm trước trên mobile** — cùng cấu trúc (tiêu đề → chip → danh sách), khác chỗ đặt ô nhập (desktop: trên danh sách; mobile: đáy màn hình, trong tầm ngón cái).
 6. **Mọi trạng thái có hình:** hover, focus, đang chọn, đang sửa, lỗi, trống, đang rời đi.
@@ -70,8 +70,8 @@ Kiểm bằng `tools/keylines.py`.
 | `control` | #82828B | #71717A | vòng checkbox, vòng focus (≥ 3:1) |
 | `accent` | = `text` | = `text` | nút chính, nút gửi |
 | `onAccent` | #FFFFFF | #111113 | chữ/icon trên `accent` |
-| `done` / `onDone` | #18181B / chanh | chanh / #111113 | checkbox đã tick, bánh tiến độ, logo trong app |
-| `brand` / `onBrand` | chanh #CCF54A / #0A0A0B | như sáng | nhận diện: icon app, ăn mừng — chỉ làm nền |
+| `done` / `onDone` | ngọc #2C7A5A / trắng | ngọc sáng #4FAE86 / #0B1A12 | checkbox đã tick, bánh tiến độ, ăn mừng |
+| `brand` / `onBrand` | ngọc #2C7A5A / trắng | như sáng | icon app (`tools/brand.py`) |
 | `starFill` / `dangerFill` / `onFill` | #A35F00 / #C42B36 / trắng | như sáng | nền nút vuốt (mobile) |
 | `star` | #B47200 | #F2B33D | sao "quan trọng" |
 | `danger` | #D1343F | #FF6B6B | lỗi, xoá |
@@ -128,8 +128,8 @@ Một bộ icon cho cả ba nền tảng: `design/icons` (tuyển từ Lucide, I
 | `Segmented` | chọn 1 trong n |
 | `ProgressRing` | bánh tiến độ 16px (viền + phần đã xong) · tween |
 | `Toast` | viên nang · icon · hành động + phím |
-| `EmptyState` | icon trong vòng `hover` · tiêu đề · mô tả · nút · `celebrate` (chấm xong chanh) |
-| `BrandMark` | chấm xong: theo theme · `identity` (chanh cố định) |
+| `EmptyState` | icon trong vòng `hover` · tiêu đề · mô tả · nút · `celebrate` (chấm xong `done`) |
+| `BrandMark` | chấm xong (`done`): chỉ ở nơi nghĩa là "xong" |
 | `CommandPalette` | ô tìm · nhóm · mục (icon, nhãn, phím) · trống |
 | `AppShell` | một cột (mặc định) hoặc hai khung (`sidebar`) · `toolbar` · toast · modal (scrim) · co giãn |
 | `Sidebar`, `AppBrand`, `PageHeader` | sidebar (hai khung), wordmark "xong" (chỉ chữ), tiêu đề + dòng phụ (bánh tiến độ) |

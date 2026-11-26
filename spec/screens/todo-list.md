@@ -26,7 +26,7 @@ Mỗi mục có số đếm. "Tất cả" và "Quan trọng" gom việc đã xon
 2. **Bộ lọc**: chip dưới tiêu đề (icon · tên · số, số ẩn khi 0).
 3. **Ô nhập**: desktop ngay trên danh sách (nền nhạt, focus thì nổi lên); mobile nổi ở đáy. `+` · "Việc gì tiếp theo?"; có chữ → nút gửi tròn. Enter thêm và **giữ focus**.
 4. **Hàng việc**: checkbox · tên · sao (luôn hiện nếu quan trọng, tô đặc) · thùng rác (chỉ khi hover/chọn). Việc xong: gạch ngang, chữ phụ.
-5. **Trống**: icon trong vòng nền nhạt, tiêu đề, mô tả theo danh sách (không nút — ô nhập ngay trên). "Đang làm" trống vì đã xong hết → **ăn mừng**: chấm xong chanh, "Xong hết rồi · Nghỉ tay chút đi."
+5. **Trống**: icon trong vòng nền nhạt, tiêu đề, mô tả theo danh sách (không nút — ô nhập ngay trên). "Đang làm" trống vì đã xong hết → **ăn mừng**: chấm xong màu ngọc, "Xong hết rồi · Nghỉ tay chút đi."
 6. **Toast**: viên nang nổi ở đáy: "Đã xoá “…”" + "Hoàn tác (Ctrl Z)", tự đóng 5s.
 7. **Tìm** (desktop, Ctrl K hoặc ô tìm trên thanh trên): gõ → việc khớp tên trước (tối đa 6, không dấu), rồi lệnh đang dùng được (nhóm Danh sách / Thao tác / Giao diện). Chọn việc → chuyển sang danh sách chứa nó, mở nhóm "Đã xong" nếu cần, chọn việc đó.
 8. **Menu ngữ cảnh**: chuột phải (desktop) / nhấn giữ (mobile): đánh dấu xong, gắn sao, sửa tên, xoá.

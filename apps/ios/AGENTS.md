@@ -18,7 +18,7 @@
   - Màn hình chỉ ghép component; thiếu kiểu → thêm vào `DesignSystem.swift`. Animation luôn đọc `@Environment(\.accessibilityReduceMotion)` (giảm chuyển động = chỉ fade). Vùng chạm ≥ 44pt.
 - Thương hiệu **xong** (`docs/BRAND.md`): copy phải giống hệt desktop (`apps/desktop/src/todo/model.rs`), giọng ngắn, không chấm than.
   - Font: Be Vietnam Pro (`Resources/Fonts`, khai báo `UIAppFonts` trong `project.yml`) **chỉ** cho chữ hiển thị: tiêu đề lớn/thu gọn (`TodoApp`), `DS.Typography.display/headline`, wordmark. Nội dung giữ SF Pro.
-  - `DSBrandMark` (chấm xong) trùng hình checkbox đã tick → trong app chỉ dùng ở empty state ăn mừng (`identity`); không đặt cạnh tên app. Tên trong app = chữ "xong".
+  - `DSBrandMark` (chấm xong) trùng hình checkbox đã tick → trong app chỉ dùng ở empty state ăn mừng (màu `done`); không đặt cạnh tên app. AppIcon sinh bởi `tools/brand.py`. Tên trong app = chữ "xong".
   - Icon app: `Resources/Assets.xcassets/AppIcon` = `design/brand/app-icon-1024.png` (sinh bởi `tools/brand.py`) đổ nền mực #0A0A0B, bỏ alpha (iOS tự bo góc). Đổi icon: chạy lại `tools/brand.py`, rồi tạo lại bản phẳng (PIL `alpha_composite` lên #0A0A0B → RGB). Tên hiển thị: `CFBundleDisplayName: xong`.
 - Thao tác phá huỷ: proxy giữ token hoàn tác (`undoLastRemoval()`); ViewModel hiện toast 5s.
 - Mỗi màn hình có `#Preview` (có dữ liệu + trống) × (sáng + tối) dùng mock.

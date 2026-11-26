@@ -99,9 +99,6 @@ pub struct Colors {
     pub star: Hsla,
     pub danger: Hsla,
     pub scrim: Hsla,
-    /// Identity colour (chanh): logo, celebration. A fill only, under `on_brand`.
-    pub brand: Hsla,
-    pub on_brand: Hsla,
     /// The moment of completion (checkbox, progress): branded and ≥ 3:1 in both themes.
     pub done: Hsla,
     pub on_done: Hsla,
@@ -129,8 +126,6 @@ impl From<&ColorTokens> for Colors {
             star: hsla(t.star),
             danger: hsla(t.danger),
             scrim: hsla(t.scrim),
-            brand: hsla(t.brand),
-            on_brand: hsla(t.on_brand),
             done: hsla(t.done),
             on_done: hsla(t.on_done),
         }
