@@ -279,6 +279,21 @@ void uniffi_app_ffi_fn_method_taskhandle_cancel(uint64_t ptr, RustCallStatus *_N
 int8_t uniffi_app_ffi_fn_method_taskhandle_is_finished(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CLONE_TODOREMOVAL
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CLONE_TODOREMOVAL
+uint64_t uniffi_app_ffi_fn_clone_todoremoval(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_FREE_TODOREMOVAL
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_FREE_TODOREMOVAL
+void uniffi_app_ffi_fn_free_todoremoval(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOREMOVAL_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOREMOVAL_COUNT
+uint32_t uniffi_app_ffi_fn_method_todoremoval_count(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CLONE_TODOSERVICE
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_CLONE_TODOSERVICE
 uint64_t uniffi_app_ffi_fn_clone_todoservice(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -302,7 +317,7 @@ RustBuffer uniffi_app_ffi_fn_method_todoservice_add(uint64_t ptr, RustBuffer tit
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_CLEAR_COMPLETED
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_CLEAR_COMPLETED
-uint32_t uniffi_app_ffi_fn_method_todoservice_clear_completed(uint64_t ptr, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_app_ffi_fn_method_todoservice_clear_completed(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_IMPORT_SAMPLES
@@ -322,12 +337,17 @@ uint32_t uniffi_app_ffi_fn_method_todoservice_remaining_count(uint64_t ptr, Rust
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_REMOVE
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_REMOVE
-void uniffi_app_ffi_fn_method_todoservice_remove(uint64_t ptr, uint64_t id, RustCallStatus *_Nonnull out_status
+uint64_t uniffi_app_ffi_fn_method_todoservice_remove(uint64_t ptr, uint64_t id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_RENAME
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_RENAME
 RustBuffer uniffi_app_ffi_fn_method_todoservice_rename(uint64_t ptr, uint64_t id, RustBuffer title, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_RESTORE
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_RESTORE
+void uniffi_app_ffi_fn_method_todoservice_restore(uint64_t ptr, uint64_t removal, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_SUBSCRIBE
@@ -634,6 +654,12 @@ uint16_t uniffi_app_ffi_checksum_method_taskhandle_is_finished(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOREMOVAL_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOREMOVAL_COUNT
+uint16_t uniffi_app_ffi_checksum_method_todoremoval_count(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_ADD
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_ADD
 uint16_t uniffi_app_ffi_checksum_method_todoservice_add(void
@@ -673,6 +699,12 @@ uint16_t uniffi_app_ffi_checksum_method_todoservice_remove(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_RENAME
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_RENAME
 uint16_t uniffi_app_ffi_checksum_method_todoservice_rename(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_RESTORE
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_RESTORE
+uint16_t uniffi_app_ffi_checksum_method_todoservice_restore(void
     
 );
 #endif

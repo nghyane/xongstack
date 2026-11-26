@@ -7,6 +7,7 @@ import Foundation
 final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     let itemsPublisher: CurrentValueSubject<[TodoItem], Never>
     private var nextID: UInt64 = 100
+    private var lastRemoval: [(Int, TodoItem)]?
 
     init(items: [TodoItem] = []) {
         itemsPublisher = .init(items)
@@ -34,14 +35,22 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     }
 
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError> {
-        itemsPublisher.value.removeAll { $0.id == id }
+        guard let index = itemsPublisher.value.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
+        lastRemoval = [(index, itemsPublisher.value.remove(at: index))]
         return .success(())
     }
 
     func clearCompleted() -> Int {
-        let before = itemsPublisher.value.count
+        lastRemoval = itemsPublisher.value.enumerated().filter { $0.element.done }.map { ($0.offset, $0.element) }
         itemsPublisher.value.removeAll(where: \.done)
-        return before - itemsPublisher.value.count
+        return lastRemoval?.count ?? 0
+    }
+
+    func undoLastRemoval() {
+        for (index, item) in lastRemoval ?? [] {
+            itemsPublisher.value.insert(item, at: min(index, itemsPublisher.value.count))
+        }
+        lastRemoval = nil
     }
 
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {

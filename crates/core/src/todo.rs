@@ -136,25 +136,64 @@ impl TodoStore {
         Ok(todo)
     }
 
-    pub fn remove(&self, id: TodoId) -> Result<(), TodoError> {
+    /// Removes an item. Keep the returned [`Removal`] to offer "Undo" via [`Self::restore`].
+    pub fn remove(&self, id: TodoId) -> Result<Removal, TodoError> {
         let mut inner = self.inner.lock().unwrap();
         let index = inner.index_of(id)?;
-        inner.items.remove(index);
-        Ok(())
+        let todo = inner.items.remove(index);
+        Ok(Removal {
+            entries: vec![(index, todo)],
+        })
     }
 
-    /// Removes all completed items. Returns how many were removed.
-    pub fn clear_completed(&self) -> usize {
+    /// Removes all completed items. `removal.len()` is how many were removed.
+    pub fn clear_completed(&self) -> Removal {
         let mut inner = self.inner.lock().unwrap();
-        let mut removed = 0;
+        let mut entries = Vec::new();
         // Iterate backwards so indices stay valid.
         for index in (0..inner.items.len()).rev() {
             if inner.items[index].done {
-                inner.items.remove(index);
-                removed += 1;
+                let todo = inner.items.remove(index);
+                entries.push((index, todo));
             }
         }
-        removed
+        entries.reverse(); // ascending index order, required by `restore`
+        Removal { entries }
+    }
+
+    /// Undoes a removal: puts items back at their original positions (clamped to the
+    /// current length). Items whose id is already present are skipped, so calling it
+    /// twice is harmless.
+    pub fn restore(&self, removal: Removal) {
+        let mut inner = self.inner.lock().unwrap();
+        for (index, todo) in removal.entries {
+            if inner.index_of(todo.id).is_ok() {
+                continue;
+            }
+            let index = index.min(inner.items.len());
+            inner.items.insert(index, todo);
+        }
+    }
+}
+
+/// Items taken out of the list by [`TodoStore::remove`] / [`TodoStore::clear_completed`],
+/// with their original indices (ascending). Pass to [`TodoStore::restore`] to undo.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Removal {
+    entries: Vec<(usize, Todo)>,
+}
+
+impl Removal {
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    pub fn todos(&self) -> impl Iterator<Item = &Todo> {
+        self.entries.iter().map(|(_, t)| t)
     }
 }
 
@@ -196,9 +235,32 @@ mod tests {
         assert!(store.toggle_important(a.id).unwrap().important);
         store.toggle(b.id).unwrap();
         assert_eq!(store.remaining_count(), 1);
-        assert_eq!(store.clear_completed(), 2);
+        assert_eq!(store.clear_completed().len(), 2);
         assert_eq!(store.items().len(), 1);
-        assert_eq!(store.remove(999), Err(TodoError::NotFound(999)));
+        assert_eq!(store.remove(999).unwrap_err(), TodoError::NotFound(999));
+    }
+
+    #[test]
+    fn restore_puts_items_back_in_place() {
+        let store = TodoStore::new();
+        let a = store.add("a").unwrap();
+        let b = store.add("b").unwrap();
+        let c = store.add("c").unwrap();
+        let before = store.items();
+
+        let removal = store.remove(b.id).unwrap();
+        store.restore(removal.clone());
+        assert_eq!(store.items(), before);
+        store.restore(removal); // idempotent
+        assert_eq!(store.items(), before);
+
+        store.toggle(a.id).unwrap();
+        store.toggle(c.id).unwrap();
+        let before = store.items();
+        let cleared = store.clear_completed();
+        assert_eq!(store.items().len(), 1);
+        store.restore(cleared);
+        assert_eq!(store.items(), before);
     }
 
     #[tokio::test]

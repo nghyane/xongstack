@@ -24,8 +24,12 @@ interface TodoRepository {
     fun add(title: String): Result<Todo>
     fun toggle(id: Long): Result<Todo>
     fun toggleImportant(id: Long): Result<Todo>
+    /** Removes an item; the repository keeps an undo token for [undoLastRemoval]. */
     fun remove(id: Long): Result<Unit>
+    /** Removes finished items, returns how many were removed (undoable). */
     fun clearCompleted(): Int
+    /** Restores what the last [remove] / [clearCompleted] took out. No-op if nothing to undo. */
+    fun undoLastRemoval()
     suspend fun importSamples(count: Int): Result<Int>
 
     /** Releases native resources. Call when the owning scope ends. */

@@ -1,6 +1,26 @@
 package dev.starter.app.todolist
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.layout.navigationBarsPadding
+import dev.starter.app.designsystem.AppMotion
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +57,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import dev.starter.app.BuildConfig
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,16 +83,69 @@ import java.util.Locale
 @Composable
 fun TodoListView(state: TodoListState, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
-    LazyColumn(
-        modifier = modifier.fillMaxSize().background(c.background).statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { Header(state) }
-        item { FilterBar(state) }
-        item { Composer(state) }
-        item { ListCard(state) }
+    Box(modifier.fillMaxSize().background(c.background)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 96.dp),
+        ) {
+            item(key = "header") { Header(state) }
+            item(key = "filters") { Spacer(Modifier.height(16.dp)); FilterBar(state) }
+            item(key = "composer") { Spacer(Modifier.height(16.dp)); Composer(state); Spacer(Modifier.height(16.dp)) }
+
+            if (state.visibleItems.isEmpty()) {
+                item(key = "empty") { CardSection(top = true, bottom = true) { EmptyState(state.filter) } }
+            }
+            val open = state.openItems
+            items(open, key = { it.id }) { todo ->
+                CardSection(
+                    top = todo == open.first(),
+                    bottom = todo == open.last() && state.completedItems.isEmpty(),
+                    modifier = Modifier.animateRow(this),
+                ) { SwipeRow(todo, divider = todo != open.first(), eventSink = state.eventSink) }
+            }
+            if (state.completedItems.isNotEmpty()) {
+                item(key = "completed-header") {
+                    CardSection(top = open.isEmpty(), bottom = !state.showCompleted, modifier = Modifier.animateRow(this)) {
+                        CompletedHeader(state)
+                    }
+                }
+                if (state.showCompleted) {
+                    val done = state.completedItems
+                    items(done, key = { it.id }) { todo ->
+                        CardSection(top = false, bottom = todo == done.last(), modifier = Modifier.animateRow(this)) {
+                            SwipeRow(todo, divider = true, eventSink = state.eventSink)
+                        }
+                    }
+                }
+            }
+            item(key = "footer") { Footer(state) }
+        }
+        Toast(state, Modifier.align(Alignment.BottomCenter))
     }
+}
+
+
+/** Row placement / fade in / fade out, or nothing when the user reduced motion. */
+@Composable
+private fun Modifier.animateRow(scope: LazyItemScope): Modifier = with(scope) {
+    if (AppTheme.reduceMotion) {
+        this@animateRow
+    } else {
+        this@animateRow.animateItem(
+            fadeInSpec = tween(AppMotion.SLOW),
+            placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            fadeOutSpec = tween(AppMotion.BASE),
+        )
+    }
+}
+
+/** One visual card split across lazy items: each item draws its slice of the card. */
+@Composable
+private fun CardSection(top: Boolean, bottom: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val c = AppTheme.colors
+    val r = AppRadius.lg
+    val shape = RoundedCornerShape(topStart = if (top) r else 0.dp, topEnd = if (top) r else 0.dp, bottomStart = if (bottom) r else 0.dp, bottomEnd = if (bottom) r else 0.dp)
+    Box(modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.border, shape)) { content() }
 }
 
 @Composable
@@ -74,7 +153,12 @@ private fun Header(state: TodoListState) {
     val c = AppTheme.colors
     val t = AppTheme.type
     val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'THÁNG' M", Locale("vi")))
-    val progress by animateFloatAsState(state.progress, label = "progress")
+    // Spec: progress tweens (slow) but never animates under reduced motion.
+    val progress by animateFloatAsState(
+        state.progress,
+        animationSpec = if (AppTheme.reduceMotion) tween(0) else tween(AppMotion.SLOW),
+        label = "progress",
+    )
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(date.uppercase(Locale("vi")), style = t.overline, color = c.textTertiary)
         Text(state.filter.title, style = t.display, color = c.textPrimary)
@@ -87,9 +171,7 @@ private fun Header(state: TodoListState) {
             )
             Text("${(state.progress * 100).toInt()}%", style = t.callout, color = c.textPrimary)
         }
-        Box(
-            Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.border),
-        ) {
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.border)) {
             Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(CircleShape).background(c.accent))
         }
     }
@@ -101,10 +183,10 @@ private fun FilterBar(state: TodoListState) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TodoFilter.entries.forEach { filter ->
             val selected = filter == state.filter
-            val bg by animateColorAsState(if (selected) c.accentSoft else c.surface, label = "chip")
+            val bg by animateColorAsState(if (selected) c.accentSoft else c.surface, tween(AppMotion.FAST), label = "chip")
             Row(
                 Modifier
-                    .height(34.dp)
+                    .height(36.dp)
                     .clip(CircleShape)
                     .background(bg)
                     .border(1.dp, if (selected) Color.Transparent else c.border, CircleShape)
@@ -114,11 +196,7 @@ private fun FilterBar(state: TodoListState) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(filter.title, style = AppTheme.type.callout, color = if (selected) c.accent else c.textSecondary)
-                Text(
-                    "${state.count(filter)}",
-                    style = AppTheme.type.callout,
-                    color = if (selected) c.accent else c.textTertiary,
-                )
+                Text("${state.count(filter)}", style = AppTheme.type.callout, color = if (selected) c.accent else c.textTertiary)
             }
         }
     }
@@ -128,6 +206,13 @@ private fun FilterBar(state: TodoListState) {
 private fun Composer(state: TodoListState) {
     val c = AppTheme.colors
     val t = AppTheme.type
+    var focused by remember { mutableStateOf(false) }
+    val empty = state.newTitle.isBlank()
+    val border = when {
+        state.errorMessage != null -> c.danger
+        focused -> c.accent
+        else -> c.border
+    }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             Modifier
@@ -135,7 +220,7 @@ private fun Composer(state: TodoListState) {
                 .height(56.dp)
                 .clip(RoundedCornerShape(AppRadius.lg))
                 .background(c.surface)
-                .border(1.dp, if (state.errorMessage != null) c.danger else c.border, RoundedCornerShape(AppRadius.lg))
+                .border(if (focused) 1.5.dp else 1.dp, border, RoundedCornerShape(AppRadius.lg))
                 .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -153,52 +238,49 @@ private fun Composer(state: TodoListState) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { state.eventSink(TodoListEvent.Add) }),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
                 )
             }
             Box(
                 Modifier
-                    .height(38.dp)
+                    .height(40.dp)
                     .clip(RoundedCornerShape(AppRadius.md))
-                    .background(c.accent)
-                    .clickable { state.eventSink(TodoListEvent.Add) }
+                    .background(if (empty) c.accentSolid.copy(alpha = 0.45f) else c.accentSolid)
+                    .clickable(enabled = !empty) { state.eventSink(TodoListEvent.Add) }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("Thêm", style = t.callout, color = c.onAccent)
             }
         }
-        state.errorMessage?.let { Text(it, style = t.caption, color = c.danger, modifier = Modifier.padding(start = 4.dp)) }
+        AnimatedVisibility(state.errorMessage != null, enter = fadeIn(tween(AppMotion.FAST)), exit = fadeOut(tween(AppMotion.FAST))) {
+            Text(state.errorMessage.orEmpty(), style = t.caption, color = c.danger, modifier = Modifier.padding(start = 4.dp))
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListCard(state: TodoListState) {
+private fun SwipeRow(todo: Todo, divider: Boolean, eventSink: (TodoListEvent) -> Unit) {
     val c = AppTheme.colors
-    val t = AppTheme.type
-    val shape = RoundedCornerShape(AppRadius.lg)
-    Column(Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.border, shape)) {
-        if (state.visibleItems.isEmpty()) {
-            EmptyState(state.filter)
-        }
-        state.visibleItems.forEachIndexed { index, todo ->
-            if (index > 0) HorizontalDivider(color = c.border)
-            TodoRow(todo, state.eventSink)
-        }
-        HorizontalDivider(color = c.border)
-        Row(
-            Modifier.fillMaxWidth().background(c.background.copy(alpha = 0.5f)).padding(start = 16.dp, end = 8.dp).height(44.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("${state.visibleItems.size} công việc", style = t.caption, color = c.textTertiary, modifier = Modifier.weight(1f))
-            if (state.isImporting) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.accent)
-            } else {
-                TextAction("Thêm việc mẫu") { state.eventSink(TodoListEvent.ImportSamples) }
+    val dismiss = rememberSwipeToDismissBoxState(
+        confirmValueChange = {
+            if (it == SwipeToDismissBoxValue.EndToStart) eventSink(TodoListEvent.Remove(todo.id))
+            it == SwipeToDismissBoxValue.EndToStart
+        },
+    )
+    SwipeToDismissBox(
+        state = dismiss,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().background(c.danger).padding(end = 20.dp), contentAlignment = Alignment.CenterEnd) {
+                Icon(Icons.Outlined.Delete, contentDescription = "Xoá", tint = c.onAccent)
             }
-            if (state.doneCount > 0) {
-                TextAction("Xoá việc đã xong", color = c.danger) { state.eventSink(TodoListEvent.ClearCompleted) }
-            }
+        },
+    ) {
+        Column(Modifier.background(c.surface)) {
+            if (divider) HorizontalDivider(color = c.border)
+            TodoRow(todo, eventSink)
         }
     }
 }
@@ -206,43 +288,144 @@ private fun ListCard(state: TodoListState) {
 @Composable
 private fun TodoRow(todo: Todo, eventSink: (TodoListEvent) -> Unit) {
     val c = AppTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val textColor by animateColorAsState(if (todo.done) c.textTertiary else c.textPrimary, tween(AppMotion.BASE), label = "title")
+    // Row tap does nothing destructive; only the checkbox toggles (avoids accidental completes).
     Row(
-        Modifier.fillMaxWidth().height(56.dp).clickable { eventSink(TodoListEvent.Toggle(todo.id)) }.padding(start = 16.dp, end = 4.dp),
+        Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Checkbox(todo.done)
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).clickable {
+                if (!todo.done) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                eventSink(TodoListEvent.Toggle(todo.id))
+            },
+            contentAlignment = Alignment.Center,
+        ) { Checkbox(todo.done) }
         Text(
             todo.title,
             style = AppTheme.type.body,
-            color = if (todo.done) c.textTertiary else c.textPrimary,
+            color = textColor,
             textDecoration = if (todo.done) TextDecoration.LineThrough else null,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconAction(Icons.Filled.Star, if (todo.important) "Bỏ gắn sao" else "Gắn sao", if (todo.important) c.star else c.borderStrong) {
-            eventSink(TodoListEvent.ToggleImportant(todo.id))
-        }
-        IconAction(Icons.Outlined.Delete, "Xoá", c.textTertiary) { eventSink(TodoListEvent.Remove(todo.id)) }
+        val starScale by animateFloatAsState(
+            if (todo.important) 1f else 0.9f,
+            if (AppTheme.reduceMotion) tween(0) else spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+            label = "star",
+        )
+        IconAction(
+            Icons.Filled.Star,
+            if (todo.important) "Bỏ gắn sao" else "Gắn sao",
+            if (todo.important) c.star else c.borderStrong,
+            Modifier.scale(starScale),
+        ) { eventSink(TodoListEvent.ToggleImportant(todo.id)) }
     }
 }
 
 @Composable
 private fun Checkbox(checked: Boolean) {
     val c = AppTheme.colors
-    val bg by animateColorAsState(if (checked) c.success else Color.Transparent, label = "check")
+    val reduce = AppTheme.reduceMotion
+    val bg by animateColorAsState(if (checked) c.success else Color.Transparent, tween(AppMotion.BASE), label = "check")
+    val checkScale by animateFloatAsState(
+        if (checked) 1f else 0.4f,
+        if (reduce) tween(0) else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "checkScale",
+    )
     Box(
         Modifier.size(22.dp).clip(CircleShape).background(bg).border(2.dp, if (checked) Color.Transparent else c.borderStrong, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Icon(Icons.Filled.Check, contentDescription = "Đã xong", tint = c.onAccent, modifier = Modifier.size(14.dp))
+        if (checked) {
+            Icon(Icons.Filled.Check, contentDescription = "Đã xong", tint = c.onSuccess, modifier = Modifier.size(14.dp).scale(checkScale))
+        }
     }
 }
 
 @Composable
-private fun IconAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, tint: Color, onClick: () -> Unit) {
-    Box(Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+private fun CompletedHeader(state: TodoListState) {
+    val c = AppTheme.colors
+    Column {
+        if (state.openItems.isNotEmpty()) HorizontalDivider(color = c.border)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .background(c.background.copy(alpha = 0.5f))
+                .clickable { state.eventSink(TodoListEvent.ToggleCompletedGroup) }
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                if (state.showCompleted) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight,
+                contentDescription = if (state.showCompleted) "Thu gọn" else "Mở rộng",
+                tint = c.textTertiary,
+                modifier = Modifier.size(18.dp),
+            )
+            Text("ĐÃ XONG · ${state.completedItems.size}", style = AppTheme.type.overline, color = c.textTertiary)
+        }
+    }
+}
+
+@Composable
+private fun Footer(state: TodoListState) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).height(44.dp).padding(start = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${state.visibleItems.size} công việc", style = AppTheme.type.caption, color = c.textTertiary, modifier = Modifier.weight(1f))
+        if (state.isImporting) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.accent)
+        } else if (BuildConfig.DEBUG) {
+            TextAction("Thêm việc mẫu") { state.eventSink(TodoListEvent.ImportSamples) } // developer affordance
+        }
+        if (state.doneCount > 0) {
+            TextAction("Xoá việc đã xong", color = c.danger) { state.eventSink(TodoListEvent.ClearCompleted) }
+        }
+    }
+}
+
+@Composable
+private fun Toast(state: TodoListState, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    val reduce = AppTheme.reduceMotion
+    AnimatedVisibility(
+        visible = state.toast != null,
+        modifier = modifier.navigationBarsPadding().padding(16.dp),
+        enter = fadeIn(tween(AppMotion.BASE)) + if (reduce) fadeIn(tween(0)) else slideInVertically(tween(AppMotion.BASE)) { it / 2 },
+        exit = fadeOut(tween(AppMotion.FAST)) + if (reduce) fadeOut(tween(0)) else slideOutVertically(tween(AppMotion.FAST)) { it / 2 },
+    ) {
+        val toast = state.toast ?: return@AnimatedVisibility
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(AppRadius.md))
+                .background(c.textPrimary)
+                .padding(start = 16.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(toast.message, style = AppTheme.type.callout, color = c.surface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (toast.canUndo) {
+                TextAction("Hoàn tác", color = c.accentInverse) { state.eventSink(TodoListEvent.Undo) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Box(modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
     }
 }
@@ -253,7 +436,7 @@ private fun TextAction(label: String, color: Color = AppTheme.colors.textSeconda
         label,
         style = AppTheme.type.callout,
         color = color,
-        modifier = Modifier.clip(RoundedCornerShape(AppRadius.sm)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        modifier = Modifier.clip(RoundedCornerShape(AppRadius.sm)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 12.dp),
     )
 }
 
@@ -290,8 +473,10 @@ private fun TodoListLightPreview() = AppTheme(darkTheme = false) {
     TodoListView(TodoListState(previewItems, TodoFilter.All, "", null, false) {})
 }
 
-@Preview(name = "Tối", showBackground = true, heightDp = 760)
+@Preview(name = "Tối · toast", showBackground = true, heightDp = 760)
 @Composable
 private fun TodoListDarkPreview() = AppTheme(darkTheme = true) {
-    TodoListView(TodoListState(previewItems, TodoFilter.Important, "", null, false) {})
+    TodoListView(
+        TodoListState(previewItems, TodoFilter.Important, "", null, false, toast = TodoToast(1, "Đã xoá “Viết test”", true)) {},
+    )
 }

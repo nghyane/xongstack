@@ -8,5 +8,7 @@
   - Listener: `SDKListener.onMainActor { ... }` (thêm extension cho mỗi callback interface mới) và **giữ `TaskHandle`**.
 - Màn hình `Screens/<Name>/`: `<Name>ScreenModels.swift` (ViewState + ViewAction), `<Name>ScreenViewModel.swift` (`@Observable`, `send(_:)`), `View/<Name>Screen.swift`.
 - View chỉ đọc `viewModel.state` và gọi `viewModel.send(...)`.
-- Style qua `DS` (`Sources/Other/DesignSystem.swift`). Mỗi màn hình có `#Preview` sáng + tối dùng mock.
+- Style qua `DS`: màu/motion/radius sinh trong `DesignTokens.swift` (không sửa tay), typography + component trong `DesignSystem.swift`. Animation qua `DS.Motion.standard/pop(reduceMotion:)`, luôn đọc `@Environment(\.accessibilityReduceMotion)`.
+- Thao tác phá huỷ: proxy giữ token hoàn tác (`undoLastRemoval()`); ViewModel hiện toast 5s.
+- Mỗi màn hình có `#Preview` sáng + tối dùng mock.
 - Test: Swift Testing trong `UnitTests/`, dùng mock proxy (không cần Rust).

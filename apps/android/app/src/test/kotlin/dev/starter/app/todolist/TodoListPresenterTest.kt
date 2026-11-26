@@ -37,6 +37,34 @@ class TodoListPresenterTest {
     }
 
     @Test
+    fun `remove shows an undo toast and undo restores the item`() = runTest {
+        val repo = FakeTodoRepository()
+        val a = repo.add("a").getOrThrow()
+        repo.add("b")
+        val presenter = TodoListPresenter(repo)
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            awaitItem().eventSink(TodoListEvent.Remove(a.id))
+            val removed = expectMostRecentItem()
+            assertEquals(listOf("b"), removed.items.map { it.title })
+            assertEquals(true, removed.toast?.canUndo)
+            removed.eventSink(TodoListEvent.Undo)
+            val restored = expectMostRecentItem()
+            assertEquals(listOf("a", "b"), restored.items.map { it.title })
+            assertNull(restored.toast)
+        }
+    }
+
+    @Test
+    fun `typing clears the error`() = runTest {
+        val presenter = TodoListPresenter(FakeTodoRepository())
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            awaitItem().eventSink(TodoListEvent.Add)
+            awaitItem().eventSink(TodoListEvent.UpdateTitle("x"))
+            assertNull(expectMostRecentItem().errorMessage)
+        }
+    }
+
+    @Test
     fun `empty title shows an error`() = runTest {
         val presenter = TodoListPresenter(FakeTodoRepository())
         moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {

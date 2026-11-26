@@ -5,6 +5,7 @@
 
 mod theme;
 mod todo_screen;
+mod tokens;
 
 use std::sync::Arc;
 
@@ -13,10 +14,11 @@ use gpui_kit::*;
 
 fn main() {
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::AllAssets)
+        .with_assets(theme::AppAssets)
         .run(|cx: &mut App| {
             gpui_kit::init(cx);
             theme::load_fonts(cx);
+            todo_screen::bind_keys(cx);
 
             // In a real app this would be your session / dependency container.
             let store = Arc::new(TodoStore::new());
@@ -39,6 +41,7 @@ fn main() {
                     ..Default::default()
                 }),
                 window_bounds: Some(WindowBounds::centered(size(px(1100.), px(740.)), cx)),
+                window_min_size: Some(size(px(640.), px(520.))),
                 ..Default::default()
             };
             gpui_kit::open_window(options, cx, |window, cx| {

@@ -712,11 +712,143 @@ public func FfiConverterTypeTaskHandle_lower(_ value: TaskHandle) -> UInt64 {
 
 
 
+/**
+ * Opaque undo token returned by `remove` / `clear_completed`.
+ */
+public protocol TodoRemovalProtocol: AnyObject, Sendable {
+    
+    /**
+     * How many items were removed.
+     */
+    func count()  -> UInt32
+    
+}
+/**
+ * Opaque undo token returned by `remove` / `clear_completed`.
+ */
+open class TodoRemoval: TodoRemovalProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_app_ffi_fn_clone_todoremoval(self.handle, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_app_ffi_fn_free_todoremoval(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * How many items were removed.
+     */
+open func count() -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_app_ffi_fn_method_todoremoval_count(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTodoRemoval: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = TodoRemoval
+
+    public static func lift(_ handle: UInt64) throws -> TodoRemoval {
+        return TodoRemoval(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: TodoRemoval) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TodoRemoval {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: TodoRemoval, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTodoRemoval_lift(_ handle: UInt64) throws -> TodoRemoval {
+    return try FfiConverterTypeTodoRemoval.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTodoRemoval_lower(_ value: TodoRemoval) -> UInt64 {
+    return FfiConverterTypeTodoRemoval.lower(value)
+}
+
+
+
+
+
+
 public protocol TodoServiceProtocol: AnyObject, Sendable {
     
     func add(title: String) throws  -> TodoItem
     
-    func clearCompleted()  -> UInt32
+    /**
+     * Removes all completed items. `count()` on the result is how many were removed.
+     */
+    func clearCompleted()  -> TodoRemoval
     
     /**
      * Example of an async API: pretends to fetch items from the network.
@@ -728,9 +860,17 @@ public protocol TodoServiceProtocol: AnyObject, Sendable {
     
     func remainingCount()  -> UInt32
     
-    func remove(id: UInt64) throws 
+    /**
+     * Removes an item. Keep the returned object to offer "Undo" (`restore`).
+     */
+    func remove(id: UInt64) throws  -> TodoRemoval
     
     func rename(id: UInt64, title: String) throws  -> TodoItem
+    
+    /**
+     * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+     */
+    func restore(removal: TodoRemoval) 
     
     /**
      * Sends `Reset` with the current list synchronously, then streams diffs.
@@ -814,8 +954,11 @@ open func add(title: String)throws  -> TodoItem  {
 })
 }
     
-open func clearCompleted() -> UInt32  {
-    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    /**
+     * Removes all completed items. `count()` on the result is how many were removed.
+     */
+open func clearCompleted() -> TodoRemoval  {
+    return try!  FfiConverterTypeTodoRemoval_lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_app_ffi_fn_method_todoservice_clear_completed(
             self.uniffiCloneHandle(),uniffiCallStatus
@@ -861,13 +1004,17 @@ open func remainingCount() -> UInt32  {
 })
 }
     
-open func remove(id: UInt64)throws   {try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
+    /**
+     * Removes an item. Keep the returned object to offer "Undo" (`restore`).
+     */
+open func remove(id: UInt64)throws  -> TodoRemoval  {
+    return try  FfiConverterTypeTodoRemoval_lift(try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
         uniffiCallStatus in
     uniffi_app_ffi_fn_method_todoservice_remove(
             self.uniffiCloneHandle(),
         FfiConverterUInt64.lower(id),uniffiCallStatus
     )
-}
+})
 }
     
 open func rename(id: UInt64, title: String)throws  -> TodoItem  {
@@ -879,6 +1026,18 @@ open func rename(id: UInt64, title: String)throws  -> TodoItem  {
         FfiConverterString.lower(title),uniffiCallStatus
     )
 })
+}
+    
+    /**
+     * Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+     */
+open func restore(removal: TodoRemoval)  {try! rustCall() {
+        uniffiCallStatus in
+    uniffi_app_ffi_fn_method_todoservice_restore(
+            self.uniffiCloneHandle(),
+        FfiConverterTypeTodoRemoval_lower(removal),uniffiCallStatus
+    )
+}
 }
     
     /**
@@ -1545,10 +1704,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_app_ffi_checksum_method_taskhandle_is_finished() != 4471) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_app_ffi_checksum_method_todoremoval_count() != 46905) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_app_ffi_checksum_method_todoservice_add() != 1717) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_app_ffi_checksum_method_todoservice_clear_completed() != 50265) {
+    if (uniffi_app_ffi_checksum_method_todoservice_clear_completed() != 9400) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_import_samples() != 15846) {
@@ -1560,10 +1722,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_app_ffi_checksum_method_todoservice_remaining_count() != 55556) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_app_ffi_checksum_method_todoservice_remove() != 42737) {
+    if (uniffi_app_ffi_checksum_method_todoservice_remove() != 48887) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_rename() != 65233) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_app_ffi_checksum_method_todoservice_restore() != 31240) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_subscribe() != 51945) {

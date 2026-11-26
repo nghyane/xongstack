@@ -1,0 +1,131 @@
+# Đúc kết kinh nghiệm — vòng review UI & motion (11/2026)
+
+Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng review cho thấy **tương phản không đạt, gần như không có motion, không co giãn, thiếu bàn phím**. Tài liệu này ghi lại *vì sao* lỗi lọt qua và *cơ chế* để nó không lặp lại. Mỗi mục: **Triệu chứng → Nguyên nhân gốc → Quy tắc → Cơ chế chặn**.
+
+---
+
+## A. Design system
+
+### A1. Tokens chép tay sẽ lệch
+- **Triệu chứng:** sửa màu phải sửa 3 file (Rust/Swift/Kotlin); dễ quên một nơi.
+- **Nguyên nhân:** "nguồn sự thật" chỉ là quy ước, không có công cụ.
+- **Quy tắc:** nền tảng **không** tự khai báo màu/duration/radius; chỉ dùng file sinh ra.
+- **Cơ chế:** `scripts/gen-tokens.py` sinh `tokens.rs`, `DesignTokens.swift`, `DesignTokens.kt`; `test-all` chạy `--check` → CI đỏ nếu file sinh ra cũ.
+
+### A2. "Nhìn ổn" ≠ đạt tương phản
+- **Triệu chứng:** chữ phụ (ngày, số đếm, placeholder) chỉ 2.4–2.7:1; viền checkbox 1.47:1; sao vàng 2.0:1.
+- **Nguyên nhân:** chọn màu bằng mắt trên màn hình tốt; không ai đo.
+- **Quy tắc:** chữ ≥ 4.5:1, thành phần UI (viền checkbox, icon trạng thái) ≥ 3:1 — **cả sáng và tối**.
+- **Cơ chế:** cặp màu bắt buộc khai báo trong `tokens.json > contrast.rules`; `scripts/check-contrast.py` chạy trong `test-all`.
+- **Bẫy phụ:**
+  - Chỉ làm tối `textTertiary` thì nó trùng `textSecondary` → mất phân cấp. Phải dời **cả thang** (secondary cũng tối hơn).
+  - Dấu ✓ trắng trên xanh lá ở chế độ tối chỉ 2.3:1. Thay vì làm xỉn màu thương hiệu, thêm token **`onSuccess`** (tối ở dark mode). Tương tự `accentSolid` cho nút có chữ trắng và `accentInverse` cho nút trên toast.
+
+### A3. Trạng thái chỉ bằng màu
+- Sao "đã gắn" và "chưa gắn" cùng hình, khác màu → người mù màu không phân biệt.
+- **Quy tắc:** mỗi trạng thái có ≥ 2 tín hiệu (hình + màu): sao **tô đặc**, checkbox có ✓, việc xong có gạch ngang.
+- Lucide không có sao tô đặc → tự thêm SVG qua `AppAssets` (desktop), `star.fill` (iOS), `Icons.Filled.Star` (Android).
+
+---
+
+## B. Motion
+
+### B1. Motion phải là dữ liệu trước khi là code
+- **Triệu chứng:** bản đầu desktop có 0 animation; iOS/Android mỗi nơi một kiểu.
+- **Quy tắc:** spec màn hình có **bảng motion** (sự kiện → hiệu ứng → token); `tokens.json > motion` có duration, easing, spring, và hành vi *reduced*.
+- **Cơ chế:** `spec/screens/todo-list.md` mục Motion; token sinh ra cho cả 3 nền tảng.
+
+### B2. Easing sai làm animation "chết rồi giật"
+- **Triệu chứng:** xoá hàng: ~60% thời gian không thấy gì, rồi hàng biến mất để lại **khoảng trắng** một khung hình.
+- **Nguyên nhân:** dùng `accelerate` (bắt đầu chậm) cho thao tác *có thay đổi layout*; opacity về 0 trước khi chiều cao kịp thu.
+- **Quy tắc:**
+  - Thu/giãn layout → `standard`. `accelerate` chỉ cho thứ rời màn hình mà **không** đẩy layout.
+  - Xoá: opacity xong trong **nửa đầu**, chiều cao thu **suốt** thời gian.
+  - Commit vào core **sau** animation + 1 frame.
+- **Cơ chế:** comment ngay trên `Curve::Accelerate` trong `theme.rs`; bảng motion trong spec.
+
+### B3. Animation thoát cần UI "sở hữu" việc xoá
+- Khi core xoá item, hàng đó không còn để animate. → UI animate trước (`leaving`), rồi mới gọi `store.remove`.
+- **Hoàn tác là logic nghiệp vụ**, thuộc core: `remove`/`clear_completed` trả `Removal`, `restore(removal)` đưa về đúng vị trí, gọi 2 lần vô hại. Mobile nhận token `TodoRemoval` qua FFI; proxy/repository giữ nó, UI không thấy type FFI.
+
+### B4. Phản hồi phải xảy ra ở nơi người dùng đang nhìn
+- **Triệu chứng:** tick xong → hàng nhảy ngay xuống nhóm "Đã xong"; animation checkbox diễn ra ở chỗ khác.
+- **Quy tắc:** thay đổi làm item **đổi vị trí** cần **settle delay** (~2× `slow`) tại chỗ, rồi mới di chuyển (với animation enter ở chỗ mới).
+
+### B5. Quyết định animate từ diff
+- Desktop xem `VectorDiff` **trước khi apply**: `PushBack/Insert` → enter, `Set` với `done` đổi → checkbox, `important` bật → sao pop. Một `generation` tăng dần làm id animation đổi → animation phát lại đúng một lần.
+- Lần render đầu không animate (generation 0) — tránh cả màn hình "nhảy múa" khi mở app.
+
+### B6. Giảm chuyển động là yêu cầu, không phải tuỳ chọn
+- Desktop: `APP_REDUCE_MOTION=1` (GPUI không đọc được cài đặt OS). iOS: `accessibilityReduceMotion`. Android: `ANIMATOR_DURATION_SCALE == 0`.
+- Khi giảm: bỏ transform/scale/chiều cao, chỉ fade 100ms; **không** animate thanh tiến độ.
+
+---
+
+## C. Tương tác & accessibility
+
+### C1. Vùng bấm vô hình
+- `opacity(0)` để ẩn nút sao/xoá → vẫn bấm được ở chỗ không thấy gì.
+- **Quy tắc:** ẩn = **không render** (theo hover/selection state), giữ chỗ bằng spacer để layout không nhảy.
+
+### C2. Focus-visible
+- Viền focus hiện cả khi bấm chuột → trông như lỗi. Chỉ hiện ring/thanh chọn khi người dùng **đang dùng bàn phím**; bất kỳ mouse-down nào trong danh sách tắt nó.
+
+### C3. Phạm vi phím tắt
+- Phím 1 ký tự (`s`, `space`, `n`) chỉ bind trong context **danh sách** — không bao giờ ở tổ tiên của ô nhập, nếu không sẽ nuốt ký tự khi gõ.
+- `Ctrl/Cmd+Z` bind ở cấp màn hình; trong ô nhập, binding của Input (context sâu hơn) thắng → vẫn là undo chữ.
+- `Esc`/`↓` trong ô nhập về danh sách: bind với context `TodoComposer > Input`.
+
+### C4. Ô nhập
+- Lỗi validate phải **tự xoá khi gõ lại**; nút "Thêm" disabled khi rỗng; focus ring rõ ràng.
+
+### C5. Co giãn phải được test bằng cách co giãn
+- Ảnh chụp 1100px đẹp; ở 560px nội dung bị cắt. Đặt `window_min_size`, breakpoint sidebar (900px) và header (760px).
+- Lưu ý: Xvfb không có window manager nên **không** áp min size — kiểm breakpoint bằng `xdotool windowsize`.
+
+---
+
+## D. Kiểm chứng
+
+### D1. Xem motion theo từng khung hình
+- Nhìn GIF ở tốc độ thật không thấy được "khoảng trắng 1 khung hình". `tools/capture-motion.py` ghi GIF khi chạy chuỗi thao tác xdotool; cắt ra **frame strip** để soi.
+- Xvfb dùng renderer phần mềm: số khung hình *khác nhau* thấp (vài chục/giây), con số "fps" của tool là số lần chụp, không phải fps của app.
+
+### D2. Phân biệt lỗi của app với lỗi của bài test
+- "Undo không chạy" thật ra là toast đã tự đóng sau 5s vì bước dựng ảnh giữa hai thao tác mất > 5s. Trước khi sửa code, tái hiện lỗi bằng thao tác liền mạch.
+
+### D3. `clippy` không build binary
+- Đã chụp màn hình bằng binary **cũ** sau khi chỉ chạy `cargo clippy`. Luôn `cargo build` (hoặc `cargo run`) trước khi chụp kiểm chứng.
+
+### D4. Nói rõ cái gì chưa kiểm được
+- iOS/Android: chưa build trong môi trường này (không có Xcode / Android SDK). Lớp Rust→Kotlin được chạy trên JVM, FFI qua Python; UI mobile cần chạy trên máy có toolchain.
+
+---
+
+## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)
+
+| Vấn đề | Cách làm |
+|---|---|
+| Không có transition cho `hover` | Chấp nhận hover tức thì; animate các thay đổi trạng thái thật bằng `with_animation` |
+| Không có layout animation (FLIP) | Dùng settle delay + enter animation ở vị trí mới |
+| `with_animation` chạy 1 lần theo `ElementId` | Đổi id (gắn generation) để phát lại |
+| `gen` là từ khoá dành riêng (edition 2024) | Đặt tên `generation`, `bump()` |
+| `use gpui_kit::*` che `#[test]` | Trong `mod tests` import tường minh, không `use super::*` |
+| Escape của Input không export | Bind action riêng với context `TodoComposer > Input` |
+| `xdotool search --name` không khớp tiêu đề có dấu | Lặp các cửa sổ và so tên trong code |
+| `xdotool type` với nhiều đối số mất dấu cách | Truyền cả chuỗi là 1 đối số |
+
+---
+
+## Checklist trước khi coi một màn hình là "xong"
+
+- [ ] `scripts/test-all.sh` xanh (contrast, tokens, fmt, clippy, test, FFI smoke, desktop test).
+- [ ] Spec có bảng **Motion**, **Bàn phím**, **Co giãn**, **Accessibility** cho màn hình.
+- [ ] Mọi thay đổi trạng thái có phản hồi trong ≤ 200ms; không animation nào > 320ms (trừ settle).
+- [ ] Đã quay `capture-motion.py` cho: tạo, cập nhật, xoá, hoàn tác — soi frame strip, không có khung trống/giật.
+- [ ] Thử ở chiều rộng tối thiểu và giữa các breakpoint.
+- [ ] Đi hết luồng chính chỉ bằng bàn phím; focus luôn nhìn thấy được khi dùng phím.
+- [ ] Bật giảm chuyển động: không còn transform, không vỡ layout.
+- [ ] Sáng + tối đều chụp lại ảnh trong `design/screenshots/`.
+- [ ] Thao tác phá huỷ có hoàn tác (logic ở core) hoặc xác nhận.
+- [ ] Ghi rõ phần nào **chưa** kiểm chứng được.

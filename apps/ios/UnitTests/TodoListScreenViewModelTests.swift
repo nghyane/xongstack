@@ -33,6 +33,34 @@ struct TodoListScreenViewModelTests {
         #expect(viewModel.state.visibleItems.map(\.id) == [1])
     }
 
+    @Test func removeShowsToastAndUndoRestores() {
+        let mock = TodoServiceProxyMock.preview
+        let viewModel = TodoListScreenViewModel(todoService: mock)
+        let before = viewModel.state.items
+        viewModel.send(.remove(id: 3))
+        #expect(viewModel.state.toast?.canUndo == true)
+        #expect(viewModel.state.items.count == before.count - 1)
+        viewModel.send(.undo)
+        #expect(viewModel.state.items == before)
+        #expect(viewModel.state.toast == nil)
+    }
+
+    @Test func completedItemsAreGroupedAfterSettling() {
+        let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock.preview)
+        viewModel.send(.toggle(id: 3))
+        #expect(viewModel.state.openItems.contains { $0.id == 3 }) // still settling in place
+        viewModel.state.settling.removeAll()
+        #expect(viewModel.state.completedItems.map(\.id).contains(3))
+    }
+
+    @Test func typingClearsError() {
+        let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock())
+        viewModel.send(.add)
+        #expect(viewModel.state.errorMessage != nil)
+        viewModel.titleChanged()
+        #expect(viewModel.state.errorMessage == nil)
+    }
+
     @Test func diffsAreAppliedInOrder() {
         var items: [TodoItem] = []
         items.apply(.reset(values: [.init(id: 1, title: "a", done: false, important: false)]))

@@ -25,12 +25,52 @@ Mỗi mục có badge đếm số lượng.
 1. **Header**: overline ngày hiện tại (`THỨ TƯ, 26 THÁNG 11`), tiêu đề display = tên bộ lọc, phụ đề `3 việc còn lại · 2 đã xong`, thanh tiến độ (accent, cao 6px, bo full) + phần trăm.
 2. **Composer**: card `surface`, viền `border`, bo `lg`; icon `plus` (accent) + ô nhập không viền + nút primary "Thêm" kèm gợi ý phím ↵. Enter = thêm.
 3. **Danh sách**: card `surface`, các hàng cao 52px, phân cách `border`.
-   - Checkbox tròn 20px: chưa xong = viền `borderStrong`; xong = nền `success` + icon check trắng.
+   - Checkbox tròn 20px: chưa xong = viền `borderStrong`; xong = nền `success` + icon check màu `onSuccess` (trắng ở chế độ sáng, tối ở chế độ tối).
    - Tiêu đề `body`; xong → gạch ngang + `textTertiary`.
    - Sao: luôn hiện nếu `important` (màu `star`), còn lại chỉ hiện khi hover (desktop).
    - Xoá: icon trash, chỉ hiện khi hover (desktop) / swipe (mobile), hover màu `danger`.
 4. **Empty state**: icon trong vòng tròn `accentSoft`, tiêu đề `title`, mô tả `caption` theo từng bộ lọc.
 5. **Footer card**: "Xoá việc đã xong" (ẩn khi không có việc xong) + "Thêm việc mẫu" (gọi async import).
+
+## Hành vi
+- **Xoá có hoàn tác**: xoá 1 việc hoặc "Xoá việc đã xong" → toast `Đã xoá “…” · Hoàn tác` ở đáy, tự đóng sau 5s. Hoàn tác đưa item về đúng vị trí cũ (core: `remove`/`clear_completed` trả `Removal`, `restore`). Không hỏi xác nhận.
+- **Việc đã xong**: trong "Tất cả" và "Quan trọng", việc xong gom xuống nhóm `ĐÃ XONG · n` thu gọn được. Việc vừa tick **đứng yên tại chỗ ~640ms** (settle) rồi mới chuyển nhóm, để người dùng thấy phản hồi.
+- **Ô nhập**: viền + vòng focus màu accent khi focus; lỗi xoá ngay khi gõ lại; nút "Thêm" mờ và không bấm được khi ô trống.
+- **Hành động ẩn** (sao, xoá trên desktop): chỉ *render* khi hover/chọn — không để vùng bấm vô hình. Sao đã gắn luôn hiện, dạng **tô đặc** (không chỉ đổi màu).
+- "Thêm việc mẫu" chỉ có ở bản debug.
+
+## Bàn phím (desktop)
+| Phím | Ngữ cảnh | Hành động |
+|---|---|---|
+| ↑/↓, k/j | danh sách | chọn hàng (thanh accent bên trái) |
+| Space / Enter | danh sách | tick / bỏ tick |
+| S | danh sách | gắn / bỏ sao |
+| Delete / Backspace | danh sách | xoá (có hoàn tác) |
+| N, Ctrl/Cmd+N | mọi nơi | focus ô nhập |
+| Esc, ↓ | ô nhập | về danh sách |
+| Ctrl/Cmd+Z | ngoài ô nhập | hoàn tác xoá |
+
+## Co giãn (desktop)
+- Kích thước tối thiểu 640×520.
+- < 900px: sidebar thu thành cột icon 64px (tooltip có tên + số đếm).
+- < 760px: thanh tiến độ xuống dòng dưới tiêu đề.
+
+## Motion (token `motion` trong tokens.json)
+| Sự kiện | Hiệu ứng |
+|---|---|
+| Tick xong | nền checkbox fade (base, standard) + dấu ✓ pop (spring); chữ chuyển sang tertiary |
+| Gắn sao | sao pop (spring) |
+| Thêm việc / hoàn tác | hàng fade + trượt lên 8px (slow, decelerate) |
+| Xoá | mờ trong nửa đầu, thu chiều cao suốt thời gian (base, **standard**) → rồi mới commit vào core |
+| Tiến độ | tween độ rộng (slow); không animate khi giảm chuyển động |
+| Đổi bộ lọc | crossfade danh sách (fast) |
+| Toast | fade + trượt 12px (base, decelerate) |
+| Giảm chuyển động | bỏ transform/scale/height, chỉ fade 100ms (desktop: `APP_REDUCE_MOTION=1`; iOS: Reduce Motion; Android: animator scale = 0) |
+
+## Accessibility
+- Mọi cặp màu chữ/nền đạt WCAG AA, được kiểm tự động (`scripts/check-contrast.py`).
+- Trạng thái không chỉ dựa vào màu (sao tô đặc, checkbox có dấu ✓, gạch ngang).
+- Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá.
 
 ## Ngôn ngữ
 Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).

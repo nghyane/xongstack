@@ -108,6 +108,31 @@ pub trait TodoListListener: Send + Sync {
     fn on_update(&self, updates: Vec<TodoListUpdate>);
 }
 
+/// Opaque undo token returned by `remove` / `clear_completed`.
+#[derive(uniffi::Object)]
+pub struct TodoRemoval {
+    inner: std::sync::Mutex<Option<app_core::Removal>>,
+    count: u32,
+}
+
+impl TodoRemoval {
+    fn new(removal: app_core::Removal) -> Arc<Self> {
+        let count = removal.len() as u32;
+        Arc::new(Self {
+            inner: std::sync::Mutex::new(Some(removal)),
+            count,
+        })
+    }
+}
+
+#[uniffi::export]
+impl TodoRemoval {
+    /// How many items were removed.
+    pub fn count(&self) -> u32 {
+        self.count
+    }
+}
+
 // ---------------------------------------------------------------------------------------
 // Service
 // ---------------------------------------------------------------------------------------
@@ -163,12 +188,21 @@ impl TodoService {
         Ok(self.store.rename(id, &title)?.into())
     }
 
-    pub fn remove(&self, id: u64) -> Result<(), TodoServiceError> {
-        Ok(self.store.remove(id)?)
+    /// Removes an item. Keep the returned object to offer "Undo" (`restore`).
+    pub fn remove(&self, id: u64) -> Result<Arc<TodoRemoval>, TodoServiceError> {
+        Ok(TodoRemoval::new(self.store.remove(id)?))
     }
 
-    pub fn clear_completed(&self) -> u32 {
-        self.store.clear_completed() as u32
+    /// Removes all completed items. `count()` on the result is how many were removed.
+    pub fn clear_completed(&self) -> Arc<TodoRemoval> {
+        TodoRemoval::new(self.store.clear_completed())
+    }
+
+    /// Undoes a removal. Calling it twice (or after the items came back) is a no-op.
+    pub fn restore(&self, removal: Arc<TodoRemoval>) {
+        if let Some(r) = removal.inner.lock().unwrap().take() {
+            self.store.restore(r);
+        }
     }
 
     /// Example of an async API: pretends to fetch items from the network.
@@ -223,6 +257,14 @@ mod tests {
             service.add(" ".into()),
             Err(TodoServiceError::EmptyTitle)
         ));
+        let removal = service
+            .add("x".into())
+            .and_then(|t| service.remove(t.id))
+            .unwrap();
+        assert_eq!(removal.count(), 1);
+        service.restore(removal.clone());
+        service.restore(removal);
+        assert_eq!(service.items().len(), 1);
         assert!(matches!(
             service.toggle(42),
             Err(TodoServiceError::NotFound { id: 42 })

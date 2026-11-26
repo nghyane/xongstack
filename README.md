@@ -19,6 +19,8 @@ Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Comp
 |---|---|
 | ![](design/screenshots/desktop-light.png) | ![](design/screenshots/desktop-dark.png) |
 
+Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![](design/screenshots/desktop-motion.gif)
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
@@ -29,10 +31,12 @@ Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Comp
 | `apps/desktop` | GPUI (`gpui-kit` 0.7) dùng thẳng `app_core`. |
 | `apps/ios` | SwiftUI, MVVM + proxy (XcodeGen). |
 | `apps/android` | Compose, Presenter pattern (Gradle). |
-| `design/` | `tokens.json` (màu, chữ, khoảng cách), font Inter (OFL), ảnh chụp. |
+| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, radius), font Inter (OFL), ảnh chụp & GIF. |
+| `docs/LESSONS.md` | Đúc kết kinh nghiệm + checklist "màn hình xong". |
+| `tools/` | `capture-motion.py`: quay GIF motion dưới Xvfb. |
 | `spec/screens/` | Spec màn hình dùng chung cho cả 3 nền tảng. |
 | `tests/` | Smoke test FFI bằng Python và Kotlin/JVM (chạy trên Linux CI). |
-| `scripts/` | Build và sinh binding. |
+| `scripts/` | Build, sinh binding, sinh tokens (`gen-tokens.py`), kiểm tương phản (`check-contrast.py`). |
 
 ## Bắt đầu
 
@@ -81,7 +85,8 @@ Linux cần thêm thư viện hệ thống cho GPUI:
 | Core, FFI | `cargo test` |
 | Binding (object, lỗi, listener, async, TaskHandle) | `tests/ffi_smoke.py` qua binding Python |
 | Lớp Kotlin (`RustTodoRepository`, `callbackFlow`) | `scripts/test-kotlin-jvm.sh` trên JVM |
-| Desktop GPUI | Build + chạy, chụp màn hình (`design/screenshots`) |
+| Tokens | `gen-tokens.py --check` (không lệch), `check-contrast.py` (WCAG AA, sáng + tối) |
+| Desktop GPUI | Build + chạy, thao tác thật, chụp ảnh + quay GIF motion, soi từng khung hình |
 | iOS, Android UI | **Chưa build** trong môi trường tạo starter (không có Xcode / Android SDK). Chạy lần đầu trên máy có toolchain. |
 
 ## Thêm tính năng mới

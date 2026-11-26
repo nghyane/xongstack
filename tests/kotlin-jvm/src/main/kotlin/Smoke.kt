@@ -17,6 +17,10 @@ fun main() = runBlocking {
     check(toggled.done)
     check(repo.clearCompleted() == 1)
     withTimeout(2000) { repo.items.first { it.size == 2 } }
+    repo.undoLastRemoval()
+    withTimeout(2000) { repo.items.first { it.size == 3 && it[0].done } }
+    repo.remove(items[1].id).getOrThrow()
+    withTimeout(2000) { repo.items.first { it.size == 2 } }
     repo.close()
     println("kotlin smoke OK: ${items.map { it.title }}")
 }

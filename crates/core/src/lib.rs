@@ -10,4 +10,4 @@
 mod todo;
 
 pub use eyeball_im::{Vector, VectorDiff};
-pub use todo::{Todo, TodoError, TodoId, TodoStore, TodoStream};
+pub use todo::{Removal, Todo, TodoError, TodoId, TodoStore, TodoStream};

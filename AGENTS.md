@@ -17,15 +17,29 @@
 5. UI từng nền tảng theo `AGENTS.md` của app đó.
 6. Chạy `scripts/test-all.sh` trước khi commit.
 
-## Thiết kế
-- Token duy nhất: `design/tokens.json`. Mirror ở `apps/desktop/src/theme.rs`, `apps/ios/Sources/Other/DesignSystem.swift`, `apps/android/app/src/main/kotlin/dev/starter/app/designsystem/DesignSystem.kt`. Đổi token thì đổi cả ba.
-- Không hard-code màu/cỡ chữ trong màn hình; dùng token.
+## Thiết kế & motion
+- Token duy nhất: `design/tokens.json` (màu sáng/tối, contrast rules, motion, radius). **Không sửa tay** file sinh ra: `apps/desktop/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` → chạy `python3 -I scripts/gen-tokens.py`.
+- Thêm cặp màu chữ/nền mới → thêm vào `contrast.rules`; `scripts/check-contrast.py` phải xanh.
+- Không hard-code màu/cỡ chữ/duration trong màn hình; dùng token.
 - Font: Inter (desktop, Android), SF Pro hệ thống (iOS). Copy giao diện bằng tiếng Việt.
+- **Đọc `docs/LESSONS.md` trước khi làm UI.** Quy tắc cứng rút ra từ đó:
+  - Thay đổi layout (thu/giãn hàng) dùng easing `standard`, không `accelerate`. Xoá: animate trước, commit vào core sau.
+  - Thao tác phá huỷ phải hoàn tác được; logic hoàn tác ở core.
+  - Item đổi vị trí sau thao tác → settle tại chỗ trước khi di chuyển.
+  - Ẩn hành động = không render (không `opacity(0)` còn bấm được).
+  - Trạng thái không chỉ bằng màu.
+  - Hỗ trợ giảm chuyển động trên mọi nền tảng.
+  - Focus ring chỉ khi dùng bàn phím; phím 1 ký tự không bind ở tổ tiên của ô nhập.
+- Màn hình chỉ "xong" khi qua checklist cuối `docs/LESSONS.md`.
 
 ## Lệnh
 | Việc | Lệnh |
 |---|---|
-| Test Rust | `cargo test` |
+| Kiểm tra toàn bộ (Linux) | `scripts/test-all.sh` |
+| Test Rust | `cargo test` (+ `cargo test -p app_desktop`) |
+| Sinh tokens | `python3 -I scripts/gen-tokens.py` |
+| Kiểm tương phản | `python3 -I scripts/check-contrast.py` |
+| Quay motion (Xvfb) | `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` |
 | Lint | `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings` |
 | Sinh binding | `scripts/gen-bindings.sh` |
 | Smoke FFI | `scripts/gen-bindings.sh --languages python && python3 -I tests/ffi_smoke.py` |
@@ -35,5 +49,6 @@
 | Android | `scripts/build-android.sh --debug` |
 
 ## Môi trường agent trên cloud (Linux)
-Làm được: core, FFI, desktop (build + chạy dưới Xvfb + chụp màn hình), smoke test Python/Kotlin JVM.
+Làm được: core, FFI, desktop (build + chạy dưới Xvfb + chụp màn hình + quay GIF motion), smoke test Python/Kotlin JVM.
+Nhớ: `cargo clippy` không tạo binary — `cargo build` trước khi chụp kiểm chứng.
 Không làm được: build iOS (cần macOS). Android cần cài SDK/NDK trước.

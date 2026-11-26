@@ -9,7 +9,6 @@ struct TodoApp: App {
         WindowGroup {
             NavigationStack {
                 TodoListScreen(viewModel: TodoListScreenViewModel(todoService: todoService))
-                    .navigationTitle("Việc cần làm")
             }
             .environment(\.locale, Locale(identifier: "vi_VN")) // UI copy is Vietnamese (spec)
         }

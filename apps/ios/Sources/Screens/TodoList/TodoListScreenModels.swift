@@ -40,6 +40,15 @@ enum TodoFilter: CaseIterable, Hashable {
         case .completed: ("Chưa xong việc nào", "Chạm vào vòng tròn khi bạn làm xong.", "checklist")
         }
     }
+
+    /// Lists that show finished items in a collapsible group at the bottom.
+    var groupsCompleted: Bool { self == .all || self == .important }
+}
+
+struct TodoToast: Equatable, Identifiable {
+    let id = UUID()
+    let message: String
+    let canUndo: Bool
 }
 
 /// Everything the view renders. Derived from the proxy; never edited by the view.
@@ -49,8 +58,20 @@ struct TodoListScreenViewState: Equatable {
     var newTitle = "" // bound to the text field
     var errorMessage: String?
     var isImporting = false
+    var showCompleted = true
+    var toast: TodoToast?
+    /// Just-completed rows stay in the open group briefly (see spec: motion "settle").
+    var settling: Set<UInt64> = []
 
     var visibleItems: [TodoItem] { items.filter(filter.matches) }
+    /// Rows in the main group (open items, plus finished ones still settling).
+    var openItems: [TodoItem] {
+        filter.groupsCompleted ? visibleItems.filter { !$0.done || settling.contains($0.id) } : visibleItems
+    }
+    /// Rows in the collapsible "Đã xong" group (empty when the filter does not group).
+    var completedItems: [TodoItem] {
+        filter.groupsCompleted ? visibleItems.filter { $0.done && !settling.contains($0.id) } : []
+    }
     var doneCount: Int { items.filter(\.done).count }
     var remainingCount: Int { items.count - doneCount }
     var progress: Double { items.isEmpty ? 0 : Double(doneCount) / Double(items.count) }
@@ -66,4 +87,7 @@ enum TodoListScreenViewAction {
     case remove(id: UInt64)
     case clearCompleted
     case importSamples
+    case undo
+    case dismissToast
+    case toggleCompletedGroup
 }

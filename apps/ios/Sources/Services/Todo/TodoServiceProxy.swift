@@ -8,6 +8,7 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
     private let service: TodoService
     /// Keep alive: dropping it (when the proxy is freed) cancels the Rust subscription.
     private var listHandle: TaskHandle?
+    private var lastRemoval: TodoRemoval?
 
     let itemsPublisher = CurrentValueSubject<[TodoItem], Never>([])
 
@@ -34,10 +35,20 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
     }
 
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError> {
-        Result { try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
+        Result { lastRemoval = try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
     }
 
-    func clearCompleted() -> Int { Int(service.clearCompleted()) }
+    func clearCompleted() -> Int {
+        let removal = service.clearCompleted()
+        lastRemoval = removal
+        return Int(removal.count())
+    }
+
+    func undoLastRemoval() {
+        guard let removal = lastRemoval else { return }
+        lastRemoval = nil
+        service.restore(removal: removal) // rows come back through the diff stream
+    }
 
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {
         do { return .success(Int(try await service.importSamples(count: UInt32(count)))) }

@@ -61,6 +61,14 @@ def main():
     assert n == 2 and len(svc.items()) == 4
     wait_for(rec, 5)
 
+    removal = svc.remove(added.id)
+    assert removal.count() == 1 and len(svc.items()) == 3
+    svc.restore(removal)
+    svc.restore(removal)  # idempotent
+    assert len(svc.items()) == 4
+    cleared = svc.clear_completed()
+    assert cleared.count() == 0
+
     handle.cancel()
     assert svc.remaining_count() == 4
     print("ffi smoke test OK, core", ffi.core_version())

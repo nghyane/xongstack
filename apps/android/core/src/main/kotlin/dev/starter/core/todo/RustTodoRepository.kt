@@ -4,6 +4,7 @@ import dev.starter.core.TaskHandle
 import dev.starter.core.TodoItem
 import dev.starter.core.TodoListListener
 import dev.starter.core.TodoListUpdate
+import dev.starter.core.TodoRemoval
 import dev.starter.core.TodoService
 import dev.starter.core.TodoServiceException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,6 +34,7 @@ class RustTodoRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : TodoRepository {
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private var lastRemoval: TodoRemoval? = null
     private val _items = MutableStateFlow<List<Todo>>(emptyList())
     override val items: StateFlow<List<Todo>> = _items.asStateFlow()
 
@@ -49,14 +51,28 @@ class RustTodoRepository(
     override fun add(title: String) = catching { service.add(title).toTodo() }
     override fun toggle(id: Long) = catching { service.toggle(id.toULong()).toTodo() }
     override fun toggleImportant(id: Long) = catching { service.toggleImportant(id.toULong()).toTodo() }
-    override fun remove(id: Long) = catching { service.remove(id.toULong()) }
-    override fun clearCompleted(): Int = service.clearCompleted().toInt()
+    override fun remove(id: Long) = catching { keep(service.remove(id.toULong())) }
+    override fun clearCompleted(): Int = service.clearCompleted().let { keep(it); it.count().toInt() }
+
+    override fun undoLastRemoval() {
+        val removal = lastRemoval ?: return
+        lastRemoval = null
+        service.restore(removal) // rows come back through the diff stream
+        removal.destroy()
+    }
+
+    /** Keeps only the most recent undo token; older ones are released. */
+    private fun keep(removal: TodoRemoval) {
+        lastRemoval?.destroy()
+        lastRemoval = removal
+    }
 
     override suspend fun importSamples(count: Int): Result<Int> = withContext(ioDispatcher) {
         catching { service.importSamples(count.toUInt()).toInt() }
     }
 
     override fun close() {
+        lastRemoval?.destroy()
         scope.cancel()
         service.destroy()
     }

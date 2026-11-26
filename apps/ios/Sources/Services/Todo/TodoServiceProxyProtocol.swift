@@ -11,8 +11,12 @@ protocol TodoServiceProxyProtocol: AnyObject {
     func add(title: String) -> Result<TodoItem, TodoServiceProxyError>
     func toggle(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
     func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
+    /// Removes an item; the proxy keeps an undo token for `undoLastRemoval()`.
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError>
+    /// Removes finished items and returns how many were removed (undoable).
     func clearCompleted() -> Int
+    /// Restores what the last `remove` / `clearCompleted` took out. No-op if nothing to undo.
+    func undoLastRemoval()
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError>
 }
 

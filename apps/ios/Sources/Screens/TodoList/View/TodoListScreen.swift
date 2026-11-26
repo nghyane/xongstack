@@ -4,6 +4,7 @@ import SwiftUI
 struct TodoListScreen: View {
     @Bindable var viewModel: TodoListScreenViewModel
     @FocusState private var composerFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var state: TodoListScreenViewState { viewModel.state }
 
@@ -22,23 +23,53 @@ struct TodoListScreen: View {
                 if state.visibleItems.isEmpty {
                     emptyState
                 } else {
-                    ForEach(state.visibleItems) { item in
+                    ForEach(state.openItems) { item in
                         TodoRow(item: item) { viewModel.send($0) }
                     }
                 }
             } footer: {
-                footer
+                if state.completedItems.isEmpty { footer }
             }
             .listRowBackground(DS.Colors.surface)
             .listRowSeparatorTint(DS.Colors.border)
+
+            if !state.completedItems.isEmpty {
+                Section {
+                    if state.showCompleted {
+                        ForEach(state.completedItems) { item in
+                            TodoRow(item: item) { viewModel.send($0) }
+                        }
+                    }
+                } header: {
+                    Button { viewModel.send(.toggleCompletedGroup) } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chevron.right")
+                                .rotationEffect(.degrees(state.showCompleted ? 90 : 0))
+                            Text("Đã xong · \(state.completedItems.count)")
+                        }
+                        .font(DS.Typography.overline)
+                        .foregroundStyle(DS.Colors.textTertiary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(state.showCompleted ? "Thu gọn việc đã xong" : "Mở rộng việc đã xong")
+                } footer: {
+                    footer
+                }
+                .listRowBackground(DS.Colors.surface)
+                .listRowSeparatorTint(DS.Colors.border)
+            }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         .background(DS.Colors.background)
         .toolbarBackground(DS.Colors.background, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
-        .animation(.snappy, value: state.visibleItems)
+        .toolbar(.hidden, for: .navigationBar) // the screen has its own large title
+        .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.visibleItems)
+        .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.settling)
+        .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.toast)
+        .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.showCompleted)
         .tint(DS.Colors.accent)
+        .overlay(alignment: .bottom) { toastView }
     }
 
     // MARK: - Header
@@ -65,6 +96,8 @@ struct TodoListScreen: View {
             ProgressView(value: state.progress)
                 .tint(DS.Colors.accent)
                 .padding(.top, 4)
+                // Spec: progress tweens (slow), but never animates under Reduce Motion.
+                .animation(reduceMotion ? nil : .easeInOut(duration: DS.Motion.slow), value: state.progress)
         }
         .padding(.top, 8)
     }
@@ -107,6 +140,7 @@ struct TodoListScreen: View {
                         .foregroundStyle(DS.Colors.accent)
                     TextField("Thêm một việc cần làm…", text: $viewModel.state.newTitle)
                         .font(DS.Typography.body)
+                        .onChange(of: viewModel.state.newTitle) { viewModel.titleChanged() }
                         .focused($composerFocused)
                         .submitLabel(.done)
                         .onSubmit { viewModel.send(.add) }
@@ -115,7 +149,7 @@ struct TodoListScreen: View {
                             .font(DS.Typography.callout)
                             .padding(.horizontal, 14)
                             .frame(height: 34)
-                            .background(DS.Colors.accent, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+                            .background(DS.Colors.accentSolid, in: RoundedRectangle(cornerRadius: DS.Radius.md))
                             .foregroundStyle(DS.Colors.onAccent)
                     }
                     .buttonStyle(.plain)
@@ -127,11 +161,49 @@ struct TodoListScreen: View {
             }
             .overlay(
                 RoundedRectangle(cornerRadius: DS.Radius.lg)
-                    .stroke(state.errorMessage == nil ? .clear : DS.Colors.danger)
+                    .stroke(composerBorder, lineWidth: composerFocused || state.errorMessage != nil ? 1.5 : 0)
             )
+            .shadow(color: composerFocused ? DS.Colors.accent.opacity(0.18) : .clear, radius: 0, x: 0, y: 0)
+            .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
             if let error = state.errorMessage {
                 Text(error).font(DS.Typography.caption).foregroundStyle(DS.Colors.danger).padding(.leading, 4)
             }
+        }
+    }
+
+    private var composerBorder: Color {
+        if state.errorMessage != nil { return DS.Colors.danger }
+        return composerFocused ? DS.Colors.accent : .clear
+    }
+
+    // MARK: - Toast
+
+    @ViewBuilder
+    private var toastView: some View {
+        if let toast = state.toast {
+            HStack(spacing: 16) {
+                Text(toast.message).lineLimit(1)
+                if toast.canUndo {
+                    Button {
+                        viewModel.send(.undo)
+                    } label: {
+                        Label("Hoàn tác", systemImage: "arrow.uturn.backward")
+                            .foregroundStyle(DS.Colors.accentInverse)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .font(DS.Typography.callout)
+            .foregroundStyle(DS.Colors.surface)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(DS.Colors.textPrimary, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+            .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+            .padding(.bottom, 16)
+            .id(toast.id)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            .onTapGesture { viewModel.send(.dismissToast) }
+            .accessibilityAddTraits(.isStaticText)
         }
     }
 
@@ -159,7 +231,9 @@ struct TodoListScreen: View {
             if state.isImporting {
                 ProgressView().controlSize(.small)
             } else {
-                Button("Thêm việc mẫu") { viewModel.send(.importSamples) }
+                #if DEBUG
+                Button("Thêm việc mẫu") { viewModel.send(.importSamples) } // developer affordance
+                #endif
             }
             if state.doneCount > 0 {
                 Button("Xoá việc đã xong", role: .destructive) { viewModel.send(.clearCompleted) }

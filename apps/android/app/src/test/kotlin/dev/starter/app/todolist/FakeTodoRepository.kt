@@ -32,15 +32,27 @@ class FakeTodoRepository(initial: List<Todo> = emptyList()) : TodoRepository {
         return Result.success(toggled)
     }
 
+    private var lastRemoval: List<IndexedValue<Todo>> = emptyList()
+
     override fun remove(id: Long): Result<Unit> {
+        val index = items.value.indexOfFirst { it.id == id }
+        if (index < 0) return Result.failure(TodoException(TodoFailure.NotFound))
+        lastRemoval = listOf(IndexedValue(index, items.value[index]))
         items.value = items.value.filterNot { it.id == id }
         return Result.success(Unit)
     }
 
     override fun clearCompleted(): Int {
-        val before = items.value.size
+        lastRemoval = items.value.withIndex().filter { it.value.done }
         items.value = items.value.filterNot { it.done }
-        return before - items.value.size
+        return lastRemoval.size
+    }
+
+    override fun undoLastRemoval() {
+        val list = items.value.toMutableList()
+        lastRemoval.forEach { (index, todo) -> list.add(index.coerceAtMost(list.size), todo) }
+        items.value = list
+        lastRemoval = emptyList()
     }
 
     override suspend fun importSamples(count: Int): Result<Int> {

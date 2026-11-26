@@ -8,50 +8,18 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.starter.app.R
 
-/** Design tokens mirrored from `design/tokens.json`. Change tokens there first. */
-@Immutable
-data class AppColors(
-    val background: Color,
-    val surface: Color,
-    val surfaceHover: Color,
-    val border: Color,
-    val borderStrong: Color,
-    val textPrimary: Color,
-    val textSecondary: Color,
-    val textTertiary: Color,
-    val accent: Color,
-    val accentSoft: Color,
-    val onAccent: Color,
-    val success: Color,
-    val danger: Color,
-    val star: Color,
-)
-
-val LightColors = AppColors(
-    background = Color(0xFFF7F7F8), surface = Color(0xFFFFFFFF), surfaceHover = Color(0xFFF7F7FA),
-    border = Color(0xFFE6E6EB), borderStrong = Color(0xFFD4D4DB),
-    textPrimary = Color(0xFF17171C), textSecondary = Color(0xFF62626E), textTertiary = Color(0xFF9C9CA8),
-    accent = Color(0xFF5B5BD6), accentSoft = Color(0xFFEDEDFC), onAccent = Color.White,
-    success = Color(0xFF2F9E6E), danger = Color(0xFFE5484D), star = Color(0xFFF5A524),
-)
-
-val DarkColors = AppColors(
-    background = Color(0xFF0F0F12), surface = Color(0xFF19191E), surfaceHover = Color(0xFF202027),
-    border = Color(0xFF27272E), borderStrong = Color(0xFF36363F),
-    textPrimary = Color(0xFFEDEDF2), textSecondary = Color(0xFFA3A3AF), textTertiary = Color(0xFF6C6C78),
-    accent = Color(0xFF7B7BF0), accentSoft = Color(0xFF23233D), onAccent = Color.White,
-    success = Color(0xFF3DBF85), danger = Color(0xFFF2555A), star = Color(0xFFF7B547),
-)
+/** Colors, motion and radii are generated into DesignTokens.kt from design/tokens.json
+ * (scripts/gen-tokens.py). This file holds typography and the theme wiring. */
 
 /** Inter (SIL OFL), bundled in res/font. */
 val Inter = FontFamily(
@@ -72,18 +40,17 @@ data class AppType(
     val overline: TextStyle = TextStyle(fontFamily = Inter, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
 )
 
-object AppRadius {
-    val sm = 6.dp
-    val md = 10.dp
-    val lg = 14.dp
-}
-
 private val LocalAppColors = staticCompositionLocalOf { LightColors }
 private val LocalAppType = staticCompositionLocalOf { AppType() }
+
+private val LocalReduceMotion = staticCompositionLocalOf { false }
 
 object AppTheme {
     val colors: AppColors @Composable get() = LocalAppColors.current
     val type: AppType @Composable get() = LocalAppType.current
+
+    /** True when the user turned animations off (Developer options / Accessibility). */
+    val reduceMotion: Boolean @Composable get() = LocalReduceMotion.current
 }
 
 @Composable
@@ -92,7 +59,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
     val type = AppType()
     // Map tokens onto Material 3 so stock components (TextField, ripple, dialogs) match.
     val scheme = (if (darkTheme) darkColorScheme() else lightColorScheme()).copy(
-        primary = colors.accent, onPrimary = colors.onAccent, primaryContainer = colors.accentSoft,
+        primary = colors.accentSolid, onPrimary = colors.onAccent, primaryContainer = colors.accentSoft,
         background = colors.background, onBackground = colors.textPrimary,
         surface = colors.surface, onSurface = colors.textPrimary, onSurfaceVariant = colors.textSecondary,
         outline = colors.border, outlineVariant = colors.border, error = colors.danger,
@@ -104,7 +71,17 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
             titleLarge = base.titleLarge.copy(fontFamily = Inter), headlineSmall = base.headlineSmall.copy(fontFamily = Inter),
         )
     }
-    CompositionLocalProvider(LocalAppColors provides colors, LocalAppType provides type) {
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+        ) == 0f
+    }
+    CompositionLocalProvider(
+        LocalAppColors provides colors,
+        LocalAppType provides type,
+        LocalReduceMotion provides reduceMotion,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = material, content = content)
     }
 }

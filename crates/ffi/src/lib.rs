@@ -16,7 +16,9 @@ mod task_handle;
 mod todo;
 
 pub use task_handle::TaskHandle;
-pub use todo::{TodoItem, TodoListListener, TodoListUpdate, TodoService, TodoServiceError};
+pub use todo::{
+    TodoItem, TodoListListener, TodoListUpdate, TodoRemoval, TodoService, TodoServiceError,
+};
 
 /// Version string of the Rust core, handy for "About" screens and bug reports.
 #[uniffi::export]
