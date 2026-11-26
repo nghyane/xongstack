@@ -1,0 +1,3 @@
+# Bindgen override for the JVM smoke test: plain JVM has no android.* APIs.
+[crates.app_ffi.bindings.kotlin]
+android_cleaner = false

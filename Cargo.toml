@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/ffi", "crates/uniffi-bindgen", "apps/desktop"]
+# `cargo build` / `cargo test` at the root skip the desktop app (GPUI is a heavy build).
+default-members = ["crates/core", "crates/ffi", "crates/uniffi-bindgen"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+app_core = { path = "crates/core" }
+uniffi = { version = "0.32", default-features = false }
+eyeball-im = "0.7"
+futures-util = { version = "0.3", default-features = false, features = ["std", "async-await-macro"] }
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+
+# Smaller mobile binaries (matrix-rust-sdk: 174 MB -> 62 MB on iOS with LTO).
+# NOTE: Cargo silently skips LTO if `lib` is built together with `staticlib`;
+# the build scripts therefore use `cargo rustc --crate-type ...`.
+[profile.mobile-release]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+panic = "unwind"

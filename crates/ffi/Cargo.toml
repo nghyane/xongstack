@@ -1,0 +1,20 @@
+[package]
+name = "app_ffi"
+description = "uniffi bindings of app_core for Swift (iOS) and Kotlin (Android). Thin wrappers only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = [
+    "cdylib",    # Android (.so) and bindgen in library mode
+    "staticlib", # iOS (.a inside the XCFramework)
+    "lib",       # Rust tests
+]
+
+[dependencies]
+app_core.workspace = true
+futures-util.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+uniffi = { workspace = true, features = ["cargo-metadata"] }

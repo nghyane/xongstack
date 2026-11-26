@@ -1,0 +1,11 @@
+/target
+**/build/
+.gradle/
+local.properties
+*.iml
+.idea/
+.DS_Store
+# Build outputs of scripts/
+apps/ios/Frameworks/
+apps/ios/*.xcodeproj
+apps/android/core/src/main/jniLibs/

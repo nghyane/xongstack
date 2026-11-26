@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Everything that runs on a Linux machine (CI or a cloud agent):
+# Rust tests, FFI smoke tests (Python + Kotlin/JVM), desktop build.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test
+scripts/gen-bindings.sh --languages python && python3 -I tests/ffi_smoke.py
+scripts/test-kotlin-jvm.sh
+cargo build -p app_desktop
+echo "All Linux checks passed."

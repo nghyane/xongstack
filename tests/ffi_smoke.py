@@ -1,0 +1,66 @@
+"""End-to-end smoke test of the real FFI surface (same C ABI Swift/Kotlin use).
+
+Runs on Linux CI without Xcode or Android: exercises objects, errors, callback
+listeners, TaskHandle and async methods through uniffi's Python bindings.
+
+    scripts/gen-bindings.sh --languages python
+    python3 -I tests/ffi_smoke.py
+"""
+import asyncio
+import os
+import sys
+import threading
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "target", "bindings", "python"))
+import app_ffi as ffi  # noqa: E402
+
+
+class Recorder(ffi.TodoListListener):
+    def __init__(self):
+        self.updates = []
+        self.event = threading.Event()
+
+    def on_update(self, updates):
+        self.updates.extend(updates)
+        self.event.set()
+
+
+def wait_for(rec, n):
+    for _ in range(50):
+        if len(rec.updates) >= n:
+            return
+        rec.event.wait(0.05)
+        rec.event.clear()
+    raise AssertionError(f"expected {n} updates, got {rec.updates}")
+
+
+def main():
+    svc = ffi.TodoService()
+    svc.add("existing")
+
+    rec = Recorder()
+    handle = svc.subscribe(rec)
+    assert isinstance(rec.updates[0], ffi.TodoListUpdate.RESET), rec.updates
+    assert len(rec.updates[0].values) == 1
+
+    added = svc.add("from python")
+    wait_for(rec, 2)
+    assert rec.updates[1] == ffi.TodoListUpdate.PUSH_BACK(value=added), rec.updates[1]
+
+    try:
+        svc.add("   ")
+        raise AssertionError("expected EmptyTitle")
+    except ffi.TodoServiceError.EmptyTitle:
+        pass
+
+    n = asyncio.run(svc.import_samples(2))
+    assert n == 2 and len(svc.items()) == 4
+    wait_for(rec, 4)
+
+    handle.cancel()
+    assert svc.remaining_count() == 4
+    print("ffi smoke test OK, core", ffi.core_version())
+
+
+if __name__ == "__main__":
+    main()

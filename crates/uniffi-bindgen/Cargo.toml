@@ -1,0 +1,10 @@
+[package]
+name = "uniffi-bindgen"
+description = "Pinned uniffi-bindgen CLI (always the same version as the `uniffi` crate)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+uniffi = { workspace = true, features = ["cli", "cargo-metadata"] }

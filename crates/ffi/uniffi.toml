@@ -1,0 +1,11 @@
+[bindings.kotlin]
+package_name = "dev.starter.core"
+cdylib_name = "app_ffi"
+# Use java.lang.ref.Cleaner (API 33+) / fallback so Rust objects are freed even if
+# Kotlin forgets `destroy()`. Still call `destroy()`/`close()` explicitly for long-lived objects.
+android_cleaner = true
+
+[bindings.swift]
+module_name = "AppCoreFFI"
+ffi_module_name = "AppCoreFFIFFI"
+ffi_module_filename = "AppCoreFFIFFI"

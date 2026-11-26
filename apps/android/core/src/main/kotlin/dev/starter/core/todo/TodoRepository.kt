@@ -1,0 +1,32 @@
+package dev.starter.core.todo
+
+import kotlinx.coroutines.flow.StateFlow
+
+/** Kotlin domain model. Screens never see the generated `TodoItem`. */
+data class Todo(val id: Long, val title: String, val done: Boolean)
+
+sealed interface TodoFailure {
+    data object EmptyTitle : TodoFailure
+    data class TitleTooLong(val max: Int) : TodoFailure
+    data object NotFound : TodoFailure
+    data class Unknown(val cause: Throwable) : TodoFailure
+}
+
+class TodoException(val failure: TodoFailure) : Exception(failure.toString())
+
+/**
+ * App-facing todo API (Element X: `libraries/matrix/api`). Implemented by [RustTodoRepository];
+ * tests use a Fake. Every call returns [Result]; failures carry a [TodoException].
+ */
+interface TodoRepository {
+    val items: StateFlow<List<Todo>>
+
+    fun add(title: String): Result<Todo>
+    fun toggle(id: Long): Result<Todo>
+    fun remove(id: Long): Result<Unit>
+    fun clearCompleted(): Int
+    suspend fun importSamples(count: Int): Result<Int>
+
+    /** Releases native resources. Call when the owning scope ends. */
+    fun close()
+}
