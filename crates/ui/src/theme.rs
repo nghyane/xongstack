@@ -5,6 +5,7 @@
 
 use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
+use gpui_kit::component::h_flex;
 use gpui_kit::*;
 
 use crate::tokens::{self, ColorTokens, surface, typescale};
@@ -244,6 +245,42 @@ pub mod radius {
 
 pub mod size {
     pub use crate::tokens::size::*;
+}
+
+/// Keylines (tokens.json `layout`). Measured from a surface's fill edge.
+pub mod layout {
+    pub use crate::tokens::layout::*;
+
+    /// Where text starts inside any surface (rows, composer, section header, footer).
+    pub const TEXT: f32 = INSET + LEADING + GAP;
+}
+
+/// One line of content inside a surface — the only place the keylines are applied:
+/// `[INSET][LEADING column, glyph centred][GAP][content…][trailing][TRAILING_INSET]`.
+/// The leading column is always reserved, so text lands on `layout::TEXT` with or
+/// without an icon. `in_highlight`: the line sits in a highlight chip that is already
+/// `HIGHLIGHT_INSET` from the surface edge.
+pub fn line(height: f32, leading: Option<AnyElement>, in_highlight: bool) -> Div {
+    let shift = if in_highlight {
+        layout::HIGHLIGHT_INSET
+    } else {
+        0.
+    };
+    h_flex()
+        .h(px(height))
+        .flex_shrink_0()
+        .pl(px(layout::INSET - shift))
+        .pr(px(layout::TRAILING_INSET - shift))
+        .gap(px(layout::GAP))
+        .child(
+            div()
+                .w(px(layout::LEADING))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .children(leading),
+        )
 }
 
 pub trait TypeScale: Styled + Sized {

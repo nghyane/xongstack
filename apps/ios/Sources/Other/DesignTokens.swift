@@ -46,6 +46,33 @@ extension DS {
         static let row: CGFloat = 52
         static let checkbox: CGFloat = 20
     }
+
+    /// Keylines: text in a surface starts at inset + leading + gap.
+    enum Layout {
+        static let inset: CGFloat = 16
+        static let leading: CGFloat = 20
+        static let gap: CGFloat = 12
+        static let trailingInset: CGFloat = 8
+        static let highlightInset: CGFloat = 4
+        static let tight: CGFloat = 4
+        static let stack: CGFloat = 8
+        static let section: CGFloat = 32
+        static let pageTop: CGFloat = 48
+        static let pageSide: CGFloat = 40
+        static let pageSideCompact: CGFloat = 24
+        static let pageBottom: CGFloat = 96
+        static let contentMax: CGFloat = 760
+        static let sidebar: CGFloat = 248
+        static let sidebarCompact: CGFloat = 64
+        static let sidebarInset: CGFloat = 12
+        static let navGap: CGFloat = 4
+        static let button: CGFloat = 36
+        static let quietButton: CGFloat = 28
+        static let control: CGFloat = 32
+        static let sectionRow: CGFloat = 40
+        static let footerRow: CGFloat = 44
+        static let aside: CGFloat = 200
+    }
 }
 
 extension UIColor {

@@ -4,10 +4,11 @@ use gpui_kit::{prelude::FluentBuilder as _, *};
 use super::{Glyph, Label, OnClick, Tone};
 use crate::IconName;
 use crate::theme::{
-    Palette, Surface as _, eid, frame,
+    Palette, Surface as _, eid, frame, layout,
     motion::{self, Curve, Speed},
     size,
 };
+use crate::tokens::surface::STROKE_WIDTH;
 
 /// Progress with a label: hairline track, cream fill. `tween(from, generation)` animates
 /// from the previous value once per generation (never under reduced motion).
@@ -60,11 +61,10 @@ impl RenderOnce for Progress {
                 if self.full_width {
                     el.w_full()
                 } else {
-                    el.w(px(200.))
+                    el.w(px(layout::ASIDE))
                 }
             })
-            .gap_2()
-            .pb_2()
+            .gap(px(layout::STACK))
             .child(
                 h_flex()
                     .justify_between()
@@ -114,23 +114,26 @@ impl RenderOnce for Toast {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let p = Palette::get();
         let r = px(size::INPUT / 2.);
+        let inner = size::INPUT - 2. * STROKE_WIDTH;
         frame(&p, r, None)
             .relative()
             .child(
+                // Capsule like the composer: same height, text at the surface inset,
+                // the action concentric (same inset on every side).
                 h_flex()
-                    .gap_4()
-                    .pl_5()
-                    .pr_1p5()
-                    .py_1p5()
+                    .h(px(inner))
+                    .gap(px(layout::INSET))
+                    .pl(px(layout::INSET))
+                    .pr(px((inner - layout::CONTROL) / 2.))
                     .raised_fill(&p, r)
                     .child(Label::secondary(self.message).tone(Tone::Primary))
                     .when_some(self.action, |el, (label, hint, f)| {
                         el.child(
                             h_flex()
                                 .id(eid("toast-action", self.id, 0))
-                                .gap_2()
-                                .px_3()
-                                .py_1p5()
+                                .h(px(layout::CONTROL))
+                                .gap(px(layout::STACK))
+                                .px(px(layout::GAP))
                                 .rounded_full()
                                 .cursor_pointer()
                                 .hover(move |s| s.bg(p.hover))
@@ -187,8 +190,8 @@ impl RenderOnce for EmptyState {
         let p = Palette::get();
         v_flex()
             .items_center()
-            .py_16()
-            .gap_3()
+            .py(px(layout::SECTION * 2.))
+            .gap(px(layout::GAP))
             .child(
                 div()
                     .size(px(size::ICON_BUTTON))
@@ -199,7 +202,7 @@ impl RenderOnce for EmptyState {
                     .justify_center()
                     .child(Glyph::new(self.icon).tone(Tone::Accent).size(20.)),
             )
-            .child(div().pt_1().child(Label::title(self.title)))
+            .child(Label::title(self.title))
             .child(Label::secondary(self.body))
             .with_animation(
                 eid("empty", self.key, 0),

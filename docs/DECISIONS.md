@@ -4,6 +4,9 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 ## Quy trình thiết kế
 
+- **Thiết kế = style + hình học; cả hai là token.** — Nguyên nhân gốc của nhiều vòng "sửa mãi vẫn lệch": chỉ màu/viền được đo và đưa vào token; vị trí thì mỗi component tự chọn padding bằng mắt (~40 giá trị `pl_4`, `pl_5`, `px_3`, `pr_1p5`…). Thang `space` có trong `tokens.json` nhưng bộ sinh chưa từng xuất ra nên không ai dùng. Kết quả đo: một card có 5 cột chữ (17/39/49/61), 3 tâm icon, sidebar 3 mép trái, hai cột bắt đầu ở hai độ cao. Sửa: token `layout` + một primitive `line()`; cấu trúc dòng nằm ở một chỗ nên không thể lệch riêng lẻ.
+- **Đánh giá giao diện bằng số đo, không bằng ảnh thu nhỏ.** — Ảnh tổng nhìn "ổn" trong khi cột chữ lệch 12px; `tools/keylines.py` in ra từng keyline.
+
 - **Có ảnh tham chiếu thì đo toàn bộ trước** (nền, mặt, viền, chữ ×3, accent + nơi dùng, bo góc, kích thước, font), ghi `design/reference-spec.md`, đánh dấu phần *suy ra*. — Ba vòng sửa theo cảm nhận ("nhìn như 3D" → thêm bóng, ánh sáng trong, glow) đều sai; style thật chỉ là mặt phẳng + viền 1pt.
 - **Đo theo màu phổ biến của từng vùng, đủ RGB, trên ảnh gốc**; chữ thì lấy lõi nét. — Đo kênh đỏ vài pixel, trên ảnh thu nhỏ, đã cho kết luận "khớp" khi nhiệt độ màu và accent lệch hẳn.
 - **Đổi style = viết lại tầng hiển thị theo spec**, không vá dần. — Vá từng thuộc tính làm style trộn (glow tím + chữ lạnh + accent khắp nơi).
@@ -53,6 +56,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 | `with_animation` chạy một lần theo `ElementId` | Gắn generation vào id |
 | Không có layout animation | Settle + enter ở chỗ mới |
 | Cắt nội dung chỉ theo hình chữ nhật | Highlight lùi vào trong bề mặt bo góc |
+| `Input` tự đệm chữ 10px | `.px(px(0.))` trên `Input` (style của caller áp sau); `line()` đặt vị trí |
 | `Text` của GPUI trùng tên khi glob import | Component chữ tên `Label` |
 | `gen` là từ khoá (edition 2024) | `generation` |
 | `use gpui_kit::*` che `#[test]` | Import tường minh trong `mod tests` |

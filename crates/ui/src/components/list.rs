@@ -4,7 +4,7 @@ use gpui_kit::{prelude::FluentBuilder as _, *};
 use super::{Button, Checkbox, Glyph, IconButton, Label, OnClick};
 use crate::IconName;
 use crate::theme::{
-    Palette, TypeScale as _, eid, hairline_divider, mix,
+    Palette, TypeScale as _, eid, hairline_divider, layout, line, mix,
     motion::{self, Curve, Speed},
     radius, size,
 };
@@ -18,12 +18,17 @@ pub struct Divider {
 }
 
 impl Divider {
-    /// Between rows: 16 padding + 20 checkbox + 12 gap.
+    /// Between rows: starts at the text keyline.
     pub fn item() -> Self {
-        Self { inset: 48. }
+        Self {
+            inset: layout::TEXT,
+        }
     }
+    /// Between parts of a card: starts at the surface inset.
     pub fn section() -> Self {
-        Self { inset: 16. }
+        Self {
+            inset: layout::INSET,
+        }
     }
 }
 
@@ -150,43 +155,52 @@ impl RenderOnce for ListRow {
         let [first, second] = self.actions;
         let slot = |b: Option<IconButton>| match b {
             Some(b) => b.into_any_element(),
-            None => div().size(px(32.)).flex_shrink_0().into_any_element(),
+            None => div()
+                .size(px(layout::CONTROL))
+                .flex_shrink_0()
+                .into_any_element(),
         };
 
         // Highlight is an inset chip: GPUI clips to rectangles, so an edge-to-edge row
         // background would square off the card's rounded corners (docs/DECISIONS.md).
-        let row = h_flex()
-            .id(eid("row", id, 0))
-            .relative()
-            .h(px(size::ROW))
-            .pl_3()
-            .pr_1()
-            .gap_3()
-            .rounded(radius::CHIP)
-            .map(|el| {
-                if self.selected {
-                    // Keyboard focus: hover tone + a cream bar on the leading edge.
-                    el.bg(p.hover).child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_3()
-                            .bottom_3()
-                            .w(px(2.))
-                            .rounded_r(px(1.))
-                            .bg(p.text_primary),
-                    )
-                } else {
-                    el.hover(move |s| s.bg(p.hover))
-                }
-            })
-            .when_some(self.on_hover, |el, f| el.on_hover(f))
-            .when_some(self.on_click, |el, f| el.on_click(f))
-            .children(self.checkbox)
-            .child(title)
-            .child(slot(first))
-            .child(slot(second));
-        let row = div().px_1().flex_shrink_0().child(row);
+        let row = line(
+            size::ROW,
+            self.checkbox.map(IntoElement::into_any_element),
+            true,
+        )
+        .id(eid("row", id, 0))
+        .relative()
+        .rounded(radius::CHIP)
+        .map(|el| {
+            if self.selected {
+                // Keyboard focus: hover tone + a cream bar on the leading edge.
+                el.bg(p.hover).child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top_3()
+                        .bottom_3()
+                        .w(px(2.))
+                        .rounded_r(px(1.))
+                        .bg(p.text_primary),
+                )
+            } else {
+                el.hover(move |s| s.bg(p.hover))
+            }
+        })
+        .when_some(self.on_hover, |el, f| el.on_hover(f))
+        .when_some(self.on_click, |el, f| el.on_click(f))
+        .child(title)
+        .child(
+            h_flex()
+                .flex_shrink_0()
+                .child(slot(first))
+                .child(slot(second)),
+        );
+        let row = div()
+            .px(px(layout::HIGHLIGHT_INSET))
+            .flex_shrink_0()
+            .child(row);
 
         let row_h = size::ROW
             + if self.divider {
@@ -262,25 +276,26 @@ impl RenderOnce for SectionHeader {
         v_flex()
             .when(self.divider, |el| el.child(Divider::section()))
             .child(
-                div().px_1().child(
-                    h_flex()
-                        .id(self.id)
-                        .h(px(40.))
-                        .px_3()
-                        .gap_2()
-                        .rounded(radius::CHIP)
-                        .cursor_pointer()
-                        .hover(move |s| s.bg(p.hover))
-                        .child(
+                div().px(px(layout::HIGHLIGHT_INSET)).child(
+                    line(
+                        layout::SECTION_ROW,
+                        Some(
                             Glyph::new(if self.open {
                                 IconName::ChevronDown
                             } else {
                                 IconName::ChevronRight
                             })
-                            .size(14.),
-                        )
-                        .child(Label::overline(self.label))
-                        .when_some(self.on_toggle, |el, f| el.on_click(f)),
+                            .size(14.)
+                            .into_any_element(),
+                        ),
+                        true,
+                    )
+                    .id(self.id)
+                    .rounded(radius::CHIP)
+                    .cursor_pointer()
+                    .hover(move |s| s.bg(p.hover))
+                    .child(Label::overline(self.label))
+                    .when_some(self.on_toggle, |el, f| el.on_click(f)),
                 ),
             )
     }
@@ -309,13 +324,9 @@ impl ListFooter {
 impl RenderOnce for ListFooter {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         v_flex().child(Divider::section()).child(
-            h_flex()
-                .h(px(44.))
-                .pl_4()
-                .pr_2()
-                .justify_between()
-                .child(Label::caption(self.summary))
-                .child(h_flex().gap_1().children(self.actions)),
+            line(layout::FOOTER_ROW, None, false)
+                .child(div().flex_1().child(Label::caption(self.summary)))
+                .child(h_flex().gap(px(layout::TIGHT)).children(self.actions)),
         )
     }
 }

@@ -3,7 +3,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use super::{Glyph, OnClick};
-use crate::theme::{Palette, Surface as _, TypeScale as _, radius};
+use crate::theme::{Palette, Surface as _, TypeScale as _, layout, radius};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -58,8 +58,8 @@ impl RenderOnce for Button {
         let base = h_flex().id(self.id).items_center().justify_center();
         let el = match self.kind {
             Kind::Primary => base
-                .h(px(36.))
-                .px_4()
+                .h(px(layout::BUTTON))
+                .px(px(layout::INSET))
                 .rounded_full()
                 .t_secondary()
                 .font_weight(FontWeight::SEMIBOLD)
@@ -71,8 +71,8 @@ impl RenderOnce for Button {
                     }
                 }),
             Kind::Quiet => base
-                .px_2p5()
-                .py_1()
+                .h(px(layout::QUIET_BUTTON))
+                .px(px(layout::STACK))
                 .rounded(radius::CHIP)
                 .t_caption()
                 .font_weight(FontWeight::MEDIUM)
@@ -130,7 +130,7 @@ impl RenderOnce for IconButton {
         let p = Palette::get();
         div()
             .id(self.id)
-            .size(px(32.))
+            .size(px(layout::CONTROL))
             .flex_shrink_0()
             .rounded(radius::CHIP)
             .flex()

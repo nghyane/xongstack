@@ -5,10 +5,11 @@ use gpui_kit::{prelude::FluentBuilder as _, *};
 use super::{Glyph, Label, OnClick, Tone};
 use crate::IconName;
 use crate::theme::{
-    FONT_FAMILY, Palette, Surface as _, backdrop, eid, frame,
+    FONT_FAMILY, Palette, Surface as _, backdrop, eid, frame, layout,
     motion::{self, Curve, Speed},
     radius,
 };
+use crate::tokens::surface::STROKE_WIDTH;
 
 /// The app window: black page with the reference's faint sheen, a sidebar, a centred
 /// content column and an optional overlay (toast) pinned to the bottom.
@@ -78,12 +79,16 @@ impl RenderOnce for Page {
                             .child(
                                 v_flex()
                                     .w_full()
-                                    .max_w(px(760.))
+                                    .max_w(px(layout::CONTENT_MAX))
                                     .mx_auto()
-                                    .map(|el| if self.compact { el.px_6() } else { el.px_10() })
-                                    .pt_12()
-                                    .pb_24()
-                                    .gap_8()
+                                    .px(px(if self.compact {
+                                        layout::PAGE_SIDE_COMPACT
+                                    } else {
+                                        layout::PAGE_SIDE
+                                    }))
+                                    .pt(px(layout::PAGE_TOP))
+                                    .pb(px(layout::PAGE_BOTTOM))
+                                    .gap(px(layout::SECTION))
                                     .children(self.content),
                             ),
                     )
@@ -93,7 +98,7 @@ impl RenderOnce for Page {
                                 .absolute()
                                 .left_0()
                                 .right_0()
-                                .bottom(px(24.))
+                                .bottom(px(layout::SECTION))
                                 .justify_center()
                                 .child(overlay),
                         )
@@ -189,27 +194,34 @@ impl RenderOnce for Sidebar {
         let p = Palette::get();
         let compact = self.compact;
         v_flex()
-            .w(px(if compact { 64. } else { 248. }))
+            .w(px(if compact {
+                layout::SIDEBAR_COMPACT
+            } else {
+                layout::SIDEBAR
+            }))
             .h_full()
             .flex_shrink_0()
             .bg(p.background)
             .hairline_right(&p)
-            .px_3()
+            // Sidebar keyline = SIDEBAR_INSET (column padding) + SIDEBAR_INSET (inside a
+            // nav chip): brand, label, icons and footer all start there. The first line
+            // shares the page's top keyline.
+            .px(px(layout::SIDEBAR_INSET))
             .when(compact, |el| el.items_center())
-            .pt_6()
-            .pb_4()
-            .gap_1()
+            .pt(px(layout::PAGE_TOP))
+            .pb(px(layout::INSET))
+            .gap(px(layout::NAV_GAP))
             .child(
                 div()
-                    .when(!compact, |el| el.px_2())
-                    .pb_6()
+                    .when(!compact, |el| el.pl(px(layout::SIDEBAR_INSET)))
+                    .pb(px(layout::SECTION))
                     .child(self.brand.compact(compact)),
             )
             .when_some(self.label.filter(|_| !compact), |el, label| {
                 el.child(
                     div()
-                        .px_2()
-                        .pb_2()
+                        .pl(px(layout::SIDEBAR_INSET))
+                        .pb(px(layout::STACK))
                         .child(Label::overline(label).tone(Tone::Tertiary)),
                 )
             })
@@ -218,7 +230,7 @@ impl RenderOnce for Sidebar {
             .when_some(self.footer.filter(|_| !compact), |el, text| {
                 el.child(
                     div()
-                        .px_2()
+                        .pl(px(layout::SIDEBAR_INSET))
                         .child(Label::caption(text).tone(Tone::Tertiary)),
                 )
             })
@@ -275,13 +287,17 @@ impl RenderOnce for NavItem {
         let count = self.count;
         h_flex()
             .id(self.id)
-            .h(px(36.))
+            .h(px(layout::BUTTON))
             .rounded(radius::CHIP)
             .map(|el| {
                 if self.compact {
-                    el.w(px(40.)).justify_center()
+                    el.w(px(layout::SIDEBAR_COMPACT - 2. * layout::SIDEBAR_INSET))
+                        .justify_center()
                 } else {
-                    el.px_3().gap_2p5()
+                    // The 1pt border is inside the chip: subtract it so content sits on
+                    // the sidebar keyline.
+                    el.px(px(layout::SIDEBAR_INSET - STROKE_WIDTH))
+                        .gap(px(layout::GAP))
                 }
             })
             .cursor_pointer()
@@ -358,21 +374,21 @@ impl PageHeader {
 impl RenderOnce for PageHeader {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let title = v_flex()
-            .gap_1()
+            .gap(px(layout::TIGHT))
             .child(Label::display(self.title))
             .child(Label::secondary(self.subtitle));
         v_flex()
-            .gap_2()
+            .gap(px(layout::STACK))
             .child(Label::overline(self.overline))
             .map(|el| {
                 if self.compact {
-                    el.gap_3().child(title).children(self.aside)
+                    el.gap(px(layout::GAP)).child(title).children(self.aside)
                 } else {
                     el.child(
                         h_flex()
                             .items_end()
                             .justify_between()
-                            .gap_6()
+                            .gap(px(layout::SECTION))
                             .child(title)
                             .children(self.aside),
                     )

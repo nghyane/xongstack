@@ -1,14 +1,15 @@
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::component::v_flex;
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use super::{Glyph, Label, Tone};
 use crate::IconName;
 use crate::theme::{
-    Palette, Surface as _, TypeScale as _, frame,
+    Palette, Surface as _, TypeScale as _, frame, layout, line,
     motion::{self, Curve, Speed},
     size,
 };
+use crate::tokens::surface::STROKE_WIDTH;
 
 /// Visual state of a field. Focus and error only recolour the 1pt stroke.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -71,22 +72,23 @@ impl RenderOnce for ComposerField {
             FieldState::Focused => Some(p.control),
             FieldState::Error => Some(p.accent),
         };
+        let inner = h - 2. * STROKE_WIDTH;
         v_flex()
-            .gap_2()
+            .gap(px(layout::STACK))
             .child(
                 frame(&p, px(h / 2.), stroke).child(
-                    h_flex()
-                        .h(px(h - 2.))
-                        .pl_5()
-                        .pr_1p5()
-                        .gap_3()
+                    line(inner, Some(Glyph::new(self.icon).into_any_element()), false)
+                        // A control inside a capsule sits concentric: same inset on all sides.
+                        .pr(px((inner - layout::BUTTON) / 2.))
                         .raised_fill(&p, px(h / 2.))
-                        .child(Glyph::new(self.icon).size(18.))
                         .child(
-                            div()
-                                .flex_1()
-                                .t_body()
-                                .child(Input::new(&self.input).appearance(false)),
+                            div().flex_1().t_body().child(
+                                Input::new(&self.input)
+                                    .appearance(false)
+                                    // gpui-component pads the text by 10px; the line
+                                    // primitive already places it on the text keyline.
+                                    .px(px(0.)),
+                            ),
                         )
                         .children(self.trailing),
                 ),
@@ -94,7 +96,7 @@ impl RenderOnce for ComposerField {
             .when_some(self.error, |el, message| {
                 el.child(
                     div()
-                        .px_5()
+                        .pl(px(layout::TEXT + STROKE_WIDTH))
                         .child(Label::caption(message).tone(Tone::Accent))
                         .with_animation(
                             "field-error",

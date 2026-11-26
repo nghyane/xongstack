@@ -79,3 +79,30 @@ pub mod size {
     pub const ROW: f32 = 52.0;
     pub const CHECKBOX: f32 = 20.0;
 }
+
+/// Keylines: see tokens.json `layout`. Text in a surface starts at INSET + LEADING + GAP.
+pub mod layout {
+    pub const INSET: f32 = 16.0;
+    pub const LEADING: f32 = 20.0;
+    pub const GAP: f32 = 12.0;
+    pub const TRAILING_INSET: f32 = 8.0;
+    pub const HIGHLIGHT_INSET: f32 = 4.0;
+    pub const TIGHT: f32 = 4.0;
+    pub const STACK: f32 = 8.0;
+    pub const SECTION: f32 = 32.0;
+    pub const PAGE_TOP: f32 = 48.0;
+    pub const PAGE_SIDE: f32 = 40.0;
+    pub const PAGE_SIDE_COMPACT: f32 = 24.0;
+    pub const PAGE_BOTTOM: f32 = 96.0;
+    pub const CONTENT_MAX: f32 = 760.0;
+    pub const SIDEBAR: f32 = 248.0;
+    pub const SIDEBAR_COMPACT: f32 = 64.0;
+    pub const SIDEBAR_INSET: f32 = 12.0;
+    pub const NAV_GAP: f32 = 4.0;
+    pub const BUTTON: f32 = 36.0;
+    pub const QUIET_BUTTON: f32 = 28.0;
+    pub const CONTROL: f32 = 32.0;
+    pub const SECTION_ROW: f32 = 40.0;
+    pub const FOOTER_ROW: f32 = 44.0;
+    pub const ASIDE: f32 = 200.0;
+}

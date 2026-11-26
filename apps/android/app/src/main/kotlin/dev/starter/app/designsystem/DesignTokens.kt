@@ -65,3 +65,30 @@ object AppSize {
     val row = 52.dp
     val checkbox = 20.dp
 }
+
+/** Keylines: text in a surface starts at inset + leading + gap. */
+object AppLayout {
+    val inset = 16.dp
+    val leading = 20.dp
+    val gap = 12.dp
+    val trailingInset = 8.dp
+    val highlightInset = 4.dp
+    val tight = 4.dp
+    val stack = 8.dp
+    val section = 32.dp
+    val pageTop = 48.dp
+    val pageSide = 40.dp
+    val pageSideCompact = 24.dp
+    val pageBottom = 96.dp
+    val contentMax = 760.dp
+    val sidebar = 248.dp
+    val sidebarCompact = 64.dp
+    val sidebarInset = 12.dp
+    val navGap = 4.dp
+    val button = 36.dp
+    val quietButton = 28.dp
+    val control = 32.dp
+    val sectionRow = 40.dp
+    val footerRow = 44.dp
+    val aside = 200.dp
+}

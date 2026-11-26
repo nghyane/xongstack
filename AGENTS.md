@@ -5,7 +5,7 @@
 ## Nguyên tắc
 
 1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu" trong ARCHITECTURE). Lỗi hiển thị lặp ở nhiều nơi → sửa component, không vá màn hình.
-2. **Màn hình chỉ ghép component.** Thiếu kiểu → thêm/sửa component + gallery.
+2. **Màn hình chỉ ghép component.** Thiếu kiểu → thêm/sửa component + gallery. Khoảng cách chỉ từ `layout::*` (token), không số tay.
 3. **Logic có test, giao diện có ảnh.** Quyết định của màn hình nằm trong `model.rs` (unit test); trạng thái nhìn thấy nằm trong `scenarios.rs` (ảnh).
 4. **Không sửa tay file sinh ra**: `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
 5. Copy tiếng Việt. Chỉ chế độ tối.
@@ -19,6 +19,7 @@ cargo test --workspace
 # 3. giao diện: chụp, rồi MỞ ẢNH ra xem (target/snapshots/index.png là ảnh tổng)
 python3 -I tools/snap.py                    # hoặc: tools/snap.py gallery default
 python3 -I tools/snap.py --compare DIR      # so với ảnh đã duyệt, xuất diff-*.png
+python3 -I tools/keylines.py target/snapshots/default.png --box 336 165 1016 560   # căn lề bằng số
 # 4. trước khi commit
 scripts/test-all.sh
 ```
