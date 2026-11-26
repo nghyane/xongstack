@@ -10,6 +10,7 @@ protocol TodoServiceProxyProtocol: AnyObject {
 
     func add(title: String) -> Result<TodoItem, TodoServiceProxyError>
     func toggle(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
+    func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError>
     func clearCompleted() -> Int
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError>

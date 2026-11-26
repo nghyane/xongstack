@@ -14,6 +14,7 @@ pub struct TodoItem {
     pub id: u64,
     pub title: String,
     pub done: bool,
+    pub important: bool,
 }
 
 impl From<Todo> for TodoItem {
@@ -22,6 +23,7 @@ impl From<Todo> for TodoItem {
             id: t.id,
             title: t.title,
             done: t.done,
+            important: t.important,
         }
     }
 }
@@ -151,6 +153,10 @@ impl TodoService {
 
     pub fn toggle(&self, id: u64) -> Result<TodoItem, TodoServiceError> {
         Ok(self.store.toggle(id)?.into())
+    }
+
+    pub fn toggle_important(&self, id: u64) -> Result<TodoItem, TodoServiceError> {
+        Ok(self.store.toggle_important(id)?.into())
     }
 
     pub fn rename(&self, id: u64, title: String) -> Result<TodoItem, TodoServiceError> {

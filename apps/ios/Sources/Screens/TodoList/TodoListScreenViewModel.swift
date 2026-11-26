@@ -25,11 +25,16 @@ final class TodoListScreenViewModel {
             case .success:
                 state.newTitle = ""
                 state.errorMessage = nil
+                if state.filter == .completed || state.filter == .important { state.filter = .all }
             case .failure(let error):
                 state.errorMessage = Self.message(for: error)
             }
+        case .selectFilter(let filter):
+            state.filter = filter
         case .toggle(let id):
             _ = todoService.toggle(id: id)
+        case .toggleImportant(let id):
+            _ = todoService.toggleImportant(id: id)
         case .remove(let id):
             _ = todoService.remove(id: id)
         case .clearCompleted:
@@ -47,9 +52,9 @@ final class TodoListScreenViewModel {
 
     private static func message(for error: TodoServiceProxyError) -> String {
         switch error {
-        case .emptyTitle: "Please enter a title."
-        case .titleTooLong(let max): "Title is too long (max \(max) characters)."
-        case .notFound: "This item no longer exists."
+        case .emptyTitle: "Hãy nhập nội dung công việc."
+        case .titleTooLong(let max): "Nội dung quá dài (tối đa \(max) ký tự)."
+        case .notFound: "Công việc này không còn tồn tại."
         case .unknown(let message): message
         }
     }

@@ -740,6 +740,8 @@ public protocol TodoServiceProtocol: AnyObject, Sendable {
     
     func toggle(id: UInt64) throws  -> TodoItem
     
+    func toggleImportant(id: UInt64) throws  -> TodoItem
+    
 }
 open class TodoService: TodoServiceProtocol, @unchecked Sendable {
     fileprivate let handle: UInt64
@@ -903,6 +905,16 @@ open func toggle(id: UInt64)throws  -> TodoItem  {
 })
 }
     
+open func toggleImportant(id: UInt64)throws  -> TodoItem  {
+    return try  FfiConverterTypeTodoItem_lift(try rustCallWithError(FfiConverterTypeTodoServiceError_lift) {
+        uniffiCallStatus in
+    uniffi_app_ffi_fn_method_todoservice_toggle_important(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt64.lower(id),uniffiCallStatus
+    )
+})
+}
+    
 
     
 }
@@ -955,13 +967,15 @@ public struct TodoItem: Equatable, Hashable {
     public var id: UInt64
     public var title: String
     public var done: Bool
+    public var important: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: UInt64, title: String, done: Bool) {
+    public init(id: UInt64, title: String, done: Bool, important: Bool) {
         self.id = id
         self.title = title
         self.done = done
+        self.important = important
     }
 
     
@@ -982,7 +996,8 @@ public struct FfiConverterTypeTodoItem: FfiConverterRustBuffer {
             try TodoItem(
                 id: FfiConverterUInt64.read(from: &buf), 
                 title: FfiConverterString.read(from: &buf), 
-                done: FfiConverterBool.read(from: &buf)
+                done: FfiConverterBool.read(from: &buf), 
+                important: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -990,6 +1005,7 @@ public struct FfiConverterTypeTodoItem: FfiConverterRustBuffer {
         FfiConverterUInt64.write(value.id, into: &buf)
         FfiConverterString.write(value.title, into: &buf)
         FfiConverterBool.write(value.done, into: &buf)
+        FfiConverterBool.write(value.important, into: &buf)
     }
 }
 
@@ -1554,6 +1570,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_method_todoservice_toggle() != 56485) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_app_ffi_checksum_method_todoservice_toggle_important() != 34482) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_app_ffi_checksum_constructor_todoservice_new() != 45798) {

@@ -1,0 +1,92 @@
+# Rust Multiplatform Starter
+
+Một codebase logic, ba UI native:
+
+```
+                ┌──────────────────────────────┐
+                │  crates/core  (Rust)         │  state · logic · diff stream
+                └──────┬──────────────┬────────┘
+       dùng trực tiếp  │              │ crates/ffi (uniffi 0.32)
+                ┌──────┴───┐ ┌────────┴─┐ ┌──────────┐
+                │ desktop  │ │   iOS    │ │ Android  │
+                │  GPUI    │ │ SwiftUI  │ │ Compose  │
+                └──────────┘ └──────────┘ └──────────┘
+```
+
+Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Compose), thêm desktop GPUI.
+
+| Desktop · Sáng | Desktop · Tối |
+|---|---|
+| ![](design/screenshots/desktop-light.png) | ![](design/screenshots/desktop-dark.png) |
+
+## Cấu trúc
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `crates/core` | Logic + state (`TodoStore`, snapshot + `VectorDiff` stream). Không UI, không FFI, không runtime. |
+| `crates/ffi` | Lớp uniffi mỏng: `TodoService`, `TodoListListener`, `TaskHandle`, async qua tokio. |
+| `crates/uniffi-bindgen` | CLI bindgen ghim cùng phiên bản uniffi. |
+| `apps/desktop` | GPUI (`gpui-kit` 0.7) dùng thẳng `app_core`. |
+| `apps/ios` | SwiftUI, MVVM + proxy (XcodeGen). |
+| `apps/android` | Compose, Presenter pattern (Gradle). |
+| `design/` | `tokens.json` (màu, chữ, khoảng cách), font Inter (OFL), ảnh chụp. |
+| `spec/screens/` | Spec màn hình dùng chung cho cả 3 nền tảng. |
+| `tests/` | Smoke test FFI bằng Python và Kotlin/JVM (chạy trên Linux CI). |
+| `scripts/` | Build và sinh binding. |
+
+## Bắt đầu
+
+```bash
+# Rust: test core + ffi
+cargo test
+
+# Desktop
+cargo run -p app_desktop
+
+# Mọi kiểm tra chạy được trên Linux (fmt, clippy, test, FFI smoke, build desktop)
+scripts/test-all.sh
+```
+
+**iOS** (macOS + Xcode):
+```bash
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+brew install xcodegen
+scripts/build-ios.sh --debug
+cd apps/ios && xcodegen generate && open TodoApp.xcodeproj
+```
+
+**Android** (Android SDK + NDK):
+```bash
+cargo install cargo-ndk
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/<version>
+scripts/build-android.sh --debug
+cd apps/android && gradle wrapper && ./gradlew :app:installDebug
+```
+
+Linux cần thêm thư viện hệ thống cho GPUI:
+`libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libxcb1-dev libfontconfig-dev libfreetype-dev`.
+
+## Luồng dữ liệu (giống nhau ở mọi nền tảng)
+
+1. Màn hình `subscribe` → nhận **toàn bộ danh sách trước** (`Reset`), sau đó là các **diff** (`PushBack`, `Set`, `Remove`…).
+2. Người dùng thao tác → gọi method của core (`add`, `toggle`…). UI **không tự sửa** danh sách.
+3. Core phát diff → UI áp diff vào bản sao của nó → vẽ lại.
+4. Subscription sống theo `TaskHandle` (mobile) / `Task` (GPUI); huỷ khi rời màn hình.
+
+## Đã kiểm chứng gì
+
+| Phần | Cách kiểm |
+|---|---|
+| Core, FFI | `cargo test` |
+| Binding (object, lỗi, listener, async, TaskHandle) | `tests/ffi_smoke.py` qua binding Python |
+| Lớp Kotlin (`RustTodoRepository`, `callbackFlow`) | `scripts/test-kotlin-jvm.sh` trên JVM |
+| Desktop GPUI | Build + chạy, chụp màn hình (`design/screenshots`) |
+| iOS, Android UI | **Chưa build** trong môi trường tạo starter (không có Xcode / Android SDK). Chạy lần đầu trên máy có toolchain. |
+
+## Thêm tính năng mới
+
+1. Viết/cập nhật spec trong `spec/screens/`.
+2. Core: thêm state + method + test trong `crates/core`.
+3. FFI: bọc mỏng trong `crates/ffi`, chạy `scripts/gen-bindings.sh`.
+4. UI: mỗi nền tảng một màn hình theo pattern sẵn có (xem `AGENTS.md` từng app).

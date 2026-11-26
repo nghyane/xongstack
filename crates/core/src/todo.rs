@@ -15,6 +15,8 @@ pub struct Todo {
     pub id: TodoId,
     pub title: String,
     pub done: bool,
+    /// Starred by the user; shown in the "Important" smart list.
+    pub important: bool,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -96,6 +98,7 @@ impl TodoStore {
             id: inner.next_id,
             title: title.to_owned(),
             done: false,
+            important: false,
         };
         inner.next_id += 1;
         inner.items.push_back(todo.clone());
@@ -107,6 +110,15 @@ impl TodoStore {
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
         todo.done = !todo.done;
+        inner.items.set(index, todo.clone());
+        Ok(todo)
+    }
+
+    pub fn toggle_important(&self, id: TodoId) -> Result<Todo, TodoError> {
+        let mut inner = self.inner.lock().unwrap();
+        let index = inner.index_of(id)?;
+        let mut todo = inner.items[index].clone();
+        todo.important = !todo.important;
         inner.items.set(index, todo.clone());
         Ok(todo)
     }
@@ -181,6 +193,7 @@ mod tests {
         let b = store.add("b").unwrap();
         store.add("c").unwrap();
         assert!(store.toggle(a.id).unwrap().done);
+        assert!(store.toggle_important(a.id).unwrap().important);
         store.toggle(b.id).unwrap();
         assert_eq!(store.remaining_count(), 1);
         assert_eq!(store.clear_completed(), 2);

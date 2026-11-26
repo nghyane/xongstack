@@ -730,6 +730,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_app_ffi_checksum_method_todoservice_toggle(
     ): Int
+    external fun uniffi_app_ffi_checksum_method_todoservice_toggle_important(
+    ): Int
     external fun uniffi_app_ffi_checksum_constructor_todoservice_new(
     ): Int
     external fun uniffi_app_ffi_checksum_method_todolistlistener_on_update(
@@ -786,6 +788,8 @@ internal object UniffiLib {
     external fun uniffi_app_ffi_fn_method_todoservice_subscribe(`ptr`: Long,`listener`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
     external fun uniffi_app_ffi_fn_method_todoservice_toggle(`ptr`: Long,`id`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    external fun uniffi_app_ffi_fn_method_todoservice_toggle_important(`ptr`: Long,`id`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun uniffi_app_ffi_fn_init_callback_vtable_todolistlistener(`vtable`: UniffiVTableCallbackInterfaceTodoListListener,
     ): Unit
@@ -944,6 +948,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_ffi_checksum_method_todoservice_toggle() and 0xFFFF) != 56485) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_app_ffi_checksum_method_todoservice_toggle_important() and 0xFFFF) != 34482) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_app_ffi_checksum_constructor_todoservice_new() and 0xFFFF) != 45798) {
@@ -1711,6 +1718,8 @@ public interface TodoServiceInterface {
     
     fun `toggle`(`id`: kotlin.ULong): TodoItem
     
+    fun `toggleImportant`(`id`: kotlin.ULong): TodoItem
+    
     companion object
 }
 
@@ -1967,6 +1976,21 @@ open class TodoService: Disposable, AutoCloseable, TodoServiceInterface
     
 
     
+    @Throws(TodoServiceException::class)override fun `toggleImportant`(`id`: kotlin.ULong): TodoItem {
+            return FfiConverterTypeTodoItem.lift(
+    callWithHandle {
+    uniffiRustCallWithError(TodoServiceException) { _status ->
+    UniffiLib.uniffi_app_ffi_fn_method_todoservice_toggle_important(
+        it,
+        
+        FfiConverterULong.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
 
     
 
@@ -2012,6 +2036,8 @@ data class TodoItem (
     var `title`: kotlin.String
     , 
     var `done`: kotlin.Boolean
+    , 
+    var `important`: kotlin.Boolean
     
 ){
     
@@ -2031,19 +2057,22 @@ public object FfiConverterTypeTodoItem: FfiConverterRustBuffer<TodoItem> {
             FfiConverterULong.read(buf),
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: TodoItem) = (
             FfiConverterULong.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`title`) +
-            FfiConverterBoolean.allocationSize(value.`done`)
+            FfiConverterBoolean.allocationSize(value.`done`) +
+            FfiConverterBoolean.allocationSize(value.`important`)
     )
 
     override fun write(value: TodoItem, buf: ByteBuffer) {
             FfiConverterULong.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterBoolean.write(value.`done`, buf)
+            FfiConverterBoolean.write(value.`important`, buf)
     }
 }
 

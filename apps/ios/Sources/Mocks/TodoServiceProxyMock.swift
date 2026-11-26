@@ -16,7 +16,7 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
         let title = title.trimmingCharacters(in: .whitespaces)
         guard !title.isEmpty else { return .failure(.emptyTitle) }
         nextID += 1
-        let item = TodoItem(id: nextID, title: title, done: false)
+        let item = TodoItem(id: nextID, title: title, done: false, important: false)
         itemsPublisher.value.append(item)
         return .success(item)
     }
@@ -24,6 +24,12 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     func toggle(id: UInt64) -> Result<TodoItem, TodoServiceProxyError> {
         guard let i = itemsPublisher.value.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
         itemsPublisher.value[i].done.toggle()
+        return .success(itemsPublisher.value[i])
+    }
+
+    func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError> {
+        guard let i = itemsPublisher.value.firstIndex(where: { $0.id == id }) else { return .failure(.notFound) }
+        itemsPublisher.value[i].important.toggle()
         return .success(itemsPublisher.value[i])
     }
 
@@ -39,7 +45,7 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
     }
 
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {
-        for i in 1...max(count, 1) { _ = add(title: "Sample task \(i)") }
+        for i in 1...max(count, 1) { _ = add(title: "Việc mẫu \(i)") }
         return .success(count)
     }
 }
@@ -47,9 +53,10 @@ final class TodoServiceProxyMock: TodoServiceProxyProtocol {
 extension TodoServiceProxyMock {
     static var preview: TodoServiceProxyMock {
         .init(items: [
-            .init(id: 1, title: "Read Element X architecture", done: true),
-            .init(id: 2, title: "Write the core first", done: false),
-            .init(id: 3, title: "Ship iOS", done: false),
+            .init(id: 1, title: "Đọc kiến trúc Element X", done: true, important: false),
+            .init(id: 2, title: "Viết Rust core trước", done: false, important: true),
+            .init(id: 3, title: "Hoàn thiện giao diện iOS", done: false, important: false),
+            .init(id: 4, title: "Đóng gói XCFramework cho iOS", done: false, important: true),
         ])
     }
 }

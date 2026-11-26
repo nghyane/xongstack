@@ -25,6 +25,13 @@ class FakeTodoRepository(initial: List<Todo> = emptyList()) : TodoRepository {
         return Result.success(toggled)
     }
 
+    override fun toggleImportant(id: Long): Result<Todo> {
+        val todo = items.value.find { it.id == id } ?: return Result.failure(TodoException(TodoFailure.NotFound))
+        val toggled = todo.copy(important = !todo.important)
+        items.value = items.value.map { if (it.id == id) toggled else it }
+        return Result.success(toggled)
+    }
+
     override fun remove(id: Long): Result<Unit> {
         items.value = items.value.filterNot { it.id == id }
         return Result.success(Unit)

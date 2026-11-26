@@ -48,6 +48,7 @@ class RustTodoRepository(
 
     override fun add(title: String) = catching { service.add(title).toTodo() }
     override fun toggle(id: Long) = catching { service.toggle(id.toULong()).toTodo() }
+    override fun toggleImportant(id: Long) = catching { service.toggleImportant(id.toULong()).toTodo() }
     override fun remove(id: Long) = catching { service.remove(id.toULong()) }
     override fun clearCompleted(): Int = service.clearCompleted().toInt()
 
@@ -98,7 +99,7 @@ internal fun List<TodoItem>.applyUpdate(update: TodoListUpdate): List<TodoItem> 
     is TodoListUpdate.Reset -> update.values
 }
 
-internal fun TodoItem.toTodo() = Todo(id = id.toLong(), title = title, done = done)
+internal fun TodoItem.toTodo() = Todo(id = id.toLong(), title = title, done = done, important = important)
 
 internal fun TodoServiceException.toFailure(): TodoFailure = when (this) {
     is TodoServiceException.EmptyTitle -> TodoFailure.EmptyTitle

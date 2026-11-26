@@ -3,6 +3,7 @@
 //! Desktop depends on `app_core` directly: no FFI, no tokio. Core streams are plain
 //! `futures` streams and are polled on GPUI's own executor.
 
+mod theme;
 mod todo_screen;
 
 use std::sync::Arc;
@@ -11,27 +12,39 @@ use app_core::TodoStore;
 use gpui_kit::*;
 
 fn main() {
-    gpui_kit::application().run(|cx: &mut App| {
-        gpui_kit::init(cx);
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::AllAssets)
+        .run(|cx: &mut App| {
+            gpui_kit::init(cx);
+            theme::load_fonts(cx);
 
-        // In a real app this would be your session / dependency container.
-        let store = Arc::new(TodoStore::new());
-        for title in [
-            "Read Element X architecture",
-            "Write the core first",
-            "Ship desktop",
-        ] {
-            store.add(title).expect("seed data is valid");
-        }
+            // In a real app this would be your session / dependency container.
+            let store = Arc::new(TodoStore::new());
+            for title in [
+                "Đọc kiến trúc Element X",
+                "Viết Rust core trước",
+                "Hoàn thiện giao diện desktop",
+            ] {
+                store.add(title).expect("seed data is valid");
+            }
 
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::centered(size(px(520.), px(640.)), cx)),
-            ..Default::default()
-        };
-        gpui_kit::open_window(options, cx, |window, cx| {
-            cx.new(|cx| todo_screen::TodoScreen::new(store, window, cx))
-        })
-        .expect("failed to open window");
-        cx.activate(true);
-    });
+            // A couple of finished / starred items so every smart list has content.
+            let seeded = store.items();
+            store.toggle(seeded[0].id).expect("seeded");
+            store.toggle_important(seeded[1].id).expect("seeded");
+
+            let options = WindowOptions {
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Việc cần làm".into()),
+                    ..Default::default()
+                }),
+                window_bounds: Some(WindowBounds::centered(size(px(1100.), px(740.)), cx)),
+                ..Default::default()
+            };
+            gpui_kit::open_window(options, cx, |window, cx| {
+                cx.new(|cx| todo_screen::TodoScreen::new(store, window, cx))
+            })
+            .expect("failed to open window");
+            cx.activate(true);
+        });
 }

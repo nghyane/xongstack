@@ -340,6 +340,11 @@ uint64_t uniffi_app_ffi_fn_method_todoservice_subscribe(uint64_t ptr, uint64_t l
 RustBuffer uniffi_app_ffi_fn_method_todoservice_toggle(uint64_t ptr, uint64_t id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_TOGGLE_IMPORTANT
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_METHOD_TODOSERVICE_TOGGLE_IMPORTANT
+RustBuffer uniffi_app_ffi_fn_method_todoservice_toggle_important(uint64_t ptr, uint64_t id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_INIT_CALLBACK_VTABLE_TODOLISTLISTENER
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_FN_INIT_CALLBACK_VTABLE_TODOLISTLISTENER
 void uniffi_app_ffi_fn_init_callback_vtable_todolistlistener(const UniffiVTableCallbackInterfaceTodoListListener* _Nonnull vtable
@@ -680,6 +685,12 @@ uint16_t uniffi_app_ffi_checksum_method_todoservice_subscribe(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_TOGGLE
 #define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_TOGGLE
 uint16_t uniffi_app_ffi_checksum_method_todoservice_toggle(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_TOGGLE_IMPORTANT
+#define UNIFFI_FFIDEF_UNIFFI_APP_FFI_CHECKSUM_METHOD_TODOSERVICE_TOGGLE_IMPORTANT
+uint16_t uniffi_app_ffi_checksum_method_todoservice_toggle_important(void
     
 );
 #endif

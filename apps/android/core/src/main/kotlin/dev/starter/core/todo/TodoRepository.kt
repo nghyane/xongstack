@@ -3,7 +3,7 @@ package dev.starter.core.todo
 import kotlinx.coroutines.flow.StateFlow
 
 /** Kotlin domain model. Screens never see the generated `TodoItem`. */
-data class Todo(val id: Long, val title: String, val done: Boolean)
+data class Todo(val id: Long, val title: String, val done: Boolean, val important: Boolean = false)
 
 sealed interface TodoFailure {
     data object EmptyTitle : TodoFailure
@@ -23,6 +23,7 @@ interface TodoRepository {
 
     fun add(title: String): Result<Todo>
     fun toggle(id: Long): Result<Todo>
+    fun toggleImportant(id: Long): Result<Todo>
     fun remove(id: Long): Result<Unit>
     fun clearCompleted(): Int
     suspend fun importSamples(count: Int): Result<Int>

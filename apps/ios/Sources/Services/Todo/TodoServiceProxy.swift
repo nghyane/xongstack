@@ -29,6 +29,10 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
         Result { try service.toggle(id: id) }.mapError(TodoServiceProxyError.init)
     }
 
+    func toggleImportant(id: UInt64) -> Result<TodoItem, TodoServiceProxyError> {
+        Result { try service.toggleImportant(id: id) }.mapError(TodoServiceProxyError.init)
+    }
+
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError> {
         Result { try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
     }

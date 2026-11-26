@@ -53,9 +53,13 @@ def main():
     except ffi.TodoServiceError.EmptyTitle:
         pass
 
+    starred = svc.toggle_important(added.id)
+    assert starred.important
+    wait_for(rec, 3)
+
     n = asyncio.run(svc.import_samples(2))
     assert n == 2 and len(svc.items()) == 4
-    wait_for(rec, 4)
+    wait_for(rec, 5)
 
     handle.cancel()
     assert svc.remaining_count() == 4

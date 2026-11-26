@@ -24,6 +24,19 @@ class TodoListPresenterTest {
     }
 
     @Test
+    fun `important filter shows starred items only`() = runTest {
+        val repo = FakeTodoRepository()
+        val first = repo.add("a").getOrThrow()
+        repo.add("b")
+        val presenter = TodoListPresenter(repo)
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            awaitItem().eventSink(TodoListEvent.ToggleImportant(first.id))
+            awaitItem().eventSink(TodoListEvent.SelectFilter(TodoFilter.Important))
+            assertEquals(listOf("a"), expectMostRecentItem().visibleItems.map { it.title })
+        }
+    }
+
+    @Test
     fun `empty title shows an error`() = runTest {
         val presenter = TodoListPresenter(FakeTodoRepository())
         moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
