@@ -109,6 +109,13 @@ data class ShadowLayer(
 data class AppElevation(
     val raised: List<ShadowLayer>,
     val floating: List<ShadowLayer>,
+    /** Recessed track (inner shadows): checkbox well, progress track, chip track. */
+    val well: List<ShadowLayer>,
+    /** Etched divider: dark line over a light line, inset to the text column. */
+    val dividerDark: Color,
+    val dividerLight: Color,
+    /** Focus is an outer ring only; outlines never change color. */
+    val focusRingAlpha: Float,
     val outlineAlpha: Float,
     val rimAlpha: Float,
     val glowAlpha: Float,
@@ -117,6 +124,10 @@ data class AppElevation(
 val LightElevation = AppElevation(
     raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.05f, false), ShadowLayer(0.0f, 6.0f, 16.0f, -6.0f, Color(0xFF1E1E3C), 0.1f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 1.0f, true)),
     floating = listOf(ShadowLayer(0.0f, 2.0f, 4.0f, 0.0f, Color(0xFF1E1E3C), 0.06f, false), ShadowLayer(0.0f, 16.0f, 40.0f, -12.0f, Color(0xFF1E1E3C), 0.25f, false)),
+    well = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.16f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 0.9f, true)),
+    dividerDark = Color(0xFF1E1E3C).copy(alpha = 0.09f),
+    dividerLight = Color(0xFFFFFFFF).copy(alpha = 1.0f),
+    focusRingAlpha = 0.35f,
     outlineAlpha = 0.08f,
     rimAlpha = 0.9f,
     glowAlpha = 0.08f,
@@ -125,6 +136,10 @@ val LightElevation = AppElevation(
 val DarkElevation = AppElevation(
     raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 10.0f, 24.0f, -8.0f, Color(0xFF000000), 0.7f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.09f, true)),
     floating = listOf(ShadowLayer(0.0f, 2.0f, 6.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 20.0f, 48.0f, -12.0f, Color(0xFF000000), 0.85f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.14f, true)),
+    well = listOf(ShadowLayer(0.0f, 1.0f, 3.0f, 0.0f, Color(0xFF000000), 0.7f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.06f, true)),
+    dividerDark = Color(0xFF000000).copy(alpha = 0.55f),
+    dividerLight = Color(0xFFEDEDF2).copy(alpha = 0.045f),
+    focusRingAlpha = 0.45f,
     outlineAlpha = 0.07f,
     rimAlpha = 0.1f,
     glowAlpha = 0.18f,

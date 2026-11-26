@@ -3,6 +3,10 @@ package dev.starter.app.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
@@ -89,4 +94,31 @@ fun Backdrop(modifier: Modifier = Modifier) {
             .background(Brush.radialGradient(listOf(c.glow.copy(alpha = a), Color.Transparent), center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 1100f))
             .background(Brush.verticalGradient(0f to c.glow.copy(alpha = a * 0.45f), 0.45f to Color.Transparent)),
     )
+}
+
+/** Recessed track (inner shadows): chip track, checkbox, progress track. */
+fun Modifier.well(shape: Shape): Modifier = composed {
+    this.clip(shape).layers(shape, AppTheme.elevation.well, inset = true)
+}
+
+/** Focus is an outer ring only; outlines never change color (docs/LESSONS.md G1). */
+fun Modifier.focusRing(shape: Shape, color: Color, visible: Boolean): Modifier = composed {
+    if (!visible) {
+        this
+    } else {
+        this.dropShadow(shape, Shadow(radius = 0.dp, spread = 3.dp, color = color.copy(alpha = AppTheme.elevation.focusRingAlpha)))
+    }
+}
+
+/**
+ * Etched divider: dark line over a light line. `inset` aligns it with the text column
+ * (item separators) or the card padding (section separators). Never edge to edge.
+ */
+@Composable
+fun EtchedDivider(inset: Dp, modifier: Modifier = Modifier) {
+    val e = AppTheme.elevation
+    Column(modifier.fillMaxWidth().padding(start = inset)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(e.dividerDark))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(e.dividerLight))
+    }
 }

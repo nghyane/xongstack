@@ -62,9 +62,14 @@ def rust() -> str:
 
     def rs_elev(name, mode):
         m = elevation[mode]
+        (dk, da), (lk, la) = m["divider"]
         return f"""pub const {name}: ElevationTokens = ElevationTokens {{
     raised: {rs_layers(mode, "raised")},
     floating: {rs_layers(mode, "floating")},
+    well: {rs_layers(mode, "well")},
+    divider_dark: (0x{hex6(palettes[mode][dk])}, {float(da)}),
+    divider_light: (0x{hex6(palettes[mode][lk])}, {float(la)}),
+    focus_ring_alpha: {float(m["focusRingAlpha"])},
     outline_alpha: {float(m["outlineAlpha"])},
     rim_alpha: {float(m["rimAlpha"])},
     glow_alpha: {float(m["glowAlpha"])},
@@ -98,6 +103,13 @@ pub struct ShadowToken {{
 pub struct ElevationTokens {{
     pub raised: &'static [ShadowToken],
     pub floating: &'static [ShadowToken],
+    /// Recessed track (inner shadows): checkbox well, progress track, segmented track.
+    pub well: &'static [ShadowToken],
+    /// Etched divider: dark line (color, alpha) with a light line (color, alpha) below.
+    pub divider_dark: (u32, f32),
+    pub divider_light: (u32, f32),
+    /// Focus is an outer ring only; outlines never change color.
+    pub focus_ring_alpha: f32,
     pub outline_alpha: f32,
     pub rim_alpha: f32,
     pub glow_alpha: f32,
@@ -138,6 +150,11 @@ def swift() -> str:
         )
 
     lm, dm = elevation["light"], elevation["dark"]
+
+    def sw_color(mode, i):
+        key, alpha = elevation[mode]["divider"][i]
+        return f"Color(UIColor(rgb: 0x{hex6(palettes[mode][key])})).opacity({alpha})"
+
     return f"""// {HEADER}
 import SwiftUI
 import UIKit
@@ -173,6 +190,19 @@ extension DS {{
         static func floating(_ scheme: ColorScheme) -> [Layer] {{
             scheme == .dark ? [{sw_layers("dark", "floating")}] : [{sw_layers("light", "floating")}]
         }}
+
+        static func well(_ scheme: ColorScheme) -> [Layer] {{
+            scheme == .dark ? [{sw_layers("dark", "well")}] : [{sw_layers("light", "well")}]
+        }}
+
+        /// Etched divider: dark line over a light line.
+        static func dividerDark(_ scheme: ColorScheme) -> Color {{
+            scheme == .dark ? {sw_color("dark", 0)} : {sw_color("light", 0)}
+        }}
+        static func dividerLight(_ scheme: ColorScheme) -> Color {{
+            scheme == .dark ? {sw_color("dark", 1)} : {sw_color("light", 1)}
+        }}
+        static func focusRingAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["focusRingAlpha"]} : {lm["focusRingAlpha"]} }}
 
         static func outlineAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["outlineAlpha"]} : {lm["outlineAlpha"]} }}
         static func rimAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["rimAlpha"]} : {lm["rimAlpha"]} }}
@@ -216,8 +246,13 @@ def kotlin() -> str:
 
     def kt_elev(name, mode):
         m = elevation[mode]
+        (dk, da), (lk, la) = m["divider"]
         return (f"val {name} = AppElevation(\n    raised = listOf({kt_layers(mode, 'raised')}),\n"
                 f"    floating = listOf({kt_layers(mode, 'floating')}),\n"
+                f"    well = listOf({kt_layers(mode, 'well')}),\n"
+                f"    dividerDark = Color(0xFF{hex6(palettes[mode][dk])}).copy(alpha = {float(da)}f),\n"
+                f"    dividerLight = Color(0xFF{hex6(palettes[mode][lk])}).copy(alpha = {float(la)}f),\n"
+                f"    focusRingAlpha = {float(m['focusRingAlpha'])}f,\n"
                 f"    outlineAlpha = {float(m['outlineAlpha'])}f,\n    rimAlpha = {float(m['rimAlpha'])}f,\n    glowAlpha = {float(m['glowAlpha'])}f,\n)")
 
     return f"""// {HEADER}
@@ -252,6 +287,13 @@ data class ShadowLayer(
 data class AppElevation(
     val raised: List<ShadowLayer>,
     val floating: List<ShadowLayer>,
+    /** Recessed track (inner shadows): checkbox well, progress track, chip track. */
+    val well: List<ShadowLayer>,
+    /** Etched divider: dark line over a light line, inset to the text column. */
+    val dividerDark: Color,
+    val dividerLight: Color,
+    /** Focus is an outer ring only; outlines never change color. */
+    val focusRingAlpha: Float,
     val outlineAlpha: Float,
     val rimAlpha: Float,
     val glowAlpha: Float,

@@ -59,6 +59,19 @@ extension DS {
             scheme == .dark ? [.init(x: 0, y: 2, blur: 6, spread: 0, rgb: 0x000000, alpha: 0.6, inset: false), .init(x: 0, y: 20, blur: 48, spread: -12, rgb: 0x000000, alpha: 0.85, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.14, inset: true)] : [.init(x: 0, y: 2, blur: 4, spread: 0, rgb: 0x1E1E3C, alpha: 0.06, inset: false), .init(x: 0, y: 16, blur: 40, spread: -12, rgb: 0x1E1E3C, alpha: 0.25, inset: false)]
         }
 
+        static func well(_ scheme: ColorScheme) -> [Layer] {
+            scheme == .dark ? [.init(x: 0, y: 1, blur: 3, spread: 0, rgb: 0x000000, alpha: 0.7, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.06, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.16, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 0.9, inset: true)]
+        }
+
+        /// Etched divider: dark line over a light line.
+        static func dividerDark(_ scheme: ColorScheme) -> Color {
+            scheme == .dark ? Color(UIColor(rgb: 0x000000)).opacity(0.55) : Color(UIColor(rgb: 0x1E1E3C)).opacity(0.09)
+        }
+        static func dividerLight(_ scheme: ColorScheme) -> Color {
+            scheme == .dark ? Color(UIColor(rgb: 0xEDEDF2)).opacity(0.045) : Color(UIColor(rgb: 0xFFFFFF)).opacity(1.0)
+        }
+        static func focusRingAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.45 : 0.35 }
+
         static func outlineAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.07 : 0.08 }
         static func rimAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.1 : 0.9 }
         static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }

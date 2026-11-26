@@ -149,8 +149,16 @@ struct DSCheckbox: View {
     var body: some View {
         ZStack {
             Circle()
-                .strokeBorder(isOn ? .clear : DS.Colors.borderStrong, lineWidth: 2)
-                .background(Circle().fill(isOn ? DS.Colors.success : .clear))
+                // Recessed well; the 2pt ring stays because the boundary must meet 3:1.
+                .fill(isOn ? DS.Colors.success : DS.Colors.background.opacity(0.6))
+                .overlay(Circle().strokeBorder(isOn ? .clear : DS.Colors.borderStrong, lineWidth: 2))
+                .overlay(
+                    Circle()
+                        .stroke(Color.black.opacity(isOn ? 0 : 0.12), lineWidth: 2)
+                        .blur(radius: 1)
+                        .offset(y: 1)
+                        .mask(Circle())
+                )
             Image(systemName: "checkmark")
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(DS.Colors.onSuccess)

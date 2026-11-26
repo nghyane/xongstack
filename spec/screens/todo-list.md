@@ -83,6 +83,11 @@ Mỗi mục có badge đếm số lượng.
 | Thanh tiến độ | rãnh lõm (inner shadow) + fill gradient | `ProgressView` |
 | Toast | floating | Liquid Glass |
 | Tiêu đề, tên app | serif display (Playfair / New York) | serif hệ thống |
+| Đường chia giữa các hàng | khắc chìm, thụt thẳng hàng chữ | separator hệ thống, màu khắc chìm |
+| Nhóm "Đã xong", footer | cùng mặt với card, ngăn bằng đường khắc thụt 16 | section |
+| Sidebar \| nội dung | mép khắc dọc | — |
+| Chip bộ lọc (Android) | rãnh lõm, chip đang chọn nổi lên | Liquid Glass |
+| Focus | chỉ vòng sáng 3px bên ngoài, viền giữ nguyên | như desktop |
 
 ## Ngôn ngữ
 Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).

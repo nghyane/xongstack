@@ -127,6 +127,25 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 ### F6. Đừng cho mọi thứ nổi
 - Chỉ: thẻ chứa, ô nhập, chip, nút chính, toast. Các hàng bên trong thẻ vẫn phẳng — nếu cả hàng cũng nổi, màn hình rối và mất điểm nhấn.
 
+## G. Viền phải cùng một ngôn ngữ
+
+- **Triệu chứng:** sau khi thêm style nổi, màn hình trộn 2 ngôn ngữ: bề mặt nổi tạo mép bằng *ánh sáng* (viền sáng phía trên, hairline mờ, bóng), nhưng vẫn còn nét kẻ đặc của style phẳng — đường chia hàng chạy sát mép (ở chế độ tối còn đậm hơn viền card), dải "ĐÃ XONG"/footer có nền riêng và nét kẻ như bảng tính, ô nhập focus bị thay viền bằng nét accent (viền neon kiểu form web), sidebar có nét dọc đặc, chip Android chưa chọn có viền xám.
+- **Nguyên nhân gốc:** nâng cấp style bằng cách *thêm* lớp mới lên trên, không *rà lại* mọi chỗ đang vẽ viền. Token chỉ có `border` (một màu) nên mọi nơi đều dùng nó.
+- **Quy tắc — mỗi loại mép có đúng một cách vẽ (vai trò trong `tokens.json > elevation`):**
+
+| Vai trò | Cách vẽ | Không được |
+|---|---|---|
+| Mép bề mặt nổi | `raised`: viền sáng phía trên + hairline mờ + bóng | nét đặc `border` |
+| Chia giữa các mục | `divider` khắc chìm (nét tối + nét sáng), **thụt vào thẳng hàng chữ** (48px desktop, 52dp Android) | chạy sát mép, nét đặc |
+| Chia giữa các phần của thẻ (nhóm, footer) | divider khắc chìm thụt 16 | dải nền riêng + nét kẻ |
+| Mép giữa 2 vùng (sidebar \| nội dung) | khắc dọc (nét sáng phía trong) | nét đặc |
+| Rãnh lõm (track, checkbox, nhóm chip) | `well`: bóng trong | viền xám |
+| Focus / lỗi | **chỉ vòng sáng bên ngoài**; hairline giữ nguyên | đổi màu viền |
+
+- **Ngoại lệ có chủ đích:** vòng checkbox giữ nét 2px `borderStrong` vì mép của thành phần UI phải đạt 3:1 (WCAG 1.4.11) — đánh dấu `edge-ok`.
+- **Cơ chế:** `scripts/check-edges.py` (trong `test-all`) quét code màn hình cả 3 nền tảng, báo lỗi khi thấy nét đặc (`border_t_1`, `border_color(p.border)`, `HorizontalDivider`, `DS.Colors.border`, viền focus đổi màu, shadow chung chung).
+- **Bài học tổng quát:** khi đổi *ngôn ngữ thị giác*, liệt kê mọi *vai trò* (mép, chia, rãnh, focus) và quyết định cách vẽ cho từng vai trò trước khi sửa code; sau đó grep mọi chỗ vẽ vai trò đó.
+
 ## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)
 
 | Vấn đề | Cách làm |
@@ -155,4 +174,5 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 - [ ] Thao tác phá huỷ có hoàn tác (logic ở core) hoặc xác nhận.
 - [ ] Có depth thì có backdrop; đo màu nền tối nhất dưới chữ và cập nhật `backdropPeak`.
 - [ ] Font mới qua `check-fonts.py`.
+- [ ] Không còn nét kẻ đặc trong màn hình (`check-edges.py`); đường chia thụt thẳng hàng chữ.
 - [ ] Ghi rõ phần nào **chưa** kiểm chứng được.

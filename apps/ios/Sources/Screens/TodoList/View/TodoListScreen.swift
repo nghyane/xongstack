@@ -5,6 +5,7 @@ struct TodoListScreen: View {
     @Bindable var viewModel: TodoListScreenViewModel
     @FocusState private var composerFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     private var state: TodoListScreenViewState { viewModel.state }
 
@@ -31,7 +32,7 @@ struct TodoListScreen: View {
                 if state.completedItems.isEmpty { footer }
             }
             .listRowBackground(DS.Colors.surface)
-            .listRowSeparatorTint(DS.Colors.border)
+            .listRowSeparatorTint(DS.Elevation.dividerDark(colorScheme)) // etched tone; inset to text by the system
 
             if !state.completedItems.isEmpty {
                 Section {
@@ -56,7 +57,7 @@ struct TodoListScreen: View {
                     footer
                 }
                 .listRowBackground(DS.Colors.surface)
-                .listRowSeparatorTint(DS.Colors.border)
+                .listRowSeparatorTint(DS.Elevation.dividerDark(colorScheme)) // etched tone; inset to text by the system
             }
         }
         .listStyle(.insetGrouped)
@@ -152,14 +153,10 @@ struct TodoListScreen: View {
                 .frame(height: 56)
             }
             .dsRaised(in: Capsule())
-            .overlay(
-                Capsule()
-                    .stroke(composerBorder, lineWidth: composerFocused || state.errorMessage != nil ? 1.5 : 0)
-            )
-            // Soft 3pt focus ring outside the border.
+            // Focus/error = outer 3pt ring only; the lit outline never changes color.
             .background(
                 Capsule()
-                    .stroke(composerBorder.opacity(0.18), lineWidth: 6)
+                    .stroke(composerBorder.opacity(DS.Elevation.focusRingAlpha(colorScheme)), lineWidth: 6)
                     .opacity(composerFocused || state.errorMessage != nil ? 1 : 0)
             )
             .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)

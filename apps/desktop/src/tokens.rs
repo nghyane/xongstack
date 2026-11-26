@@ -104,6 +104,13 @@ pub struct ShadowToken {
 pub struct ElevationTokens {
     pub raised: &'static [ShadowToken],
     pub floating: &'static [ShadowToken],
+    /// Recessed track (inner shadows): checkbox well, progress track, segmented track.
+    pub well: &'static [ShadowToken],
+    /// Etched divider: dark line (color, alpha) with a light line (color, alpha) below.
+    pub divider_dark: (u32, f32),
+    pub divider_light: (u32, f32),
+    /// Focus is an outer ring only; outlines never change color.
+    pub focus_ring_alpha: f32,
     pub outline_alpha: f32,
     pub rim_alpha: f32,
     pub glow_alpha: f32,
@@ -119,6 +126,13 @@ pub const ELEVATION_LIGHT: ElevationTokens = ElevationTokens {
         ShadowToken { x: 0.0, y: 2.0, blur: 4.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.06, inset: false },
         ShadowToken { x: 0.0, y: 16.0, blur: 40.0, spread: -12.0, color: 0x1E1E3C, alpha: 0.25, inset: false },
     ],
+    well: &[
+        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.16, inset: true },
+        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 0.9, inset: true },
+    ],
+    divider_dark: (0x1E1E3C, 0.09),
+    divider_light: (0xFFFFFF, 1.0),
+    focus_ring_alpha: 0.35,
     outline_alpha: 0.08,
     rim_alpha: 0.9,
     glow_alpha: 0.08,
@@ -135,6 +149,13 @@ pub const ELEVATION_DARK: ElevationTokens = ElevationTokens {
         ShadowToken { x: 0.0, y: 20.0, blur: 48.0, spread: -12.0, color: 0x000000, alpha: 0.85, inset: false },
         ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.14, inset: true },
     ],
+    well: &[
+        ShadowToken { x: 0.0, y: 1.0, blur: 3.0, spread: 0.0, color: 0x000000, alpha: 0.7, inset: true },
+        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.06, inset: true },
+    ],
+    divider_dark: (0x000000, 0.55),
+    divider_light: (0xEDEDF2, 0.045),
+    focus_ring_alpha: 0.45,
     outline_alpha: 0.07,
     rim_alpha: 0.1,
     glow_alpha: 0.18,

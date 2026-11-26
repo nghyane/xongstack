@@ -27,7 +27,8 @@ use gpui_kit::component::{
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use crate::theme::{
-    Appearance, Depth as _, FONT_FAMILY, Palette, STAR_FILLED, TypeScale as _, backdrop, mix,
+    Appearance, Depth as _, FONT_FAMILY, Palette, STAR_FILLED, TypeScale as _, backdrop,
+    etched_divider, etched_edge_vertical, mix,
     motion::{self, Curve, Speed},
     radius, raised_with_ring,
 };
@@ -612,9 +613,9 @@ impl TodoScreen {
             .w(px(if compact { 64. } else { 248. }))
             .h_full()
             .flex_shrink_0()
+            .relative()
             .bg(p.sidebar)
-            .border_r_1()
-            .border_color(p.border)
+            .child(etched_edge_vertical(&p))
             .when(compact, |el| el.items_center().px_3())
             .when(!compact, |el| el.px_3())
             .py_4()
@@ -733,14 +734,8 @@ impl TodoScreen {
                     .w_full()
                     .rounded_full()
                     .bg(p.border)
-                    // Pressed-in track: the fill reads as sitting inside a groove.
-                    .shadow(vec![BoxShadow {
-                        color: p.shadow.opacity(0.18),
-                        offset: point(px(0.), px(1.)),
-                        blur_radius: px(2.),
-                        spread_radius: px(0.),
-                        inset: true,
-                    }])
+                    // Recessed track: the fill reads as sitting inside a groove.
+                    .well(&p)
                     .child(bar_fill),
             );
 
@@ -811,7 +806,7 @@ impl TodoScreen {
                     .raised(&p)
                     .when(focused || self.error.is_some(), |el| {
                         // Accent (or danger) border + soft 3px ring on top of the raised shadow.
-                        el.border_color(border).shadow(raised_with_ring(&p, border))
+                        el.shadow(raised_with_ring(&p, border))
                     })
                     .child(Icon::new(IconName::Plus).size(px(18.)).text_color(p.accent))
                     .child(
@@ -913,10 +908,12 @@ impl TodoScreen {
                 _ => checkbox.bg(p.success).child(check).into_any_element(),
             }
         } else {
+            // Recessed well; the 2px ring stays because the boundary must meet 3:1.
             checkbox
+                .well(&p)
                 .border_2()
                 .border_color(p.border_strong)
-                .hover(move |s| s.border_color(p.accent))
+                .hover(move |s| s.border_color(p.accent)) // edge-ok: checkbox ring (3:1), hover affordance
                 .into_any_element()
         };
 
@@ -1007,7 +1004,6 @@ impl TodoScreen {
             .pl_4()
             .pr_2()
             .gap_3()
-            .when(!first, |el| el.border_t_1().border_color(p.border))
             .when(selected, |el| el.bg(p.accent_soft.opacity(0.6)))
             .when(!selected, |el| el.hover(move |s| s.bg(p.surface_hover)))
             .when(selected, |el| {
@@ -1049,6 +1045,16 @@ impl TodoScreen {
                 el.child(div().size(px(30.)).flex_shrink_0())
             });
 
+        // The etched divider belongs to the row, inset to the text column (16 + 20 + 12),
+        // so it enters and leaves together with the row.
+        let row_h = if first { 52. } else { 54. };
+        let row = v_flex()
+            .relative()
+            .flex_shrink_0()
+            .overflow_hidden()
+            .when(!first, |el| el.child(etched_divider(&p, px(48.))))
+            .child(row);
+
         if leaving {
             return row
                 .with_animation(
@@ -1057,7 +1063,7 @@ impl TodoScreen {
                     // and the row turned invisible before its height collapsed.
                     motion::animation(Speed::Base, Curve::Standard),
                     // Fade out in the first half, collapse height over the whole duration.
-                    |el, d| el.opacity((1. - d * 2.).max(0.)).h(px(52. * (1. - d))),
+                    move |el, d| el.opacity((1. - d * 2.).max(0.)).h(px(row_h * (1. - d))),
                 )
                 .into_any_element();
         }
@@ -1101,32 +1107,34 @@ impl TodoScreen {
         if grouped {
             let open = self.show_completed;
             rows.push(
-                h_flex()
-                    .id("completed-group")
-                    .h(px(40.))
-                    .px_4()
-                    .gap_2()
+                v_flex()
                     .when(!active.is_empty(), |el| {
-                        el.border_t_1().border_color(p.border)
+                        el.child(etched_divider(&p, px(16.)))
                     })
-                    .bg(p.background.opacity(0.5))
-                    .cursor_pointer()
-                    .t_overline()
-                    .text_color(p.text_tertiary)
-                    .hover(move |s| s.text_color(p.text_secondary))
                     .child(
-                        Icon::new(if open {
-                            IconName::ChevronDown
-                        } else {
-                            IconName::ChevronRight
-                        })
-                        .size(px(14.)),
+                        h_flex()
+                            .id("completed-group")
+                            .h(px(40.))
+                            .px_4()
+                            .gap_2()
+                            .cursor_pointer()
+                            .t_overline()
+                            .text_color(p.text_tertiary)
+                            .hover(move |s| s.text_color(p.text_secondary))
+                            .child(
+                                Icon::new(if open {
+                                    IconName::ChevronDown
+                                } else {
+                                    IconName::ChevronRight
+                                })
+                                .size(px(14.)),
+                            )
+                            .child(format!("ĐÃ XONG · {}", done.len()))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.show_completed = !this.show_completed;
+                                cx.notify();
+                            })),
                     )
-                    .child(format!("ĐÃ XONG · {}", done.len()))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.show_completed = !this.show_completed;
-                        cx.notify();
-                    }))
                     .into_any_element(),
             );
         }
@@ -1186,7 +1194,7 @@ impl TodoScreen {
                 }
             }))
             .raised(&p)
-            .when(list_focused, |el| el.border_color(p.accent.opacity(0.5)))
+            .when(list_focused, |el| el.shadow(raised_with_ring(&p, p.accent)))
             .rounded(radius::LG)
             .overflow_hidden()
             .when(is_empty, |el| {
@@ -1221,15 +1229,13 @@ impl TodoScreen {
                 )
             })
             .child(body)
+            .child(etched_divider(&p, px(16.)))
             .child(
                 h_flex()
                     .h(px(44.))
                     .pl_4()
                     .pr_2()
                     .justify_between()
-                    .border_t_1()
-                    .border_color(p.border)
-                    .bg(p.background.opacity(0.5))
                     .child(
                         div()
                             .t_caption()

@@ -52,7 +52,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +74,13 @@ import androidx.compose.ui.unit.dp
 import dev.starter.app.designsystem.AppRadius
 import dev.starter.app.designsystem.AppTheme
 import dev.starter.app.designsystem.Backdrop
+import dev.starter.app.designsystem.EtchedDivider
+import dev.starter.app.designsystem.focusRing
+import dev.starter.app.designsystem.well
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import dev.starter.app.designsystem.accentRaised
 import dev.starter.app.designsystem.floating
 import dev.starter.app.designsystem.raised
@@ -144,13 +150,35 @@ private fun Modifier.animateRow(scope: LazyItemScope): Modifier = with(scope) {
     }
 }
 
-/** One visual card split across lazy items: each item draws its slice of the card. */
+/**
+ * One raised card split across lazy items (so each row can animate on its own).
+ * Slices never draw borders — a per-slice stroke would draw solid lines between rows.
+ * The card edge comes from light instead: rim highlight on the top slice, the card
+ * shadow under the bottom slice, and the surface tone against the backdrop.
+ */
 @Composable
 private fun CardSection(top: Boolean, bottom: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val c = AppTheme.colors
+    val e = AppTheme.elevation
     val r = AppRadius.lg
     val shape = RoundedCornerShape(topStart = if (top) r else 0.dp, topEnd = if (top) r else 0.dp, bottomStart = if (bottom) r else 0.dp, bottomEnd = if (bottom) r else 0.dp)
-    Box(modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.border, shape)) { content() }
+    val drop = e.raised.filter { !it.inset }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .then(
+                if (bottom) {
+                    drop.fold(Modifier as Modifier) { acc, l ->
+                        acc.dropShadow(shape, Shadow(radius = l.blur.dp, spread = l.spread.dp, offset = DpOffset(l.x.dp, l.y.dp), color = l.color.copy(alpha = l.alpha)))
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .clip(shape)
+            .background(c.elevTop)
+            .then(if (top) Modifier.innerShadow(shape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, 1.dp), color = Color.White.copy(alpha = e.rimAlpha))) else Modifier),
+    ) { content() }
 }
 
 @Composable
@@ -176,7 +204,7 @@ private fun Header(state: TodoListState) {
             )
             Text("${(state.progress * 100).toInt()}%", style = t.callout, color = c.textPrimary)
         }
-        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.border)) {
+        Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(c.border).well(CircleShape)) {
             Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(CircleShape).background(c.accent))
         }
     }
@@ -185,13 +213,17 @@ private fun Header(state: TodoListState) {
 @Composable
 private fun FilterBar(state: TodoListState) {
     val c = AppTheme.colors
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Segmented pattern: a recessed track; the selected chip is raised out of it.
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).well(CircleShape).background(c.background.copy(alpha = 0.4f)).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         TodoFilter.entries.forEach { filter ->
             val selected = filter == state.filter
             Row(
                 Modifier
                     .height(38.dp)
-                    .then(if (selected) Modifier.raised(CircleShape) else Modifier.clip(CircleShape).border(1.dp, c.border, CircleShape))
+                    .then(if (selected) Modifier.raised(CircleShape) else Modifier)
                     .clip(CircleShape)
                     .clickable { state.eventSink(TodoListEvent.SelectFilter(filter)) }
                     .padding(horizontal = 14.dp),
@@ -221,8 +253,8 @@ private fun Composer(state: TodoListState) {
             Modifier
                 .fillMaxWidth()
                 .height(58.dp)
+                .focusRing(CircleShape, border, visible = focused || state.errorMessage != null)
                 .raised(CircleShape)
-                .then(if (focused || state.errorMessage != null) Modifier.border(1.5.dp, border, CircleShape) else Modifier)
                 .padding(start = 20.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -280,7 +312,7 @@ private fun SwipeRow(todo: Todo, divider: Boolean, eventSink: (TodoListEvent) ->
         },
     ) {
         Column(Modifier.background(c.surface)) {
-            if (divider) HorizontalDivider(color = c.border)
+            if (divider) EtchedDivider(inset = 52.dp) // 8 padding + 44 checkbox target: text column
             TodoRow(todo, eventSink)
         }
     }
@@ -351,12 +383,11 @@ private fun Checkbox(checked: Boolean) {
 private fun CompletedHeader(state: TodoListState) {
     val c = AppTheme.colors
     Column {
-        if (state.openItems.isNotEmpty()) HorizontalDivider(color = c.border)
+        if (state.openItems.isNotEmpty()) EtchedDivider(inset = 16.dp)
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .background(c.background.copy(alpha = 0.5f))
                 .clickable { state.eventSink(TodoListEvent.ToggleCompletedGroup) }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,

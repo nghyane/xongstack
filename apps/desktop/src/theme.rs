@@ -5,6 +5,7 @@
 
 use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
+use gpui_kit::component::h_flex;
 use gpui_kit::*;
 
 use crate::tokens::{self, ColorTokens, ElevationTokens, ShadowToken};
@@ -190,11 +191,12 @@ fn shadows(layers: &[ShadowToken]) -> Vec<BoxShadow> {
         .collect()
 }
 
-/// Raised shadow plus a 3px focus/error ring in `ring` color.
+/// Raised shadow plus a 3px focus/error ring. Focus never recolors the outline:
+/// the ring is the only signal (consistent across inputs, lists and buttons).
 pub fn raised_with_ring(p: &Palette, ring: Hsla) -> Vec<BoxShadow> {
     let mut layers = shadows(p.elevation.raised);
     layers.push(BoxShadow {
-        color: ring.opacity(0.18),
+        color: ring.opacity(p.elevation.focus_ring_alpha),
         offset: point(px(0.), px(0.)),
         blur_radius: px(0.),
         spread_radius: px(3.),
@@ -216,6 +218,11 @@ pub trait Depth: Styled + Sized {
         .border_1()
         .border_color(p.text_primary.opacity(p.elevation.outline_alpha))
         .shadow(shadows(p.elevation.raised))
+    }
+
+    /// Recessed track: checkbox, progress track, segmented control background.
+    fn well(self, p: &Palette) -> Self {
+        self.shadow(shadows(p.elevation.well))
     }
 
     fn floating(self, p: &Palette) -> Self {
@@ -253,6 +260,32 @@ pub trait Depth: Styled + Sized {
 }
 
 impl<T: Styled> Depth for T {}
+
+/// Etched horizontal divider (dark line over light line). `inset` aligns it with the
+/// text column; dividers never run edge to edge inside a raised surface.
+pub fn etched_divider(p: &Palette, inset: Pixels) -> Div {
+    let (dc, da) = p.elevation.divider_dark;
+    let (lc, la) = p.elevation.divider_light;
+    div()
+        .w_full()
+        .pl(inset)
+        .flex_shrink_0()
+        .child(div().h(px(1.)).bg(hex(dc).opacity(da)))
+        .child(div().h(px(1.)).bg(hex(lc).opacity(la)))
+}
+
+/// Etched vertical edge, e.g. between sidebar and content (light line on the inside).
+pub fn etched_edge_vertical(p: &Palette) -> Div {
+    let (dc, da) = p.elevation.divider_dark;
+    let (lc, la) = p.elevation.divider_light;
+    h_flex()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .right_0()
+        .child(div().w(px(1.)).h_full().bg(hex(lc).opacity(la)))
+        .child(div().w(px(1.)).h_full().bg(hex(dc).opacity(da)))
+}
 
 /// Ambient light behind the content: two large soft glows and a top sheen. Without it,
 /// depth effects disappear on a flat background (see docs/LESSONS.md, F1).
