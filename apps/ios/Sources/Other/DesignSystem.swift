@@ -38,23 +38,16 @@ struct DSRaised<S: InsettableShape>: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
-        let outer = DS.Elevation.raised(scheme).filter { !$0.inset }
+        let layers = DS.Elevation.raised(scheme)
+        let outer = layers.filter { !$0.inset }
+        let inner = layers.filter(\.inset)
         content
             .background(
-                LinearGradient(colors: [DS.Colors.elevTop, DS.Colors.elevBottom], startPoint: .top, endPoint: .bottom),
-                in: shape
-            )
-            .overlay(
-                shape.strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(DS.Elevation.rimAlpha(scheme)),
-                            DS.Colors.textPrimary.opacity(DS.Elevation.outlineAlpha(scheme)),
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    ),
-                    lineWidth: 1
+                // No stroke: the edge is light — inner rim (top) + inner shade (bottom).
+                shape.fill(
+                    inner.reduce(AnyShapeStyle(LinearGradient(colors: [DS.Colors.elevTop, DS.Colors.elevBottom], startPoint: .top, endPoint: .bottom))) { style, l in
+                        AnyShapeStyle(style.shadow(.inner(color: l.color, radius: l.blur / 2, x: l.x, y: l.y)))
+                    }
                 )
             )
             .background(
@@ -101,17 +94,37 @@ extension View {
 
 struct DSAccentButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
+        DSAccentButton(configuration: configuration)
+    }
+}
+
+/// Enabled: lit accent gradient + inner rim/shade + colored glow (no stroke).
+/// Disabled: recessed into the surface with a muted label — never a faded enabled button.
+private struct DSAccentButton: View {
+    let configuration: ButtonStyle.Configuration
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
         configuration.label
             .font(DS.Typography.callout)
-            .foregroundStyle(DS.Colors.onAccent)
+            .foregroundStyle(isEnabled ? DS.Colors.onAccent : DS.Colors.textTertiary)
             .padding(.horizontal, 16)
             .frame(height: 40)
             .background(
-                LinearGradient(colors: [DS.Colors.accentTop, DS.Colors.accentBottom], startPoint: .top, endPoint: .bottom),
-                in: Capsule()
+                Capsule().fill(
+                    isEnabled
+                        ? AnyShapeStyle(
+                            LinearGradient(colors: [DS.Colors.accentTop, DS.Colors.accentBottom], startPoint: .top, endPoint: .bottom)
+                                .shadow(.inner(color: .white.opacity(0.28), radius: 0, x: 0, y: 1))
+                                .shadow(.inner(color: .black.opacity(0.22), radius: 0, x: 0, y: -1))
+                        )
+                        : AnyShapeStyle(
+                            DS.Colors.recessed
+                                .shadow(.inner(color: DS.Colors.shadow.opacity(0.25), radius: 1.5, x: 0, y: 1))
+                        )
+                )
             )
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.25), lineWidth: 1).blendMode(.overlay))
-            .shadow(color: DS.Colors.glow.opacity(0.35), radius: 7, y: 4)
+            .shadow(color: isEnabled ? DS.Colors.glow.opacity(0.35) : .clear, radius: 7, y: 4)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.snappy(duration: DS.Motion.fast), value: configuration.isPressed)
     }

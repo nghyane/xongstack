@@ -33,6 +33,7 @@ data class AppColors(
     val glow: Color,
     val shadow: Color,
     val backdropPeak: Color,
+    val recessed: Color,
 )
 
 val LightColors = AppColors(
@@ -62,6 +63,7 @@ val LightColors = AppColors(
     glow = Color(0xFF5B5BD6),
     shadow = Color(0xFF1E1E3C),
     backdropPeak = Color(0xFFEBEBF5),
+    recessed = Color(0xFFF7F7F8),
 )
 
 val DarkColors = AppColors(
@@ -91,6 +93,7 @@ val DarkColors = AppColors(
     glow = Color(0xFF7B7BF0),
     shadow = Color(0xFF000000),
     backdropPeak = Color(0xFF1E1E31),
+    recessed = Color(0xFF141418),
 )
 
 /** One shadow layer in dp. `inset` layers are inner highlights (rim light). */
@@ -116,31 +119,32 @@ data class AppElevation(
     val dividerLight: Color,
     /** Focus is an outer ring only; outlines never change color. */
     val focusRingAlpha: Float,
-    val outlineAlpha: Float,
+    /** Focus glow blur radius (dp); color = focus color at focusRingAlpha. */
+    val focusGlowBlur: Float,
     val rimAlpha: Float,
     val glowAlpha: Float,
 )
 
 val LightElevation = AppElevation(
-    raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.05f, false), ShadowLayer(0.0f, 6.0f, 16.0f, -6.0f, Color(0xFF1E1E3C), 0.1f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 1.0f, true)),
-    floating = listOf(ShadowLayer(0.0f, 2.0f, 4.0f, 0.0f, Color(0xFF1E1E3C), 0.06f, false), ShadowLayer(0.0f, 16.0f, 40.0f, -12.0f, Color(0xFF1E1E3C), 0.25f, false)),
+    raised = listOf(ShadowLayer(0.0f, 1.0f, 1.0f, 0.0f, Color(0xFF1E1E3C), 0.12f, false), ShadowLayer(0.0f, 8.0f, 24.0f, -8.0f, Color(0xFF1E1E3C), 0.14f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 1.0f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF1E1E3C), 0.05f, true)),
+    floating = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.12f, false), ShadowLayer(0.0f, 18.0f, 44.0f, -12.0f, Color(0xFF1E1E3C), 0.3f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 0.14f, true)),
     well = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.16f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 0.9f, true)),
     dividerDark = Color(0xFF1E1E3C).copy(alpha = 0.09f),
     dividerLight = Color(0xFFFFFFFF).copy(alpha = 1.0f),
-    focusRingAlpha = 0.35f,
-    outlineAlpha = 0.08f,
+    focusRingAlpha = 0.45f,
+    focusGlowBlur = 10.0f,
     rimAlpha = 0.9f,
     glowAlpha = 0.08f,
 )
 
 val DarkElevation = AppElevation(
-    raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 10.0f, 24.0f, -8.0f, Color(0xFF000000), 0.7f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.09f, true)),
-    floating = listOf(ShadowLayer(0.0f, 2.0f, 6.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 20.0f, 48.0f, -12.0f, Color(0xFF000000), 0.85f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.14f, true)),
+    raised = listOf(ShadowLayer(0.0f, 1.0f, 1.0f, 0.0f, Color(0xFF000000), 0.8f, false), ShadowLayer(0.0f, 12.0f, 28.0f, -8.0f, Color(0xFF000000), 0.75f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.11f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF000000), 0.4f, true)),
+    floating = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF000000), 0.8f, false), ShadowLayer(0.0f, 22.0f, 52.0f, -12.0f, Color(0xFF000000), 0.9f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.16f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFF000000), 0.3f, true)),
     well = listOf(ShadowLayer(0.0f, 1.0f, 3.0f, 0.0f, Color(0xFF000000), 0.7f, true), ShadowLayer(0.0f, -1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.06f, true)),
     dividerDark = Color(0xFF000000).copy(alpha = 0.55f),
     dividerLight = Color(0xFFEDEDF2).copy(alpha = 0.045f),
-    focusRingAlpha = 0.45f,
-    outlineAlpha = 0.07f,
+    focusRingAlpha = 0.55f,
+    focusGlowBlur = 12.0f,
     rimAlpha = 0.1f,
     glowAlpha = 0.18f,
 )

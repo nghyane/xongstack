@@ -23,7 +23,7 @@
 - Không hard-code màu/cỡ chữ/duration trong màn hình; dùng token.
 - Font: Inter cho UI, Playfair Display cho tiêu đề (desktop, Android); iOS dùng SF Pro + New York (serif hệ thống). Font mới phải qua `scripts/check-fonts.py` (đủ tiếng Việt). Copy giao diện bằng tiếng Việt.
 - Chiều sâu: `raised` cho thẻ/ô nhập/chip, `floating` cho lớp trên nội dung, nút chính `accent_raised`; iOS 26 dùng Liquid Glass thật cho control. Có depth thì phải có backdrop (xem `docs/LESSONS.md` mục F).
-- Viền: không dùng nét kẻ đặc trong màn hình. Mép = `raised`, chia mục = `etched_divider`/`EtchedDivider` thụt thẳng hàng chữ, rãnh = `well`, focus = vòng sáng (`raised_with_ring`/`focusRing`). `scripts/check-edges.py` phải xanh (mục G).
+- Viền: không dùng nét kẻ đặc trong màn hình. Mép = `raised`, chia mục = `etched_divider`/`EtchedDivider` thụt thẳng hàng chữ, rãnh = `well`, focus = glow mềm (`raised_with_ring`/`focusRing`), disabled = `recessed` (không giảm opacity). Helper chiều sâu cũng không được có stroke. `scripts/check-edges.py` phải xanh (mục G).
 - **Đọc `docs/LESSONS.md` trước khi làm UI.** Quy tắc cứng rút ra từ đó:
   - Thay đổi layout (thu/giãn hàng) dùng easing `standard`, không `accelerate`. Xoá: animate trước, commit vào core sau.
   - Thao tác phá huỷ phải hoàn tác được; logic hoàn tác ở core.

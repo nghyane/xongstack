@@ -105,6 +105,7 @@ pub struct Palette {
     pub accent_bottom: Hsla,
     pub glow: Hsla,
     pub shadow: Hsla,
+    pub recessed: Hsla,
     pub elevation: &'static ElevationTokens,
 }
 
@@ -140,6 +141,7 @@ impl From<&ColorTokens> for Palette {
             accent_bottom: hex(t.accent_bottom),
             glow: hex(t.glow),
             shadow: hex(t.shadow),
+            recessed: hex(t.recessed),
             elevation: &tokens::ELEVATION_LIGHT, // replaced per appearance below
         }
     }
@@ -194,12 +196,14 @@ fn shadows(layers: &[ShadowToken]) -> Vec<BoxShadow> {
 /// Raised shadow plus a 3px focus/error ring. Focus never recolors the outline:
 /// the ring is the only signal (consistent across inputs, lists and buttons).
 pub fn raised_with_ring(p: &Palette, ring: Hsla) -> Vec<BoxShadow> {
+    let [x, y, blur, spread] = p.elevation.focus_glow;
     let mut layers = shadows(p.elevation.raised);
+    // A soft glow, not a crisp ring: a sharp 3px ring reads as a recolored border.
     layers.push(BoxShadow {
         color: ring.opacity(p.elevation.focus_ring_alpha),
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: px(3.),
+        offset: point(px(x), px(y)),
+        blur_radius: px(blur),
+        spread_radius: px(spread),
         inset: false,
     });
     layers
@@ -215,8 +219,7 @@ pub trait Depth: Styled + Sized {
             linear_color_stop(p.elev_top, 0.),
             linear_color_stop(p.elev_bottom, 1.),
         ))
-        .border_1()
-        .border_color(p.text_primary.opacity(p.elevation.outline_alpha))
+        // No outline: the edge is contact shadow + inner rim (top) + inner shade (bottom).
         .shadow(shadows(p.elevation.raised))
     }
 
@@ -226,9 +229,7 @@ pub trait Depth: Styled + Sized {
     }
 
     fn floating(self, p: &Palette) -> Self {
-        self.border_1()
-            .border_color(p.text_primary.opacity(p.elevation.outline_alpha * 1.5))
-            .shadow(shadows(p.elevation.floating))
+        self.shadow(shadows(p.elevation.floating))
     }
 
     /// Primary action: lit accent gradient, rim light and a soft colored glow.
@@ -238,12 +239,18 @@ pub trait Depth: Styled + Sized {
             linear_color_stop(p.accent_top, 0.),
             linear_color_stop(p.accent_bottom, 1.),
         ))
-        .border_1()
-        .border_color(p.accent_bottom)
         .shadow(vec![
+            // Same light model as `raised`: rim on top, shade at the bottom, no stroke.
             BoxShadow {
                 color: white().opacity(0.28),
                 offset: point(px(0.), px(1.)),
+                blur_radius: px(0.),
+                spread_radius: px(0.),
+                inset: true,
+            },
+            BoxShadow {
+                color: p.shadow.opacity(0.22),
+                offset: point(px(0.), px(-1.)),
                 blur_radius: px(0.),
                 spread_radius: px(0.),
                 inset: true,
@@ -256,6 +263,13 @@ pub trait Depth: Styled + Sized {
                 inset: false,
             },
         ])
+    }
+
+    /// Disabled control: pressed into the surface (well), no glow, muted label.
+    /// Never "the enabled style at 45% opacity" — that reads as a washed-out blob.
+    fn recessed(self, p: &Palette) -> Self {
+        // Half-way between the surface and the page: pressed in, not a black hole.
+        self.bg(p.recessed).well(p).text_color(p.text_tertiary)
     }
 }
 

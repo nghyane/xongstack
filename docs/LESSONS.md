@@ -140,10 +140,18 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 | Chia giữa các phần của thẻ (nhóm, footer) | divider khắc chìm thụt 16 | dải nền riêng + nét kẻ |
 | Mép giữa 2 vùng (sidebar \| nội dung) | khắc dọc (nét sáng phía trong) | nét đặc |
 | Rãnh lõm (track, checkbox, nhóm chip) | `well`: bóng trong | viền xám |
-| Focus / lỗi | **chỉ vòng sáng bên ngoài**; hairline giữ nguyên | đổi màu viền |
+| Focus / lỗi | **glow mềm bên ngoài** (token `focusGlow`); mép giữ nguyên | đổi màu viền, vòng sắc 3px |
+| Disabled | `recessed`: lõm vào mặt, không glow, chữ tertiary | bản enabled giảm opacity |
 
 - **Ngoại lệ có chủ đích:** vòng checkbox giữ nét 2px `borderStrong` vì mép của thành phần UI phải đạt 3:1 (WCAG 1.4.11) — đánh dấu `edge-ok`.
 - **Cơ chế:** `scripts/check-edges.py` (trong `test-all`) quét code màn hình cả 3 nền tảng, báo lỗi khi thấy nét đặc (`border_t_1`, `border_color(p.border)`, `HorizontalDivider`, `DS.Colors.border`, viền focus đổi màu, shadow chung chung).
+- **Lần sửa đầu chưa triệt để (vòng 2):** `check-edges.py` chỉ quét *màn hình*, nên hairline nằm **bên trong chính helper** `raised()`/`floating()`/`accent_raised()` (và `DSRaised`, `Modifier.raised`) vẫn lọt. Hậu quả nhìn thấy:
+  - mép dưới ô nhập thành một đường xám cứng (hairline + bóng sát mép cộng dồn; pixel 248 → 231);
+  - nút "Thêm" có viền đặc `accentBottom`;
+  - vòng focus 3px sắc nét vẫn đọc như *một đường viền đổi màu*;
+  - nút disabled = bản enabled ở 45% opacity → khối tím nhạt có viền và glow.
+- **Sửa:** bỏ hẳn `outlineAlpha` khỏi token (để compiler chỉ ra mọi chỗ còn dùng); mép = bóng sát mép + bóng xa + rim trong (trên) + shade trong (dưới); focus = **glow mềm** (`focusGlow`); disabled = `recessed` (lõm, không glow, chữ tertiary, màu token `recessed` có luật tương phản).
+- **Cơ chế:** `check-edges.py` quét cả file helper (`theme.rs`, `DesignSystem.swift`, `Depth.kt`) và bắt "disabled bằng opacity".
 - **Bài học tổng quát:** khi đổi *ngôn ngữ thị giác*, liệt kê mọi *vai trò* (mép, chia, rãnh, focus) và quyết định cách vẽ cho từng vai trò trước khi sửa code; sau đó grep mọi chỗ vẽ vai trò đó.
 
 ## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)

@@ -30,6 +30,7 @@ extension DS {
         static let glow = dynamic(0x5B5BD6, 0x7B7BF0)
         static let shadow = dynamic(0x1E1E3C, 0x000000)
         static let backdropPeak = dynamic(0xEBEBF5, 0x1E1E31)
+        static let recessed = dynamic(0xF7F7F8, 0x141418)
 
         private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
             Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
@@ -52,11 +53,11 @@ extension DS {
         }
 
         static func raised(_ scheme: ColorScheme) -> [Layer] {
-            scheme == .dark ? [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x000000, alpha: 0.6, inset: false), .init(x: 0, y: 10, blur: 24, spread: -8, rgb: 0x000000, alpha: 0.7, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.09, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.05, inset: false), .init(x: 0, y: 6, blur: 16, spread: -6, rgb: 0x1E1E3C, alpha: 0.1, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 1.0, inset: true)]
+            scheme == .dark ? [.init(x: 0, y: 1, blur: 1, spread: 0, rgb: 0x000000, alpha: 0.8, inset: false), .init(x: 0, y: 12, blur: 28, spread: -8, rgb: 0x000000, alpha: 0.75, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.11, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x000000, alpha: 0.4, inset: true)] : [.init(x: 0, y: 1, blur: 1, spread: 0, rgb: 0x1E1E3C, alpha: 0.12, inset: false), .init(x: 0, y: 8, blur: 24, spread: -8, rgb: 0x1E1E3C, alpha: 0.14, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 1.0, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x1E1E3C, alpha: 0.05, inset: true)]
         }
 
         static func floating(_ scheme: ColorScheme) -> [Layer] {
-            scheme == .dark ? [.init(x: 0, y: 2, blur: 6, spread: 0, rgb: 0x000000, alpha: 0.6, inset: false), .init(x: 0, y: 20, blur: 48, spread: -12, rgb: 0x000000, alpha: 0.85, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.14, inset: true)] : [.init(x: 0, y: 2, blur: 4, spread: 0, rgb: 0x1E1E3C, alpha: 0.06, inset: false), .init(x: 0, y: 16, blur: 40, spread: -12, rgb: 0x1E1E3C, alpha: 0.25, inset: false)]
+            scheme == .dark ? [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x000000, alpha: 0.8, inset: false), .init(x: 0, y: 22, blur: 52, spread: -12, rgb: 0x000000, alpha: 0.9, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.16, inset: true), .init(x: 0, y: -1, blur: 0, spread: 0, rgb: 0x000000, alpha: 0.3, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.12, inset: false), .init(x: 0, y: 18, blur: 44, spread: -12, rgb: 0x1E1E3C, alpha: 0.3, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 0.14, inset: true)]
         }
 
         static func well(_ scheme: ColorScheme) -> [Layer] {
@@ -70,9 +71,10 @@ extension DS {
         static func dividerLight(_ scheme: ColorScheme) -> Color {
             scheme == .dark ? Color(UIColor(rgb: 0xEDEDF2)).opacity(0.045) : Color(UIColor(rgb: 0xFFFFFF)).opacity(1.0)
         }
-        static func focusRingAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.45 : 0.35 }
+        static func focusRingAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.55 : 0.45 }
 
-        static func outlineAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.07 : 0.08 }
+        /// Focus glow blur radius (pt); color = focus color at focusRingAlpha.
+        static func focusGlowBlur(_ scheme: ColorScheme) -> CGFloat { scheme == .dark ? 12 : 10 }
         static func rimAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.1 : 0.9 }
         static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }
     }

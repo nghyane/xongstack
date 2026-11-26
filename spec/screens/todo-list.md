@@ -87,7 +87,8 @@ Mỗi mục có badge đếm số lượng.
 | Nhóm "Đã xong", footer | cùng mặt với card, ngăn bằng đường khắc thụt 16 | section |
 | Sidebar \| nội dung | mép khắc dọc | — |
 | Chip bộ lọc (Android) | rãnh lõm, chip đang chọn nổi lên | Liquid Glass |
-| Focus | chỉ vòng sáng 3px bên ngoài, viền giữ nguyên | như desktop |
+| Focus | glow mềm bên ngoài (blur 10–12), mép giữ nguyên | như desktop |
+| Nút disabled | lõm (`recessed` + well), chữ tertiary, không glow | như desktop |
 
 ## Ngôn ngữ
 Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).

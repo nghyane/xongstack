@@ -70,7 +70,7 @@ def rust() -> str:
     divider_dark: (0x{hex6(palettes[mode][dk])}, {float(da)}),
     divider_light: (0x{hex6(palettes[mode][lk])}, {float(la)}),
     focus_ring_alpha: {float(m["focusRingAlpha"])},
-    outline_alpha: {float(m["outlineAlpha"])},
+    focus_glow: [{", ".join(str(float(v)) for v in m["focusGlow"])}],
     rim_alpha: {float(m["rimAlpha"])},
     glow_alpha: {float(m["glowAlpha"])},
 }};"""
@@ -110,7 +110,8 @@ pub struct ElevationTokens {{
     pub divider_light: (u32, f32),
     /// Focus is an outer ring only; outlines never change color.
     pub focus_ring_alpha: f32,
-    pub outline_alpha: f32,
+    /// Focus glow geometry [x, y, blur, spread]; color = focus color at focus_ring_alpha.
+    pub focus_glow: [f32; 4],
     pub rim_alpha: f32,
     pub glow_alpha: f32,
 }}
@@ -204,7 +205,8 @@ extension DS {{
         }}
         static func focusRingAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["focusRingAlpha"]} : {lm["focusRingAlpha"]} }}
 
-        static func outlineAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["outlineAlpha"]} : {lm["outlineAlpha"]} }}
+        /// Focus glow blur radius (pt); color = focus color at focusRingAlpha.
+        static func focusGlowBlur(_ scheme: ColorScheme) -> CGFloat {{ scheme == .dark ? {dm["focusGlow"][2]} : {lm["focusGlow"][2]} }}
         static func rimAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["rimAlpha"]} : {lm["rimAlpha"]} }}
         static func glowAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["glowAlpha"]} : {lm["glowAlpha"]} }}
     }}
@@ -253,7 +255,7 @@ def kotlin() -> str:
                 f"    dividerDark = Color(0xFF{hex6(palettes[mode][dk])}).copy(alpha = {float(da)}f),\n"
                 f"    dividerLight = Color(0xFF{hex6(palettes[mode][lk])}).copy(alpha = {float(la)}f),\n"
                 f"    focusRingAlpha = {float(m['focusRingAlpha'])}f,\n"
-                f"    outlineAlpha = {float(m['outlineAlpha'])}f,\n    rimAlpha = {float(m['rimAlpha'])}f,\n    glowAlpha = {float(m['glowAlpha'])}f,\n)")
+                f"    focusGlowBlur = {float(m['focusGlow'][2])}f,\n    rimAlpha = {float(m['rimAlpha'])}f,\n    glowAlpha = {float(m['glowAlpha'])}f,\n)")
 
     return f"""// {HEADER}
 package dev.starter.app.designsystem
@@ -294,7 +296,8 @@ data class AppElevation(
     val dividerLight: Color,
     /** Focus is an outer ring only; outlines never change color. */
     val focusRingAlpha: Float,
-    val outlineAlpha: Float,
+    /** Focus glow blur radius (dp); color = focus color at focusRingAlpha. */
+    val focusGlowBlur: Float,
     val rimAlpha: Float,
     val glowAlpha: Float,
 )

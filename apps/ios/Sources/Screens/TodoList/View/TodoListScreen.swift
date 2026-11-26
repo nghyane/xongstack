@@ -153,11 +153,10 @@ struct TodoListScreen: View {
                 .frame(height: 56)
             }
             .dsRaised(in: Capsule())
-            // Focus/error = outer 3pt ring only; the lit outline never changes color.
-            .background(
-                Capsule()
-                    .stroke(composerBorder.opacity(DS.Elevation.focusRingAlpha(colorScheme)), lineWidth: 6)
-                    .opacity(composerFocused || state.errorMessage != nil ? 1 : 0)
+            // Focus/error = soft outer glow only (a crisp ring reads as a recolored border).
+            .shadow(
+                color: composerBorder.opacity(composerFocused || state.errorMessage != nil ? DS.Elevation.focusRingAlpha(colorScheme) : 0),
+                radius: DS.Elevation.focusGlowBlur(colorScheme) / 2
             )
             .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
             if let error = state.errorMessage {

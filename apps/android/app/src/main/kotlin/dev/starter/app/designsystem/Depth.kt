@@ -1,7 +1,6 @@
 package dev.starter.app.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,12 +46,8 @@ fun Modifier.raised(shape: Shape): Modifier = composed {
         .layers(shape, e.raised, inset = false)
         .clip(shape)
         .background(Brush.verticalGradient(listOf(c.elevTop, c.elevBottom)))
+        // No stroke: the edge is light — inner rim (top) + inner shade (bottom) from tokens.
         .layers(shape, e.raised, inset = true)
-        .border(
-            1.dp,
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = e.rimAlpha), c.textPrimary.copy(alpha = e.outlineAlpha))),
-            shape,
-        )
 }
 
 fun Modifier.floating(shape: Shape, background: Color): Modifier = composed {
@@ -63,23 +58,24 @@ fun Modifier.floating(shape: Shape, background: Color): Modifier = composed {
         .clip(shape)
         .background(background)
         .layers(shape, e.floating, inset = true)
-        .border(1.dp, c.textPrimary.copy(alpha = e.outlineAlpha * 1.5f), shape)
 }
 
-/** Primary action: lit accent gradient, rim light, soft colored glow. */
+/**
+ * Primary action. Enabled: lit accent gradient, inner rim/shade, soft colored glow.
+ * Disabled: recessed into the surface (well) — never the enabled style at low alpha.
+ */
 fun Modifier.accentRaised(shape: Shape, enabled: Boolean = true): Modifier = composed {
     val c = AppTheme.colors
-    this
-        .then(
-            if (enabled) {
-                Modifier.dropShadow(shape, Shadow(radius = 14.dp, spread = (-4).dp, offset = DpOffset(0.dp, 4.dp), color = c.glow.copy(alpha = 0.35f)))
-            } else {
-                Modifier
-            },
-        )
-        .clip(shape)
-        .background(Brush.verticalGradient(listOf(c.accentTop, c.accentBottom)), alpha = if (enabled) 1f else 0.45f)
-        .innerShadow(shape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, 1.dp), color = Color.White.copy(alpha = 0.28f)))
+    if (!enabled) {
+        this.clip(shape).background(c.recessed).well(shape)
+    } else {
+        this
+            .dropShadow(shape, Shadow(radius = 14.dp, spread = (-4).dp, offset = DpOffset(0.dp, 4.dp), color = c.glow.copy(alpha = 0.35f)))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(c.accentTop, c.accentBottom)))
+            .innerShadow(shape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, 1.dp), color = Color.White.copy(alpha = 0.28f)))
+            .innerShadow(shape, Shadow(radius = 0.dp, offset = DpOffset(0.dp, (-1).dp), color = Color.Black.copy(alpha = 0.22f)))
+    }
 }
 
 /** Ambient light behind the screen so depth reads (docs/LESSONS.md F1). */
@@ -101,12 +97,14 @@ fun Modifier.well(shape: Shape): Modifier = composed {
     this.clip(shape).layers(shape, AppTheme.elevation.well, inset = true)
 }
 
-/** Focus is an outer ring only; outlines never change color (docs/LESSONS.md G1). */
+/** Focus is a soft outer glow only; nothing changes the edge (docs/LESSONS.md G). */
 fun Modifier.focusRing(shape: Shape, color: Color, visible: Boolean): Modifier = composed {
     if (!visible) {
         this
     } else {
-        this.dropShadow(shape, Shadow(radius = 0.dp, spread = 3.dp, color = color.copy(alpha = AppTheme.elevation.focusRingAlpha)))
+        // Soft glow, not a crisp ring (a sharp ring reads as a recolored border).
+        val e = AppTheme.elevation
+        this.dropShadow(shape, Shadow(radius = e.focusGlowBlur.dp, spread = 1.dp, color = color.copy(alpha = e.focusRingAlpha)))
     }
 }
 

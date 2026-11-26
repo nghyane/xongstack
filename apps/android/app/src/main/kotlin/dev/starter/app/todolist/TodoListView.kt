@@ -283,7 +283,7 @@ private fun Composer(state: TodoListState) {
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("Thêm", style = t.callout, color = c.onAccent)
+                Text("Thêm", style = t.callout, color = if (empty) c.textTertiary else c.onAccent)
             }
         }
         AnimatedVisibility(state.errorMessage != null, enter = fadeIn(tween(AppMotion.FAST)), exit = fadeOut(tween(AppMotion.FAST))) {

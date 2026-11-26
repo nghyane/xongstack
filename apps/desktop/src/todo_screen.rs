@@ -821,12 +821,13 @@ impl TodoScreen {
                             .px_4()
                             .gap_2()
                             .rounded_full()
-                            .accent_raised(&p)
-                            .text_color(p.on_accent)
                             .t_callout()
-                            .when(empty, |el| el.opacity(0.45).cursor_default())
+                            // Disabled = recessed (pressed in, no glow), not a faded enabled button.
+                            .when(empty, |el| el.recessed(&p).cursor_default())
                             .when(!empty, |el| {
-                                el.cursor_pointer()
+                                el.accent_raised(&p)
+                                    .text_color(p.on_accent)
+                                    .cursor_pointer()
                                     .hover(move |s| s.opacity(0.92))
                                     .on_click(
                                         cx.listener(|this, _, window, cx| this.add(window, cx)),
@@ -837,7 +838,8 @@ impl TodoScreen {
                                 div()
                                     .px_1()
                                     .rounded(px(4.))
-                                    .bg(white().opacity(0.18))
+                                    .when(!empty, |el| el.bg(white().opacity(0.18)))
+                                    .when(empty, |el| el.well(&p))
                                     .t_caption()
                                     .child("↵"),
                             ),

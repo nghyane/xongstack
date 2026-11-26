@@ -30,6 +30,7 @@ pub struct ColorTokens {
     pub glow: u32,
     pub shadow: u32,
     pub backdrop_peak: u32,
+    pub recessed: u32,
 }
 
 pub const LIGHT: ColorTokens = ColorTokens {
@@ -59,6 +60,7 @@ pub const LIGHT: ColorTokens = ColorTokens {
     glow: 0x5B5BD6,
     shadow: 0x1E1E3C,
     backdrop_peak: 0xEBEBF5,
+    recessed: 0xF7F7F8,
 };
 
 pub const DARK: ColorTokens = ColorTokens {
@@ -88,6 +90,7 @@ pub const DARK: ColorTokens = ColorTokens {
     glow: 0x7B7BF0,
     shadow: 0x000000,
     backdrop_peak: 0x1E1E31,
+    recessed: 0x141418,
 };
 
 /// One shadow layer. `inset` layers are inner highlights (rim light).
@@ -111,20 +114,23 @@ pub struct ElevationTokens {
     pub divider_light: (u32, f32),
     /// Focus is an outer ring only; outlines never change color.
     pub focus_ring_alpha: f32,
-    pub outline_alpha: f32,
+    /// Focus glow geometry [x, y, blur, spread]; color = focus color at focus_ring_alpha.
+    pub focus_glow: [f32; 4],
     pub rim_alpha: f32,
     pub glow_alpha: f32,
 }
 
 pub const ELEVATION_LIGHT: ElevationTokens = ElevationTokens {
     raised: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.05, inset: false },
-        ShadowToken { x: 0.0, y: 6.0, blur: 16.0, spread: -6.0, color: 0x1E1E3C, alpha: 0.1, inset: false },
+        ShadowToken { x: 0.0, y: 1.0, blur: 1.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.12, inset: false },
+        ShadowToken { x: 0.0, y: 8.0, blur: 24.0, spread: -8.0, color: 0x1E1E3C, alpha: 0.14, inset: false },
         ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 1.0, inset: true },
+        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.05, inset: true },
     ],
     floating: &[
-        ShadowToken { x: 0.0, y: 2.0, blur: 4.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.06, inset: false },
-        ShadowToken { x: 0.0, y: 16.0, blur: 40.0, spread: -12.0, color: 0x1E1E3C, alpha: 0.25, inset: false },
+        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.12, inset: false },
+        ShadowToken { x: 0.0, y: 18.0, blur: 44.0, spread: -12.0, color: 0x1E1E3C, alpha: 0.3, inset: false },
+        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xFFFFFF, alpha: 0.14, inset: true },
     ],
     well: &[
         ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x1E1E3C, alpha: 0.16, inset: true },
@@ -132,22 +138,24 @@ pub const ELEVATION_LIGHT: ElevationTokens = ElevationTokens {
     ],
     divider_dark: (0x1E1E3C, 0.09),
     divider_light: (0xFFFFFF, 1.0),
-    focus_ring_alpha: 0.35,
-    outline_alpha: 0.08,
+    focus_ring_alpha: 0.45,
+    focus_glow: [0.0, 0.0, 10.0, 1.0],
     rim_alpha: 0.9,
     glow_alpha: 0.08,
 };
 
 pub const ELEVATION_DARK: ElevationTokens = ElevationTokens {
     raised: &[
-        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x000000, alpha: 0.6, inset: false },
-        ShadowToken { x: 0.0, y: 10.0, blur: 24.0, spread: -8.0, color: 0x000000, alpha: 0.7, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.09, inset: true },
+        ShadowToken { x: 0.0, y: 1.0, blur: 1.0, spread: 0.0, color: 0x000000, alpha: 0.8, inset: false },
+        ShadowToken { x: 0.0, y: 12.0, blur: 28.0, spread: -8.0, color: 0x000000, alpha: 0.75, inset: false },
+        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.11, inset: true },
+        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x000000, alpha: 0.4, inset: true },
     ],
     floating: &[
-        ShadowToken { x: 0.0, y: 2.0, blur: 6.0, spread: 0.0, color: 0x000000, alpha: 0.6, inset: false },
-        ShadowToken { x: 0.0, y: 20.0, blur: 48.0, spread: -12.0, color: 0x000000, alpha: 0.85, inset: false },
-        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.14, inset: true },
+        ShadowToken { x: 0.0, y: 1.0, blur: 2.0, spread: 0.0, color: 0x000000, alpha: 0.8, inset: false },
+        ShadowToken { x: 0.0, y: 22.0, blur: 52.0, spread: -12.0, color: 0x000000, alpha: 0.9, inset: false },
+        ShadowToken { x: 0.0, y: 1.0, blur: 0.0, spread: 0.0, color: 0xEDEDF2, alpha: 0.16, inset: true },
+        ShadowToken { x: 0.0, y: -1.0, blur: 0.0, spread: 0.0, color: 0x000000, alpha: 0.3, inset: true },
     ],
     well: &[
         ShadowToken { x: 0.0, y: 1.0, blur: 3.0, spread: 0.0, color: 0x000000, alpha: 0.7, inset: true },
@@ -155,8 +163,8 @@ pub const ELEVATION_DARK: ElevationTokens = ElevationTokens {
     ],
     divider_dark: (0x000000, 0.55),
     divider_light: (0xEDEDF2, 0.045),
-    focus_ring_alpha: 0.45,
-    outline_alpha: 0.07,
+    focus_ring_alpha: 0.55,
+    focus_glow: [0.0, 0.0, 12.0, 1.0],
     rim_alpha: 0.1,
     glow_alpha: 0.18,
 };
