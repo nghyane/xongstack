@@ -38,9 +38,22 @@ cargo run -p app_desktop -- --gallery          # mọi component, mọi trạng 
 cargo run -p app_desktop -- --theme dark       # ép theme (mặc định theo hệ thống)
 cargo run -p app_desktop -- --list             # các trạng thái dựng sẵn (scenario)
 cargo run -p app_desktop -- --scenario toast   # mở đúng một trạng thái
+cargo run -p app_desktop -- --data /tmp/t.json # dùng file dữ liệu khác (mặc định: thư mục dữ liệu người dùng)
 scripts/test-all.sh                            # mọi kiểm tra chạy được trên Linux
 python3 -I tools/snap.py                       # chụp mọi scenario, sáng + tối → target/snapshots/
 ```
+
+## Dùng làm khung cho dự án khác
+
+```bash
+# 1. Tên và id của app: sửa project.json (name, appId, package), rồi
+python3 -I scripts/gen-project.py     # đổi ở mọi nền tảng, chuyển package Kotlin
+python3 -I tools/brand.py             # wordmark, icon app
+# 2. Màu, chữ, khoảng cách, icon: design/tokens.json, design/icons/ → scripts/gen-tokens.py, gen-icons.py
+# 3. Màn hình mới (desktop): tạo khung chuẩn + nối vào app + scenario
+python3 -I scripts/new-screen.py settings "Cài đặt"
+```
+Thay tính năng ví dụ (todo) bằng domain của bạn: giữ hình dạng `Store → subscribe() (snapshot + diff) → method trả Result`, lưu qua `TodoStorage` (`crates/core/src/storage.rs`).
 
 iOS: `scripts/build-ios.sh --debug`, rồi `cd apps/ios && xcodegen generate` (cần macOS + Xcode + xcodegen).
 Android: `scripts/build-android.sh --debug`, rồi `cd apps/android && ./gradlew :app:installDebug` (cần SDK + NDK + cargo-ndk).
@@ -61,7 +74,9 @@ Linux cần thêm cho GPUI: `libxkbcommon-dev libxkbcommon-x11-dev libwayland-de
 
 | Phần | Kiểm bằng |
 |---|---|
-| Core, FFI, design system, logic màn hình desktop | `cargo test --workspace` |
+| Core (cả lưu file), FFI, design system, logic màn hình desktop | `cargo test --workspace` |
+| Tương tác desktop (phím, focus, gõ chữ) | test GPUI headless trong `cargo test -p app_desktop` |
+| Đổi tên app / tạo màn hình mới | `scripts/test-rename.sh`, `scripts/test-new-screen.sh` (chạy trên bản sao) |
 | Binding (object, lỗi, listener, async) | `tests/ffi_smoke.py` (Python) |
 | Lớp Kotlin (`RustTodoRepository`) | `scripts/test-kotlin-jvm.sh` (JVM) |
 | Token, tương phản, font tiếng Việt | `scripts/check-design.py` |

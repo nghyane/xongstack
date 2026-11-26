@@ -6,13 +6,15 @@
 //! ```text
 //! app_desktop                          normal app; the list is saved in the user data dir
 //! app_desktop --data <file.json>       use another file (e.g. a throwaway one)
-//! app_desktop --scenario <name>        open a fixed state (see scenarios.rs)
+//! app_desktop --screen <route>         start on another screen (see app.rs `Route`)
+//! app_desktop --scenario <name>        open a fixed state (see <screen>/scenarios.rs)
 //! app_desktop --gallery                every component in every state
 //! app_desktop --list                   print scenario names
 //! app_desktop ... --theme light|dark   force a theme
 //! app_desktop ... --size WxH           override the window size
 //! ```
 
+mod app;
 mod commands;
 mod project;
 mod scenarios;
@@ -24,6 +26,7 @@ use app_core::{JsonFile, TodoStore};
 use app_ui::{ThemeMode, layout};
 use gpui_kit::*;
 
+use app::{AppRoot, Host, Route};
 use scenarios::Scenario;
 
 const GALLERY_SIZE: (f32, f32) = (1120., 2300.);
@@ -38,7 +41,7 @@ fn default_data_file() -> PathBuf {
 
 enum Mode {
     App,
-    Scenario(&'static Scenario),
+    Scenario(&'static dyn Scenario),
     Gallery,
 }
 
@@ -47,6 +50,7 @@ struct Args {
     theme: ThemeMode,
     size: Option<(f32, f32)>,
     data: Option<PathBuf>,
+    route: Route,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -56,12 +60,14 @@ fn parse_args() -> Result<Args, String> {
         theme: ThemeMode::System,
         size: None,
         data: None,
+        route: Route::Todo,
     };
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--list" => {
-                for s in scenarios::ALL {
-                    println!("{:<22} {:>4}x{:<4} {}", s.name, s.size.0, s.size.1, s.about);
+                for s in scenarios::all() {
+                    let (w, h) = s.size();
+                    println!("{:<22} {w:>4}x{h:<4} {}", s.name(), s.about());
                 }
                 let (w, h) = GALLERY_SIZE;
                 println!(
@@ -99,6 +105,13 @@ fn parse_args() -> Result<Args, String> {
                 ));
             }
             "--data" => out.data = Some(args.next().ok_or("--data needs a file path")?.into()),
+            "--screen" => {
+                let name = args.next().ok_or("--screen needs a name")?;
+                out.route = Route::parse(&name).ok_or_else(|| {
+                    let names: Vec<_> = Route::ALL.iter().map(|r| r.name()).collect();
+                    format!("unknown screen '{name}' (one of: {})", names.join(", "))
+                })?;
+            }
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
@@ -148,16 +161,10 @@ fn main() {
                     .map(|_| ())
                 }
                 Mode::Scenario(s) => {
-                    let store = Arc::new(TodoStore::new());
-                    (s.seed)(&store);
-                    let opts = window_options(s.name, args.size.unwrap_or(s.size), true, cx);
+                    let opts = window_options(s.name(), args.size.unwrap_or(s.size()), true, cx);
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        cx.new(|cx| {
-                            let mut screen = todo::TodoScreen::new(store.clone(), window, cx);
-                            let ui = (s.setup)(&store, &mut screen.model);
-                            screen.prepare(&ui, window, cx);
-                            screen
-                        })
+                        let view = s.open(window, cx);
+                        cx.new(|_| Host(view))
                     })
                     .map(|_| ())
                 }
@@ -179,14 +186,9 @@ fn main() {
                         false,
                         cx,
                     );
+                    let route = args.route;
                     gpui_kit::open_window(opts, cx, |window, cx| {
-                        cx.new(|cx| {
-                            let mut screen = todo::TodoScreen::new(store, window, cx);
-                            if open_failed {
-                                screen.show_open_error(cx);
-                            }
-                            screen
-                        })
+                        cx.new(|cx| AppRoot::new(route, store, open_failed, window, cx))
                     })
                     .map(|_| ())
                 }

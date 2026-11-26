@@ -11,6 +11,20 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Đánh giá giao diện bằng số đo + ảnh ở kích thước thật**, không bằng ảnh thu nhỏ: `tools/keylines.py`, `tools/snap.py`.
 - **Sửa ở gốc (token, component), không thêm checker cấm pattern trong màn hình.** — Màn hình không chạm được màu nên không cần checker.
 
+## Dự án
+
+- **Danh tính app ở một chỗ: `project.json`** (tên, appId, package) → `scripts/gen-project.py` ghi ra mọi nền tảng và chuyển package Kotlin; `--check` trong test-all. — Tên/id từng rải ở 36 / 21 / 25 file; đổi tay là sót. Đã thử đổi thành "Ghi chú" / `com.example.notes` trên bản sao: build + test xanh, không còn tên cũ (`scripts/test-rename.sh`).
+- **Màn hình mới tạo bằng `scripts/new-screen.py`**, không chép tay. — Khung chuẩn (spec, model có test, view chỉ ghép component, scenario) và nối vào `app.rs`/`scenarios.rs` qua marker `@new-screen`; script được kiểm bằng `scripts/test-new-screen.sh`.
+- **Mỗi màn hình sở hữu scenario của nó** (`<screen>/scenarios.rs`); `src/scenarios.rs` chỉ là sổ đăng ký.
+
+## Lưu dữ liệu
+
+- **Lưu trước, đổi sau.** Core lưu danh sách đã đổi rồi mới áp vào danh sách đang hiện; lưu lỗi → `TodoError::Storage`, không gì thay đổi, không phát diff. — Màn hình không bao giờ hiện thứ chưa lưu.
+- **File hỏng hoặc phiên bản lạ là lỗi, không bao giờ ghi đè.** Lần mở đó chạy trong bộ nhớ và báo người dùng; file để nguyên.
+- **JSON có `version`, định dạng (`Record`) tách khỏi `Todo`, ghi nguyên tử.** — Thuần Rust (không phải biên dịch C khi cross-compile mobile), đủ cho danh sách nhỏ. SQLite/đồng bộ = implement `TodoStorage`.
+- **`restore` nhận `&Removal`; FFI chỉ bỏ token khi lưu thành công.** — Hoàn tác lỗi vẫn thử lại được.
+- **Toast lỗi dùng icon cảnh báo (`circle-alert`), thùng rác chỉ cho "đã xoá".** — Toast lỗi đầu tiên mượn nguyên toast xoá, kể cả icon thùng rác: một hình, hai nghĩa.
+
 ## Thương hiệu
 
 - **Tên "xong", thương hiệu xoay quanh khoảnh khắc tick xong.** — "Việc cần làm" là mô tả, không phải tên; một app minimal cần một ý tưởng nhận ra được.
@@ -73,7 +87,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Sửa tên tại chỗ** (double-click / Enter / F2); Enter lưu, Esc huỷ, rời ô thì giữ bản hợp lệ. Validate tên dùng chung với "thêm" ở core.
 - **Ẩn hành động = không render.** — `opacity(0)` để lại vùng bấm vô hình.
 - **Hàng chọn chỉ hiện khi danh sách có focus**; click cũng chọn.
-- **Phím một ký tự chỉ bind trong context danh sách.** — Gõ "s" vào ô nhập từng bị nuốt.
+- **Phím của danh sách: context `TodoList && !typing`**; danh sách thêm `typing` khi ô chữ của nó (ô nhập, ô sửa tên) có focus. — Gõ "s" vào ô nhập từng bị nuốt; lần sửa đầu chỉ dùng context "TodoList", nhưng context khớp **mọi tổ tiên**: khi ô nhập chuyển vào khung danh sách, lỗi quay lại ("Mua sua cho me" lưu thành "Muauachome"; gõ "n" khi sửa tên còn tạo việc mới). Model test và ảnh đều xanh; chỉ gõ phím vào app thật mới lộ. Nay có test tương tác.
 - **Bảng lệnh tìm không dấu** ("xoa" ra "Xoá").
 
 ## Kiểm chứng
@@ -84,7 +98,10 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Cắt ảnh theo vị trí thật của cửa sổ** (`xdotool getwindowgeometry`). — Không có window manager, cửa sổ nằm ở x=2: ảnh từng có 2px đen bên trái và mất 2px bên phải.
 - **Công cụ đo phải đúng cho mọi theme.** — `keylines.py` ban đầu coi "mực" là pixel sáng, ra rỗng trên theme sáng; nay đo theo khác biệt với màu nền.
 - **Tách lỗi app với lỗi bài test** trước khi sửa.
-- **Ghi rõ phần chưa kiểm được** (UI iOS/Android chưa build ở đây).
+- **Ghi rõ phần chưa kiểm được** (UI iOS chưa build ở đây).
+- **Kiểm tương tác qua đường thật của người dùng**: test GPUI headless gõ phím qua key map thật (`view_tests.rs`), và chạy app thật với `--data` (gõ, tắt, mở lại). — Lỗi nuốt phím ở trên lọt qua mọi test model và ảnh.
+- **Test phải đỏ khi bỏ bản sửa.** — Đã thử: bỏ `!typing` thì hai test đỏ và tái hiện đúng lỗi; một test không đỏ khi có lỗi không chứng minh gì.
+- **Bản sao (test-rename, test-new-screen) build vào target riêng** (`target/rename-check`, `target/new-screen-check`). — Build bản sao vào `target/` chung ghi đè binary của repo chính, mà cargo không build lại vì fingerprint của nó không đổi → chụp nhầm binary.
 
 ## GPUI (gpui-kit 0.7)
 
@@ -99,3 +116,12 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 | `xdotool` không di chuột trên Xvfb trống | Màn Xvfb gấp đôi cửa sổ: con trỏ (giữa màn) nằm ngoài cửa sổ |
 | `gen` là từ khoá (edition 2024); `use gpui_kit::*` che `#[test]` | `generation`; import tường minh trong test |
 | `IconName` sinh lúc build | Tra `target/debug/build/gpui-kit-assets-*/out/icon_name.rs` |
+| Context phím khớp mọi tổ tiên (ô nhập trong "TodoList" vẫn khớp "TodoList") | Thêm cờ vào context theo focus (`typing`) và bind `TodoList && !typing` |
+| Feature `test-support` của gpui-kit không resolve (kéo GPUI thứ hai, `cocoa` pin xung đột) | dev-dep `gpui = { package = "gpui-pre", version = "=0.3.9", features = ["test-support"] }` + helper phím trong `view_tests.rs` |
+| `xdotool type` trên Xvfb không có WM không vào cửa sổ | Click vào ô trước (như `capture-motion.py`) |
+
+## FFI (uniffi)
+
+| Vấn đề | Cách làm |
+|---|---|
+| Biến thể lỗi có field `message` → Kotlin lỗi biên dịch (trùng `Throwable.message`) | Đặt tên khác (`reason`); Kotlin smoke bắt được lỗi này |

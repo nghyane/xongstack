@@ -19,7 +19,7 @@ Chi tiết và lỗi thật đằng sau từng mục: skill `working-method`, `u
 1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu"). Lỗi hiển thị lặp ở nhiều nơi → sửa component hoặc token, không vá màn hình.
 2. **Màn hình chỉ ghép component.** Thiếu kiểu → thêm/sửa component + gallery. Khoảng cách chỉ từ `layout::*`.
 3. **Logic có test, giao diện có ảnh.** Quyết định nằm trong `model.rs` / `commands.rs` (unit test); trạng thái nhìn thấy nằm trong `scenarios.rs` (ảnh, cả hai theme).
-4. **Không sửa tay file sinh ra**: `crates/ui/src/icons.rs`, `design/icons/svg/*`, `res/drawable/ic_*.xml`, `Assets.xcassets/Icons` (← `scripts/gen-icons.py`); `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
+4. **Không sửa tay file sinh ra**: `apps/desktop/src/project.rs`, tên/id trong `apps/ios/project.yml`, `build.gradle.kts`, `strings.xml` (← `scripts/gen-project.py` từ `project.json`); `crates/ui/src/icons.rs`, `design/icons/svg/*`, `res/drawable/ic_*.xml`, `Assets.xcassets/Icons` (← `scripts/gen-icons.py`); `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
 5. Copy tiếng Việt. Sáng và tối luôn cùng được kiểm.
 
 ## Vòng làm việc
@@ -37,7 +37,12 @@ python3 -I tools/keylines.py target/snapshots/default-light.png --box 220 0 900 
 scripts/test-all.sh
 ```
 
-Thêm trạng thái để review = một `Scenario` trong `apps/desktop/src/scenarios.rs`.
+Thêm màn hình (desktop) = `python3 -I scripts/new-screen.py <tên> "<Tiêu đề>"` (khung chuẩn + nối vào app + scenario).
+Đổi tên / id app = sửa `project.json` rồi `python3 -I scripts/gen-project.py`.
+Sửa `gen-project.py` / `new-screen.py` / marker `@new-screen` → chạy `scripts/test-rename.sh` / `scripts/test-new-screen.sh` (bản sao, target riêng).
+Tương tác desktop (phím, focus, gõ chữ): test GPUI headless trong `apps/desktop/src/todo/view_tests.rs`; lỗi tương tác → viết test tái hiện **trước**, thấy nó đỏ, rồi mới sửa.
+
+Thêm trạng thái để review = một mục trong `apps/desktop/src/<screen>/scenarios.rs`.
 Thêm lệnh = một mục trong `apps/desktop/src/commands.rs` (+ nhánh `run`, + `bind_keys` nếu có phím).
 Motion: `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` rồi soi từng khung.
 Bộ icon (3 nền tảng): sửa `design/icons/icons.json` (+ SVG Lucide trong `design/icons/lucide/`) rồi `python3 -I scripts/gen-icons.py`; không dùng icon ngoài bộ.
@@ -52,5 +57,5 @@ Tài sản thương hiệu (icon app, logo, bảng nhận diện): `python3 -I t
 
 ## Môi trường cloud (Linux)
 
-Làm được: core, FFI, desktop (build, test, Xvfb, chụp, đo keyline, GIF), smoke Python + Kotlin JVM.
+Làm được: core, FFI, desktop (build, test, test tương tác headless, Xvfb, chụp, đo keyline, GIF, chạy app thật với `--data`), smoke Python + Kotlin JVM.
 Không làm được: build iOS (cần macOS); Android cần cài SDK/NDK.

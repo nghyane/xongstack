@@ -2,12 +2,17 @@
 
 Copy theo giọng văn trong `docs/BRAND.md`.
 
-Spec hành vi chung cho cả 3 nền tảng. Cách vẽ: `docs/DESIGN.md`. Trạng thái để review (desktop): `apps/desktop/src/scenarios.rs`.
+Spec hành vi chung cho cả 3 nền tảng. Cách vẽ: `docs/DESIGN.md`. Trạng thái để review (desktop): `apps/desktop/src/todo/scenarios.rs`.
 
 ## Dữ liệu (từ core)
 - `TodoStore.subscribe()` → snapshot + diff. Mỗi việc: `id`, `title`, `done`, `important`.
 - Hành động: `add`, `toggle`, `toggle_important`, `rename`, `remove`, `clear_completed`, `restore`, `import_samples` (async).
 - Lỗi validate (`EmptyTitle`, `TitleTooLong`) — cùng một luật cho thêm và sửa tên — hiện dưới ô đang nhập, chữ `danger`.
+
+## Lưu
+- Danh sách được lưu sau **mỗi** thay đổi (core, `JsonFile`): desktop ở thư mục dữ liệu người dùng (`<data dir>/<appId>/todos.json`, đổi bằng `--data`), iOS ở Application Support, Android ở `filesDir`.
+- Core lưu **trước** rồi mới đổi danh sách: lưu lỗi thì không gì thay đổi và màn hình báo "Chưa lưu được thay đổi. Thử lại nhé." (toast, icon cảnh báo — thùng rác chỉ dành cho "đã xoá"). Xoá lỗi: hàng hiện lại. Hoàn tác lỗi: vẫn giữ nút Hoàn tác để thử lại.
+- File không đọc được (hỏng, phiên bản mới hơn): **không ghi đè**; lần mở này chạy trong bộ nhớ, toast "Không mở được dữ liệu đã lưu. Lần này chưa lưu thay đổi."
 
 ## Danh sách thông minh (lọc hiển thị, không đổi core)
 | Danh sách | Icon | Điều kiện | Phím |
@@ -41,6 +46,8 @@ Mỗi mục có số đếm. "Tất cả" và "Quan trọng" gom việc đã xon
 - "Thêm việc mẫu" chỉ ở bản debug (bảng lệnh).
 
 ## Bàn phím (desktop)
+Phím của danh sách chỉ chạy khi **chính danh sách** có focus, không khi đang gõ trong ô nhập hay ô sửa tên (chúng nằm trong danh sách; context `TodoList && !typing`). Có test tương tác: `apps/desktop/src/todo/view_tests.rs`.
+
 | Phím | Ngữ cảnh | Hành động |
 |---|---|---|
 | ↑ ↓ / k j | danh sách | chọn hàng |

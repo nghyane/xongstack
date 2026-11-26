@@ -189,7 +189,7 @@ impl TodoScreen {
     /// Scenario hook: composer text, focus, open palette, start renaming.
     pub fn prepare(
         &mut self,
-        ui: &crate::scenarios::Ui,
+        ui: &super::scenarios::Ui,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
