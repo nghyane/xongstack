@@ -262,6 +262,12 @@ impl RenderOnce for BrandMark {
         } else {
             (c.done, c.on_done)
         };
+        // Small marks need the heavier checkbox stroke to read; large ones the standard.
+        let glyph = if self.size < 32. {
+            IconName::CheckBold
+        } else {
+            IconName::Check
+        };
         div()
             .size(px(self.size))
             .flex_shrink_0()
@@ -271,7 +277,8 @@ impl RenderOnce for BrandMark {
             .items_center()
             .justify_center()
             .child(
-                gpui_kit::component::Icon::new(IconName::Check)
+                gpui_kit::component::Icon::default()
+                    .path(glyph.path())
                     .size(px(self.size * 0.6))
                     .text_color(ink),
             )
@@ -548,7 +555,7 @@ impl RenderOnce for Chip {
                     el.hover(move |s| s.bg(c.hover))
                 }
             })
-            .child(Icon::new(self.icon).small().tone(if self.selected {
+            .child(Icon::new(self.icon).tone(if self.selected {
                 Tone::Primary
             } else {
                 Tone::Icon

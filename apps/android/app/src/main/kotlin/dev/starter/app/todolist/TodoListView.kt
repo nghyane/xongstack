@@ -30,19 +30,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.Scaffold
@@ -68,7 +58,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -83,9 +72,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.starter.app.BuildConfig
+import dev.starter.app.R
 import dev.starter.app.designsystem.AppDropdownMenu
 import dev.starter.app.designsystem.AppEasing
-import dev.starter.app.designsystem.AppIcons
+import dev.starter.app.designsystem.AppIcon
 import dev.starter.app.designsystem.AppLayout
 import dev.starter.app.designsystem.AppMenuItem
 import dev.starter.app.designsystem.AppMotion
@@ -204,15 +194,15 @@ private fun TopBarActions(state: TodoListState) {
     }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Tuỳ chọn khác")
+            AppIcon(R.drawable.ic_ellipsis, contentDescription = "Tuỳ chọn khác")
         }
         AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            AppMenuItem("Xoá mọi việc đã xong", Icons.Outlined.Delete, enabled = state.doneCount > 0, danger = true) {
+            AppMenuItem("Xoá mọi việc đã xong", R.drawable.ic_trash, enabled = state.doneCount > 0, danger = true) {
                 open = false
                 state.eventSink(TodoListEvent.ClearCompleted)
             }
             if (BuildConfig.DEBUG) { // developer affordance
-                AppMenuItem("Thêm việc mẫu", Icons.Filled.Add, enabled = !state.isImporting) {
+                AppMenuItem("Thêm việc mẫu", R.drawable.ic_sparkles, enabled = !state.isImporting) {
                     open = false
                     state.eventSink(TodoListEvent.ImportSamples)
                 }
@@ -373,13 +363,13 @@ private fun SwipeBackground(direction: SwipeToDismissBoxValue, important: Boolea
         horizontalArrangement = if (star) Arrangement.Start else Arrangement.End,
     ) {
         if (star) {
-            Icon(if (important) Icons.Outlined.Star else Icons.Filled.Star, contentDescription = null, tint = c.onFill)
+            AppIcon(if (important) R.drawable.ic_star_off else R.drawable.ic_star_filled, contentDescription = null, tint = c.onFill)
             Spacer(Modifier.width(AppLayout.stack))
             Text(if (important) "Bỏ gắn sao" else "Gắn sao", style = AppTheme.type.calloutStrong, color = c.onFill)
         } else {
             Text("Xoá", style = AppTheme.type.calloutStrong, color = c.onFill)
             Spacer(Modifier.width(AppLayout.stack))
-            Icon(Icons.Outlined.Delete, contentDescription = null, tint = c.onFill)
+            AppIcon(R.drawable.ic_trash, contentDescription = null, tint = c.onFill)
         }
     }
 }
@@ -490,7 +480,7 @@ private fun StarMark(visible: Boolean, onClick: () -> Unit) {
         exit = fadeOut(tween(if (reduce) REDUCED_FADE_MILLIS else AppMotion.FAST)),
     ) {
         IconButton(onClick = onClick) {
-            Icon(Icons.Filled.Star, contentDescription = "Bỏ gắn sao", tint = AppTheme.colors.star, modifier = Modifier.size(20.dp))
+            AppIcon(R.drawable.ic_star_filled, contentDescription = "Bỏ gắn sao", tint = AppTheme.colors.star)
         }
     }
 }
@@ -503,20 +493,26 @@ private fun RowMenu(todo: Todo, expanded: Boolean, onDismiss: () -> Unit, sink: 
         onDismissRequest = onDismiss,
         offset = DpOffset(TouchLayout.text, 0.dp),
     ) {
-        AppMenuItem(if (todo.done) "Đánh dấu chưa xong" else "Đánh dấu đã xong", Icons.Outlined.CheckCircle) {
+        AppMenuItem(
+            if (todo.done) "Đánh dấu chưa xong" else "Đánh dấu đã xong",
+            if (todo.done) R.drawable.ic_circle else R.drawable.ic_circle_check,
+        ) {
             onDismiss()
             sink(TodoListEvent.Toggle(todo.id))
         }
-        AppMenuItem(if (todo.important) "Bỏ gắn sao" else "Gắn sao", if (todo.important) Icons.Filled.Star else Icons.Outlined.Star) {
+        AppMenuItem(
+            if (todo.important) "Bỏ gắn sao" else "Gắn sao",
+            if (todo.important) R.drawable.ic_star_off else R.drawable.ic_star,
+        ) {
             onDismiss()
             sink(TodoListEvent.ToggleImportant(todo.id))
         }
-        AppMenuItem("Sửa tên việc", Icons.Outlined.Edit) {
+        AppMenuItem("Sửa tên việc", R.drawable.ic_pencil) {
             onDismiss()
             sink(TodoListEvent.BeginRename(todo.id))
         }
         HorizontalDivider(Modifier.padding(vertical = AppLayout.tight), color = AppTheme.colors.border)
-        AppMenuItem("Xoá việc", Icons.Outlined.Delete, danger = true) {
+        AppMenuItem("Xoá việc", R.drawable.ic_trash, danger = true) {
             onDismiss()
             sink(TodoListEvent.Remove(todo.id))
         }
@@ -548,20 +544,22 @@ private fun ComposerDock(state: TodoListState) {
     }
 }
 
-private val TodoFilter.icon: ImageVector
+/** List icons, as on desktop (`commands::list_icon`). */
+private val TodoFilter.icon: Int
     get() = when (this) {
-        TodoFilter.All -> AppIcons.Inbox
-        TodoFilter.Active -> AppIcons.Circle
-        TodoFilter.Important -> Icons.Outlined.Star
-        TodoFilter.Completed -> Icons.Outlined.CheckCircle
+        TodoFilter.All -> R.drawable.ic_inbox
+        TodoFilter.Active -> R.drawable.ic_circle
+        TodoFilter.Important -> R.drawable.ic_star
+        TodoFilter.Completed -> R.drawable.ic_circle_check
     }
 
-private val TodoFilter.emptyIcon: ImageVector
+/** Empty-state icons, as on desktop (`empty_icon`). */
+private val TodoFilter.emptyIcon: Int
     get() = when (this) {
-        TodoFilter.All -> AppIcons.Inbox
-        TodoFilter.Active -> Icons.Outlined.ThumbUp
-        TodoFilter.Important -> Icons.Outlined.Star
-        TodoFilter.Completed -> Icons.Outlined.CheckCircle
+        TodoFilter.All -> R.drawable.ic_sparkles
+        TodoFilter.Active -> R.drawable.ic_party_popper
+        TodoFilter.Important -> R.drawable.ic_star
+        TodoFilter.Completed -> R.drawable.ic_list_todo
     }
 
 // ---------------------------------------------------------------------------------------

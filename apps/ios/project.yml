@@ -18,7 +18,8 @@ targets:
       - Sources
       - path: Generated/AppCoreFFI.swift        # uniffi bindings (scripts/gen-bindings.sh)
       # Bundle resources: Be Vietnam Pro (display text only, SIL OFL; copied from
-      # design/fonts/BeVietnamPro) and Assets.xcassets (AppIcon, see AGENTS.md).
+      # design/fonts/BeVietnamPro) and Assets.xcassets: AppIcon (see AGENTS.md) and
+      # Icons/ (xong icon set, scripts/gen-icons.py — do not edit).
       - path: Resources
         buildPhase: resources
     settings:

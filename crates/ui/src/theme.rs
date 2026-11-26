@@ -35,21 +35,14 @@ pub fn load_fonts(cx: &mut App) {
 }
 
 // ---------------------------------------------------------------------------------------
-// Assets: Lucide catalog + our own icons (Lucide ships no filled star)
+// Assets: the xong icon set first, then gpui-kit's catalog (gpui-component internals)
 // ---------------------------------------------------------------------------------------
 
 pub struct AppAssets;
 
-pub const STAR_FILLED: &str = "icons/app/star-filled.svg";
-
-const OWN_ICONS: &[(&str, &str)] = &[(
-    STAR_FILLED,
-    r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11a.56.56 0 0 0 .48.35l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 0 0-.18.56l1.28 5.39a.56.56 0 0 1-.84.61l-4.73-2.89a.56.56 0 0 0-.59 0l-4.73 2.89a.56.56 0 0 1-.84-.61l1.28-5.39a.56.56 0 0 0-.18-.56l-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44a.56.56 0 0 0 .48-.35z"/></svg>"#,
-)];
-
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
-        if let Some((_, svg)) = OWN_ICONS.iter().find(|(p, _)| *p == path) {
+        if let Some((_, svg)) = crate::icons::SVGS.iter().find(|(p, _)| *p == path) {
             return Ok(Some(Cow::Borrowed(svg.as_bytes())));
         }
         gpui_kit::assets::AllAssets.load(path)

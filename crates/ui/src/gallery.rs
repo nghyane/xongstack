@@ -127,6 +127,10 @@ impl Render for Gallery {
                     ),
             ))
             .child(section(
+                "Icon (bộ xong: một cỡ, một độ dày nét)",
+                h_flex().flex_wrap().gap(px(12.)).children(IconName::ALL.iter().map(|n| Icon::new(*n).tone(Tone::Primary))),
+            ))
+            .child(section(
                 "Chip",
                 h_flex()
                     .gap(px(4.))

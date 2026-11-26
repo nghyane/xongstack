@@ -261,8 +261,7 @@ impl RenderOnce for GroupHeader {
             IconName::ChevronDown
         } else {
             IconName::ChevronRight
-        })
-        .small();
+        });
         line(layout::GROUP_ROW, Some(chevron.into_any_element()))
             .id(self.id)
             .rounded(radius::MD)

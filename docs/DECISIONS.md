@@ -34,6 +34,14 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Trạng thái không chỉ bằng màu**: sao tô đặc, checkbox có ✓, việc xong gạch ngang.
 - **Font phải đủ tiếng Việt.** — `check-design.py` kiểm 134 ký tự.
 
+## Icon và checkbox
+
+- **Một bộ icon, sinh cho ba nền tảng, một độ dày nét.** — Phóng to: icon 16 px nét 1.33, icon chip 14 px nét 1.17, vòng checkbox 1.5; desktop Lucide, iOS SF Symbols, Android Material + icon tự vẽ. Nay `design/icons` → `gen-icons.py`; bỏ cỡ nhỏ.
+- **Dấu ✓ của checkbox là nét đậm nhất.** — Trước chỉ ~1 px, mảnh hơn cả vòng: khoảnh khắc thương hiệu lại là chi tiết yếu nhất. Nay `check-bold` 1.75 px.
+- **Bản đặc = bản rỗng tô màu.** — Sao đặc tự vẽ khác hình sao Lucide: bấm gắn sao làm icon đổi hình và cỡ.
+- **Checkbox báo trước kết quả**: hover hiện ✓ mờ; vùng bấm 28 px rộng hơn hình 20 px.
+- **Widget thư viện phải nhận bộ icon của mình** (`IconNamed`). — Menu chuột phải từng vẽ icon gpui-kit: kiểu icon thứ ba lọt vào.
+
 ## Bố cục
 
 - **Một cột, không sidebar cho 4 bộ lọc cố định.** — Đo: sidebar chiếm 21% bề ngang cho 4 mục, phần lớn để trống. Bộ lọc thành chip dưới tiêu đề (cùng cấu trúc với iOS/Android). Sidebar giữ trong design system cho khi có danh sách do người dùng tạo.

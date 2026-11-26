@@ -355,7 +355,7 @@ impl RenderOnce for Segmented {
                             })
                             .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
                             .on_click(f)
-                            .child(Icon::new(icon).small().tone(if selected {
+                            .child(Icon::new(icon).tone(if selected {
                                 Tone::Accent
                             } else {
                                 Tone::Icon
@@ -408,7 +408,7 @@ impl RenderOnce for SearchField {
             .bg(c.hover)
             .cursor_text()
             .hover(move |s| s.bg(c.selected))
-            .child(Icon::new(IconName::Search).small())
+            .child(Icon::new(IconName::Search))
             .child(
                 div().flex_1().min_w_0().child(
                     Label::callout(self.placeholder)

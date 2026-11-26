@@ -92,6 +92,17 @@ Bóng: `shadow` (lớp nổi: vòng 1px + bóng mềm) và `panelShadow` (vòng 
 
 Không viết hoa giãn chữ.
 
+## Icon
+
+Một bộ icon cho cả ba nền tảng: `design/icons` (tuyển từ Lucide, ISC) → `scripts/gen-icons.py` → desktop (`IconName`, nhúng SVG), Android (`res/drawable/ic_*.xml`), iOS (`Assets.xcassets/Icons`).
+
+- **Một cỡ, một độ dày nét:** 16 px, nét 1.5 px — bằng vòng checkbox và viền bánh tiến độ (`tokens.json > icon`). Không có biến thể nhỏ (nét sẽ mảnh hơn).
+- **Dấu ✓ của checkbox** là `check-bold`: 12 px, nét 1.75 px — khoảnh khắc "xong" phải là nét rõ nhất, không phải mảnh nhất.
+- **Biến thể đặc** (`star-filled`) dùng đúng hình của bản rỗng, chỉ tô: bật/tắt không đổi hình.
+- **Một hình, một nghĩa:** ○ = chưa xong, ✓ trong ○ = xong (chip "Đang làm"/"Đã xong", kết quả tìm, checkbox); ☆ = quan trọng; thùng rác = xoá.
+- Widget ngoài (menu chuột phải) cũng nhận bộ này qua `IconNamed`.
+- Thêm icon: chép SVG Lucide vào `design/icons/lucide/`, thêm một dòng vào `icons.json`, chạy script. `check-design.py` báo nếu file sinh ra lệch nguồn.
+
 ## Hình khối và chiều sâu
 
 - Bo góc: `xs` 6 (phím), `sm` 8, `md` 10 (hàng, ô nhập, nút), `lg` 16 (bảng lệnh, tấm nội dung), `full` (chip, toast, nút gửi).
@@ -103,12 +114,12 @@ Không viết hoa giãn chữ.
 | Component | Biến thể / trạng thái |
 |---|---|
 | `Label` | 7 vai trò chữ × tone (`Primary` `Secondary` `Tertiary` `Accent` `Danger` …) · gạch ngang · cắt chữ |
-| `Icon` | Lucide + `star_filled` · tone · `small` · `pop` |
+| `Icon` | bộ xong (`IconName`, một cỡ/nét) · tone · `star_filled` · `pop` |
 | `Button` | `primary` (đen/trắng) · `secondary` · `ghost` · `danger` × `Sm`/`Md` · disabled · icon · phím · `full_width` (theo keyline) |
 | `IconButton` | ghost · `filled` (tròn, nút gửi) · tooltip |
 | `Kbd` | phím tắt, nền `hover`, không viền |
 | `SearchField` | nút mở tìm kiếm, trông như ô tìm (viên nang nền nhạt, kính lúp, gợi ý, phím tắt) |
-| `Checkbox` | mở (vòng `control`) · đã tick (`done` + ✓ `onDone`) · animate |
+| `Checkbox` | mở (vòng 1.5 px `control`; hover: vòng `text` + ✓ mờ) · đã tick (`done` + ✓ đậm `onDone`) · animate · vùng bấm 28 px |
 | `TextField` | `filled` (ô nhập chính: nền nhạt, focus thì nổi lên) · `boxed` (form) · `inline` (sửa tên, bảng lệnh) × idle / focused / error |
 | `ListRow` | thường · hover · đang chọn · đang sửa · đã xong · enter/leave · menu chuột phải |
 | `GroupHeader` | mở · thu gọn · hành động bên phải |

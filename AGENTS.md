@@ -7,7 +7,7 @@
 1. **Sửa ở tầng sở hữu thay đổi** (bảng "Muốn đổi… thì sửa ở đâu"). Lỗi hiển thị lặp ở nhiều nơi → sửa component hoặc token, không vá màn hình.
 2. **Màn hình chỉ ghép component.** Thiếu kiểu → thêm/sửa component + gallery. Khoảng cách chỉ từ `layout::*`.
 3. **Logic có test, giao diện có ảnh.** Quyết định nằm trong `model.rs` / `commands.rs` (unit test); trạng thái nhìn thấy nằm trong `scenarios.rs` (ảnh, cả hai theme).
-4. **Không sửa tay file sinh ra**: `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
+4. **Không sửa tay file sinh ra**: `crates/ui/src/icons.rs`, `design/icons/svg/*`, `res/drawable/ic_*.xml`, `Assets.xcassets/Icons` (← `scripts/gen-icons.py`); `crates/ui/src/tokens.rs`, `apps/ios/Sources/Other/DesignTokens.swift`, `apps/android/.../designsystem/DesignTokens.kt` (← `scripts/gen-tokens.py`); `apps/ios/Generated/*`, `apps/android/core/.../app_ffi.kt` (← `scripts/gen-bindings.sh`).
 5. Copy tiếng Việt. Sáng và tối luôn cùng được kiểm.
 
 ## Vòng làm việc
@@ -28,6 +28,7 @@ scripts/test-all.sh
 Thêm trạng thái để review = một `Scenario` trong `apps/desktop/src/scenarios.rs`.
 Thêm lệnh = một mục trong `apps/desktop/src/commands.rs` (+ nhánh `run`, + `bind_keys` nếu có phím).
 Motion: `DISPLAY=:99 python3 -I tools/capture-motion.py out.gif "click 1" "sleep 0.5"` rồi soi từng khung.
+Bộ icon (3 nền tảng): sửa `design/icons/icons.json` (+ SVG Lucide trong `design/icons/lucide/`) rồi `python3 -I scripts/gen-icons.py`; không dùng icon ngoài bộ.
 Tài sản thương hiệu (icon app, logo, bảng nhận diện): `python3 -I tools/brand.py` — đổi màu/font thương hiệu ở token rồi chạy lại, không sửa ảnh tay. Giọng văn: `docs/BRAND.md`.
 
 ## Một tính năng mới

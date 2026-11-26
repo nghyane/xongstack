@@ -9,12 +9,13 @@
 
 mod components;
 pub mod gallery;
+mod icons;
 mod theme;
 mod tokens;
 
 pub use components::*;
-pub use gpui_kit::assets::IconName;
 pub use gpui_kit::component::menu::PopupMenu;
+pub use icons::IconName;
 pub use theme::{Appearance, ThemeMode, layout, motion};
 
 use gpui_kit::*;
@@ -26,7 +27,8 @@ pub fn init(mode: ThemeMode, cx: &mut App) {
     theme::init_theme(mode, cx);
 }
 
-/// Asset source: Lucide icons plus the design system's own icons.
+/// Asset source: the xong icon set (scripts/gen-icons.py), then gpui-kit's own assets
+/// (used internally by gpui-component widgets).
 pub fn assets() -> impl AssetSource {
     theme::AppAssets
 }
@@ -45,4 +47,12 @@ pub fn set_theme_mode(mode: ThemeMode, window: &mut Window, cx: &mut App) {
 
 pub fn theme_mode(cx: &App) -> ThemeMode {
     theme::Theme::of(cx).mode
+}
+
+/// gpui-component widgets (context menu, …) draw icons through this trait: they get the
+/// xong set too, so no third icon style leaks into the app.
+impl gpui_kit::assets::IconNamed for IconName {
+    fn path(self) -> SharedString {
+        IconName::path(self).into()
+    }
 }

@@ -13,13 +13,13 @@ enum TodoFilter: CaseIterable, Hashable {
         }
     }
 
-    /// SF Symbol for the chip (desktop: inbox / circle / star / circle-check).
-    var systemImage: String {
+    /// Chip icon (same as the desktop sidebar).
+    var icon: DSIconName {
         switch self {
-        case .all: "tray"
-        case .active: "circle"
-        case .important: "star"
-        case .completed: "checkmark.circle"
+        case .all: .inbox
+        case .active: .circle
+        case .important: .star
+        case .completed: .circleCheck
         }
     }
 
@@ -32,14 +32,14 @@ enum TodoFilter: CaseIterable, Hashable {
         }
     }
 
-    /// (title, message, SF Symbol) for the empty state. Copy = desktop `Filter::empty_copy`,
+    /// (title, message, icon) for the empty state. Copy = desktop `Filter::empty_copy`,
     /// except "Tất cả": the composer is *below* on iOS and the return key reads "Xong".
-    var emptyState: (String, String, String) {
+    var emptyState: (String, String, DSIconName) {
         switch self {
-        case .all: ("Bắt đầu từ một việc nhỏ", "Gõ vào ô bên dưới rồi nhấn Xong.", "sparkles")
-        case .active: ("Xong hết rồi", "Nghỉ tay chút đi.", "party.popper")
-        case .important: ("Chưa có việc quan trọng", "Gắn sao để việc gấp nổi lên đây.", "star")
-        case .completed: ("Chưa xong việc nào", "Tick một việc — nhẹ cả người.", "checklist")
+        case .all: ("Bắt đầu từ một việc nhỏ", "Gõ vào ô bên dưới rồi nhấn Xong.", .sparkles)
+        case .active: ("Xong hết rồi", "Nghỉ tay chút đi.", .partyPopper)
+        case .important: ("Chưa có việc quan trọng", "Gắn sao để việc gấp nổi lên đây.", .star)
+        case .completed: ("Chưa xong việc nào", "Tick một việc — nhẹ cả người.", .listTodo)
         }
     }
 

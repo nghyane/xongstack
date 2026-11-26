@@ -1,0 +1,9 @@
+{
+  "info": {
+    "author": "gen-icons.py",
+    "version": 1
+  },
+  "properties": {
+    "provides-namespace": false
+  }
+}

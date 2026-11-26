@@ -37,6 +37,7 @@ radius = TOKENS["radius"]
 layout = public(TOKENS["layout"])
 motion = TOKENS["motion"]
 font = TOKENS["font"]["family"]
+icon = public(TOKENS["icon"])
 
 
 def snake(name: str) -> str:
@@ -139,6 +140,11 @@ pub mod layout {{
 {layouts}
 }}
 
+/// Icon size and the one stroke weight (px); the set itself: scripts/gen-icons.py.
+pub mod icon {{
+{chr(10).join(f"    pub const {snake(k).upper()}: f32 = {num(v)};" for k, v in icon.items())}
+}}
+
 pub mod motion {{
     pub const FAST_MS: u64 = {d["fast"]};
     pub const BASE_MS: u64 = {d["base"]};
@@ -193,6 +199,11 @@ extension DS {{
 
     enum Radius {{
 {radii}
+    }}
+
+    /// Icon size and stroke (pt); the icons: Assets.xcassets/Icons (scripts/gen-icons.py).
+    enum Icon {{
+{chr(10).join(f"        static let {k}: CGFloat = {v}" for k, v in icon.items())}
     }}
 
     /// Keylines and sizes. Text keyline = rowPad + leading + gap.
@@ -271,6 +282,11 @@ object AppMotion {{
 
 object AppRadius {{
 {radii}
+}}
+
+/** Icon size and stroke (dp); the icons: res/drawable/ic_* (scripts/gen-icons.py). */
+object AppIconSpec {{
+{chr(10).join(f"    val {k} = {v}.dp" for k, v in icon.items())}
 }}
 
 /** Keylines and sizes. Text keyline = rowPad + leading + gap. */

@@ -69,7 +69,7 @@ struct TodoListScreen: View {
                 ForEach(TodoFilter.allCases, id: \.self) { filter in
                     let isSelected = filter == state.filter
                     Button { viewModel.send(.selectFilter(filter)) } label: {
-                        DSChip(title: filter.title, systemImage: filter.systemImage, count: state.count(filter), isSelected: isSelected)
+                        DSChip(title: filter.title, icon: filter.icon, count: state.count(filter), isSelected: isSelected)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -86,17 +86,17 @@ struct TodoListScreen: View {
     private var moreMenu: some View {
         Menu {
             Button(role: .destructive) { viewModel.send(.clearCompleted) } label: {
-                Label("Xoá mọi việc đã xong", systemImage: "trash")
+                Label { Text("Xoá mọi việc đã xong") } icon: { DSIcon.image(.trash) }
             }
             .disabled(state.doneCount == 0)
             #if DEBUG
             Button { viewModel.send(.importSamples) } label: {
-                Label("Thêm việc mẫu", systemImage: "sparkles") // developer affordance
+                Label { Text("Thêm việc mẫu") } icon: { DSIcon.image(.sparkles) } // developer affordance
             }
             .disabled(state.isImporting)
             #endif
         } label: {
-            Label("Tuỳ chọn", systemImage: "ellipsis.circle")
+            Label { Text("Tuỳ chọn") } icon: { DSIcon(.ellipsis) }
         }
     }
 
@@ -129,8 +129,7 @@ struct TodoListScreen: View {
         return HStack(spacing: 0) {
             Button { viewModel.send(.toggleCompletedGroup) } label: {
                 HStack(spacing: DS.Layout.gap) {
-                    Image(systemName: state.showCompleted ? "chevron.down" : "chevron.right")
-                        .font(DS.Typography.captionStrong)
+                    DSIcon(state.showCompleted ? .chevronDown : .chevronRight)
                         .foregroundStyle(DS.Colors.icon)
                         .frame(width: DS.Layout.mobileLeading)
                     HStack(spacing: DS.Layout.stack) {
@@ -168,9 +167,9 @@ struct TodoListScreen: View {
     /// The composer is always in reach right below, so (like desktop) no button here.
     /// "Đang làm" with work done celebrates with the lime brand mark.
     private var emptyState: some View {
-        let (title, message, symbol) = state.filter.emptyState
+        let (title, message, icon) = state.filter.emptyState
         return DSEmptyState(
-            systemImage: symbol,
+            icon: icon,
             celebrate: state.celebrates,
             title: title,
             message: message
@@ -187,7 +186,7 @@ struct TodoListScreen: View {
             if let toast = state.toast {
                 DSToast(
                     message: toast.message,
-                    systemImage: "trash",
+                    icon: .trash,
                     actionTitle: toast.canUndo ? "Hoàn tác" : nil,
                     action: { viewModel.send(.undo) }
                 )
@@ -217,11 +216,8 @@ struct TodoListScreen: View {
     /// Its text starts on the row text keyline (pad + icon + stack = textKeyline − screenPad).
     private var composer: some View {
         HStack(spacing: DS.Layout.stack) {
-            Image(systemName: "plus")
-                .font(DS.Typography.body.weight(.medium))
+            DSIcon(.plus)
                 .foregroundStyle(DS.Colors.icon)
-                .frame(width: DS.Layout.icon)
-                .accessibilityHidden(true)
             TextField("Việc gì tiếp theo?", text: $viewModel.state.newTitle)
                 .font(DS.Typography.body)
                 .foregroundStyle(DS.Colors.text)
@@ -234,15 +230,14 @@ struct TodoListScreen: View {
                 .onChange(of: viewModel.state.newTitle) { viewModel.titleChanged() }
             if !isComposerEmpty {
                 Button { viewModel.send(.add) } label: {
-                    Image(systemName: "arrow.up")
-                        .font(DS.Typography.body.weight(.semibold))
+                    DSIcon(.arrowUp)
                 }
                 .buttonStyle(DSRoundButtonStyle())
                 .accessibilityLabel("Thêm")
                 .transition(popTransition)
             }
         }
-        .padding(.leading, DS.Layout.textKeyline - DS.Layout.screenPad - DS.Layout.icon - DS.Layout.stack)
+        .padding(.leading, DS.Layout.textKeyline - DS.Layout.screenPad - DS.Icon.size - DS.Layout.stack)
         // With the button: its 32pt circle sits concentric in the pill (44pt hit area).
         .padding(.trailing, isComposerEmpty ? DS.Layout.screenPad : DS.Layout.tight)
         .frame(minHeight: DS.Layout.composer)
@@ -325,29 +320,41 @@ private struct TodoRow: View {
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { send(.toggleImportant(id: item.id)) } label: {
-                Label(item.important ? "Bỏ gắn sao" : "Gắn sao", systemImage: item.important ? "star.slash" : "star.fill")
+                Label {
+                    Text(item.important ? "Bỏ gắn sao" : "Gắn sao")
+                } icon: {
+                    DSIcon.image(item.important ? .starOff : .starFilled)
+                }
             }
             .tint(DS.Colors.starFill) // white label ≥ 3:1 (`star` is for the glyph only)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) { send(.remove(id: item.id)) } label: {
-                Label("Xoá", systemImage: "trash")
+                Label { Text("Xoá") } icon: { DSIcon.image(.trash) }
             }
             .tint(DS.Colors.dangerFill)
         }
         .contextMenu {
             Button { send(.toggle(id: item.id)) } label: {
-                Label(item.done ? "Đánh dấu chưa xong" : "Đánh dấu đã xong", systemImage: item.done ? "circle" : "checkmark.circle")
+                Label {
+                    Text(item.done ? "Đánh dấu chưa xong" : "Đánh dấu đã xong")
+                } icon: {
+                    DSIcon.image(item.done ? .circle : .circleCheck)
+                }
             }
             Button { send(.toggleImportant(id: item.id)) } label: {
-                Label(item.important ? "Bỏ gắn sao" : "Gắn sao", systemImage: item.important ? "star.slash" : "star")
+                Label {
+                    Text(item.important ? "Bỏ gắn sao" : "Gắn sao")
+                } icon: {
+                    DSIcon.image(item.important ? .starOff : .star)
+                }
             }
             Button { send(.beginRename(id: item.id)) } label: {
-                Label("Sửa tên việc", systemImage: "pencil")
+                Label { Text("Sửa tên việc") } icon: { DSIcon.image(.pencil) }
             }
             Divider()
             Button(role: .destructive) { send(.remove(id: item.id)) } label: {
-                Label("Xoá việc", systemImage: "trash")
+                Label { Text("Xoá việc") } icon: { DSIcon.image(.trash) }
             }
         }
     }
@@ -383,8 +390,7 @@ private struct TodoRow: View {
     private var trailing: some View {
         if isEditing {
             Button { send(.cancelRename) } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(DS.Typography.body)
+                DSIcon(.x)
                     .foregroundStyle(DS.Colors.icon)
                     .frame(width: DS.Layout.touchTarget, height: DS.Layout.touchTarget)
                     .contentShape(Rectangle())
@@ -394,8 +400,7 @@ private struct TodoRow: View {
         } else if item.important {
             // Filled, not just coloured: the state does not rely on colour alone.
             Button { send(.toggleImportant(id: item.id)) } label: {
-                Image(systemName: "star.fill")
-                    .font(DS.Typography.body)
+                DSIcon(.starFilled)
                     .foregroundStyle(DS.Colors.star)
                     .frame(width: DS.Layout.touchTarget, height: DS.Layout.touchTarget)
                     .contentShape(Rectangle())

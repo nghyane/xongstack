@@ -574,12 +574,12 @@ impl TodoScreen {
                 menu.action_context(focus.clone())
                     .menu_with_icon(
                         label(Command::ToggleSelected),
-                        Command::ToggleSelected.icon(),
+                        Command::ToggleSelected.icon_for(Some(&todo)),
                         Box::new(ToggleSelected),
                     )
                     .menu_with_icon(
                         label(Command::StarSelected),
-                        Command::StarSelected.icon(),
+                        Command::StarSelected.icon_for(Some(&todo)),
                         Box::new(StarSelected),
                     )
                     .menu_with_icon(
@@ -704,31 +704,33 @@ impl TodoScreen {
 
     fn palette(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let p = self.palette.as_ref()?;
-        let items: Vec<PaletteItem> = self
-            .palette_entries(cx)
-            .into_iter()
-            .enumerate()
-            .map(|(i, entry)| {
-                let item = match &entry {
-                    commands::Entry::Task { title, done, .. } => PaletteItem::new(
-                        entry.group(),
-                        if *done {
-                            IconName::CircleCheck
-                        } else {
-                            IconName::Circle
-                        },
-                        title.clone(),
-                    ),
-                    commands::Entry::Run(c) => {
-                        PaletteItem::new(c.group(), c.icon(), c.label(&self.model)).keys(c.keys())
-                    }
-                };
-                item.selected(i == p.selected)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.open_entry(entry.clone(), window, cx)
-                    }))
-            })
-            .collect();
+        let items: Vec<PaletteItem> =
+            self.palette_entries(cx)
+                .into_iter()
+                .enumerate()
+                .map(|(i, entry)| {
+                    let item = match &entry {
+                        commands::Entry::Task { title, done, .. } => PaletteItem::new(
+                            entry.group(),
+                            if *done {
+                                IconName::CircleCheck
+                            } else {
+                                IconName::Circle
+                            },
+                            title.clone(),
+                        ),
+                        commands::Entry::Run(c) => PaletteItem::new(
+                            c.group(),
+                            c.icon_for(self.model.selected_todo()),
+                            c.label(&self.model),
+                        )
+                        .keys(c.keys()),
+                    };
+                    item.selected(i == p.selected).on_click(cx.listener(
+                        move |this, _, window, cx| this.open_entry(entry.clone(), window, cx),
+                    ))
+                })
+                .collect();
         Some(
             div()
                 .key_context("Palette")

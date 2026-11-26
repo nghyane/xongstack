@@ -197,6 +197,14 @@ pub mod layout {
     pub const SEARCH: f32 = 240.0;
 }
 
+/// Icon size and the one stroke weight (px); the set itself: scripts/gen-icons.py.
+pub mod icon {
+    pub const SIZE: f32 = 16.0;
+    pub const STROKE: f32 = 1.5;
+    pub const CHECK_SIZE: f32 = 12.0;
+    pub const CHECK_STROKE: f32 = 1.75;
+}
+
 pub mod motion {
     pub const FAST_MS: u64 = 120;
     pub const BASE_MS: u64 = 200;

@@ -50,6 +50,7 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 | Thay đổi | Sửa | Kiểm |
 |---|---|---|
 | Màu, bo góc, cỡ, khoảng cách, duration | `design/tokens.json` → `python3 -I scripts/gen-tokens.py` | `check-design.py`, `snap.py` |
+| Thêm / đổi icon (cả 3 nền tảng) | `design/icons/icons.json` (+ SVG Lucide) → `python3 -I scripts/gen-icons.py` | `snap.py gallery` |
 | Thêm một theme | thêm khối vào `tokens.json > theme` (cùng vai trò) + `Appearance` | `check-design.py` kiểm tương phản mọi theme |
 | Một loại phần tử trông thế nào | `crates/ui/src/components/<x>.rs` | `snap.py gallery` + scenario |
 | Loại phần tử mới | component + `gallery.rs` + bảng trong `docs/DESIGN.md` | `snap.py gallery` |

@@ -78,6 +78,15 @@ impl Command {
         }
     }
 
+    /// Icon for the current state (one shape, one meaning: "un-star" is a crossed star).
+    pub fn icon_for(self, selected: Option<&Todo>) -> IconName {
+        match self {
+            Self::ToggleSelected if selected.is_some_and(|t| t.done) => IconName::Circle,
+            Self::StarSelected if selected.is_some_and(|t| t.important) => IconName::StarOff,
+            _ => self.icon(),
+        }
+    }
+
     pub fn icon(self) -> IconName {
         match self {
             Self::ShowList(f) => list_icon(f),

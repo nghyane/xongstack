@@ -148,7 +148,7 @@ impl RenderOnce for Toast {
                     .pl(px(layout::ROW_PAD + layout::STACK))
                     .pr(px((inner - layout::BUTTON_SM) / 2.))
                     .gap(px(layout::GAP))
-                    .when_some(self.icon, |el, icon| el.child(Icon::new(icon).small()))
+                    .when_some(self.icon, |el, icon| el.child(Icon::new(icon)))
                     .child(Label::callout(self.message))
                     .when_some(self.action, |el, (label, keys, f)| {
                         el.child(

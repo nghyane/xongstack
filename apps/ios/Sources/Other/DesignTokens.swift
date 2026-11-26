@@ -64,6 +64,14 @@ extension DS {
         static let full: CGFloat = 999
     }
 
+    /// Icon size and stroke (pt); the icons: Assets.xcassets/Icons (scripts/gen-icons.py).
+    enum Icon {
+        static let size: CGFloat = 16
+        static let stroke: CGFloat = 1.5
+        static let checkSize: CGFloat = 12
+        static let checkStroke: CGFloat = 1.75
+    }
+
     /// Keylines and sizes. Text keyline = rowPad + leading + gap.
     enum Layout {
         static let windowGap: CGFloat = 8

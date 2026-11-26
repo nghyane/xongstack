@@ -5,7 +5,7 @@ left to verify are the inputs the design system is built from.
 
     python3 -I scripts/check-design.py
 
-1. generated   tokens.rs / DesignTokens.swift / DesignTokens.kt match tokens.json
+1. generated   tokens (Rust/Swift/Kotlin) match tokens.json; icons match design/icons
 2. contrast    every pair in `contrast.rules` meets its WCAG minimum, in every theme
 3. fonts       bundled fonts cover Vietnamese (skipped without `pip install fonttools`)
 """
@@ -25,9 +25,12 @@ VIETNAMESE = (
 
 
 def generated():
-    r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "gen-tokens.py"), "--check"],
-                       capture_output=True, text=True)
-    return [] if r.returncode == 0 else [(r.stdout + r.stderr).strip() or "generated tokens are stale"]
+    out = []
+    for script in ("gen-tokens.py", "gen-icons.py"):
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / script), "--check"], capture_output=True, text=True)
+        if r.returncode:
+            out.append((r.stdout + r.stderr).strip() or f"{script}: generated files are stale")
+    return out
 
 
 def luminance(hex_color):

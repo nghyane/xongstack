@@ -122,6 +122,14 @@ object AppRadius {
     val full = 999.dp
 }
 
+/** Icon size and stroke (dp); the icons: res/drawable/ic_* (scripts/gen-icons.py). */
+object AppIconSpec {
+    val size = 16.dp
+    val stroke = 1.5.dp
+    val checkSize = 12.dp
+    val checkStroke = 1.75.dp
+}
+
 /** Keylines and sizes. Text keyline = rowPad + leading + gap. */
 object AppLayout {
     val windowGap = 8.dp

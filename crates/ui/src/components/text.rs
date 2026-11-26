@@ -1,9 +1,9 @@
-use gpui_kit::component::Icon as LucideIcon;
+use gpui_kit::component::Icon as SvgIcon;
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use crate::IconName;
 use crate::theme::{
-    Colors, STAR_FILLED, TextRole, Theme, TypeScale as _, eid,
+    Colors, TextRole, Theme, TypeScale as _, eid,
     motion::{self, Curve, Speed},
 };
 
@@ -110,40 +110,29 @@ impl RenderOnce for Label {
     }
 }
 
-/// A Lucide icon (or the design system's filled star) in a tone.
+/// An icon from the xong set (`IconName`, scripts/gen-icons.py) in a tone. One size and
+/// one stroke weight everywhere (tokens.json `icon`), so icons never look mismatched.
 #[derive(IntoElement)]
 pub struct Icon {
-    name: Option<IconName>,
+    name: IconName,
     tone: Tone,
-    size: f32,
     pop: Option<(u64, u64)>,
 }
 
 impl Icon {
     pub fn new(name: IconName) -> Self {
         Self {
-            name: Some(name),
+            name,
             tone: Tone::Icon,
-            size: crate::theme::layout::ICON,
             pop: None,
         }
     }
-    /// Filled star ("quan trọng"): shape + colour, never colour alone.
+    /// "Quan trọng": the same star, filled — toggling never changes the shape.
     pub fn star_filled() -> Self {
-        Self {
-            name: None,
-            tone: Tone::Star,
-            size: crate::theme::layout::ICON,
-            pop: None,
-        }
+        Self::new(IconName::StarFilled).tone(Tone::Star)
     }
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
-        self
-    }
-    /// Smaller glyph (chevrons, inline hints).
-    pub fn small(mut self) -> Self {
-        self.size = crate::theme::layout::ICON_SM;
         self
     }
     /// Spring "pop" from half size once per `generation`; `key` identifies the owner.
@@ -156,12 +145,11 @@ impl Icon {
 impl RenderOnce for Icon {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let c = Theme::colors(cx);
-        let icon = match self.name {
-            Some(name) => LucideIcon::new(name),
-            None => LucideIcon::default().path(STAR_FILLED),
-        };
-        let size = self.size;
-        let icon = icon.size(px(size)).text_color(self.tone.color(&c));
+        let size = crate::tokens::icon::SIZE;
+        let icon = SvgIcon::default()
+            .path(self.name.path())
+            .size(px(size))
+            .text_color(self.tone.color(&c));
         match self.pop {
             Some((key, g)) => icon
                 .with_animation(
