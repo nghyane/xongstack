@@ -61,7 +61,7 @@ struct TodoListScreen: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .background(DS.Colors.background)
+        .background(DSBackdrop())
         .toolbarBackground(DS.Colors.background, for: .navigationBar)
         .toolbar(.hidden, for: .navigationBar) // the screen has its own large title
         .animation(DS.Motion.standard(reduceMotion: reduceMotion), value: state.visibleItems)
@@ -117,11 +117,10 @@ struct TodoListScreen: View {
                                 .foregroundStyle(selected ? DS.Colors.accent : DS.Colors.textTertiary)
                         }
                         .font(DS.Typography.callout)
-                        .padding(.horizontal, 12)
-                        .frame(height: 34)
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
                         .foregroundStyle(selected ? DS.Colors.accent : DS.Colors.textSecondary)
-                        .background(selected ? DS.Colors.accentSoft : DS.Colors.surface, in: Capsule())
-                        .overlay(Capsule().stroke(selected ? .clear : DS.Colors.border))
+                        .dsFloating(in: Capsule(), tint: selected ? DS.Colors.accentSoft : nil)
                     }
                     .buttonStyle(.plain)
                 }
@@ -133,7 +132,7 @@ struct TodoListScreen: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            DSCard {
+            Group {
                 HStack(spacing: 12) {
                     Image(systemName: "plus")
                         .font(.body.weight(.semibold))
@@ -144,26 +143,25 @@ struct TodoListScreen: View {
                         .focused($composerFocused)
                         .submitLabel(.done)
                         .onSubmit { viewModel.send(.add) }
-                    Button { viewModel.send(.add) } label: {
-                        Text("Thêm")
-                            .font(DS.Typography.callout)
-                            .padding(.horizontal, 14)
-                            .frame(height: 34)
-                            .background(DS.Colors.accentSolid, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-                            .foregroundStyle(DS.Colors.onAccent)
-                    }
-                    .buttonStyle(.plain)
+                    Button("Thêm") { viewModel.send(.add) }
+                        .dsPrimaryButton()
                     .disabled(state.newTitle.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                .padding(.leading, 16)
-                .padding(.trailing, 8)
-                .frame(height: 54)
+                .padding(.leading, 18)
+                .padding(.trailing, 7)
+                .frame(height: 56)
             }
+            .dsRaised(in: Capsule())
             .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg)
+                Capsule()
                     .stroke(composerBorder, lineWidth: composerFocused || state.errorMessage != nil ? 1.5 : 0)
             )
-            .shadow(color: composerFocused ? DS.Colors.accent.opacity(0.18) : .clear, radius: 0, x: 0, y: 0)
+            // Soft 3pt focus ring outside the border.
+            .background(
+                Capsule()
+                    .stroke(composerBorder.opacity(0.18), lineWidth: 6)
+                    .opacity(composerFocused || state.errorMessage != nil ? 1 : 0)
+            )
             .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
             if let error = state.errorMessage {
                 Text(error).font(DS.Typography.caption).foregroundStyle(DS.Colors.danger).padding(.leading, 4)
@@ -188,17 +186,16 @@ struct TodoListScreen: View {
                         viewModel.send(.undo)
                     } label: {
                         Label("Hoàn tác", systemImage: "arrow.uturn.backward")
-                            .foregroundStyle(DS.Colors.accentInverse)
+                            .foregroundStyle(DS.Colors.accent)
                     }
                     .buttonStyle(.plain)
                 }
             }
             .font(DS.Typography.callout)
-            .foregroundStyle(DS.Colors.surface)
-            .padding(.horizontal, 16)
+            .foregroundStyle(DS.Colors.textPrimary)
+            .padding(.horizontal, 18)
             .padding(.vertical, 12)
-            .background(DS.Colors.textPrimary, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-            .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+            .dsFloating(in: Capsule())
             .padding(.bottom, 16)
             .id(toast.id)
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

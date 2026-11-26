@@ -9,10 +9,10 @@ extension DS {
         static let surface = dynamic(0xFFFFFF, 0x19191E)
         static let surfaceHover = dynamic(0xF7F7FA, 0x202027)
         static let border = dynamic(0xE6E6EB, 0x27272E)
-        static let borderStrong = dynamic(0x8E8E99, 0x6A6A75)
+        static let borderStrong = dynamic(0x8E8E99, 0x71717B)
         static let textPrimary = dynamic(0x17171C, 0xEDEDF2)
         static let textSecondary = dynamic(0x4F4F5A, 0xA3A3AF)
-        static let textTertiary = dynamic(0x6B6B76, 0x8A8A96)
+        static let textTertiary = dynamic(0x696974, 0x8E8E9A)
         static let accent = dynamic(0x5B5BD6, 0x8B8BF5)
         static let accentHover = dynamic(0x4F4FC4, 0x9C9CF7)
         static let accentSoft = dynamic(0xEDEDFC, 0x23233D)
@@ -23,6 +23,13 @@ extension DS {
         static let accentSolid = dynamic(0x5B5BD6, 0x5B5BD6)
         static let onSuccess = dynamic(0xFFFFFF, 0x0F0F12)
         static let accentInverse = dynamic(0x8B8BF5, 0x5B5BD6)
+        static let elevTop = dynamic(0xFFFFFF, 0x27272E)
+        static let elevBottom = dynamic(0xF8F8FA, 0x1C1C21)
+        static let accentTop = dynamic(0x6767DB, 0x6868D8)
+        static let accentBottom = dynamic(0x4D4DC8, 0x4B4BC4)
+        static let glow = dynamic(0x5B5BD6, 0x7B7BF0)
+        static let shadow = dynamic(0x1E1E3C, 0x000000)
+        static let backdropPeak = dynamic(0xEBEBF5, 0x1E1E31)
 
         private static func dynamic(_ light: UInt32, _ dark: UInt32) -> Color {
             Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
@@ -33,6 +40,28 @@ extension DS {
         static let fast: Double = 0.12
         static let base: Double = 0.2
         static let slow: Double = 0.32
+    }
+
+    enum Elevation {
+        struct Layer {
+            let x, y, blur, spread: CGFloat
+            let rgb: UInt32
+            let alpha: Double
+            let inset: Bool
+            var color: Color { Color(UIColor(rgb: rgb)).opacity(alpha) }
+        }
+
+        static func raised(_ scheme: ColorScheme) -> [Layer] {
+            scheme == .dark ? [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x000000, alpha: 0.6, inset: false), .init(x: 0, y: 10, blur: 24, spread: -8, rgb: 0x000000, alpha: 0.7, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.09, inset: true)] : [.init(x: 0, y: 1, blur: 2, spread: 0, rgb: 0x1E1E3C, alpha: 0.05, inset: false), .init(x: 0, y: 6, blur: 16, spread: -6, rgb: 0x1E1E3C, alpha: 0.1, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xFFFFFF, alpha: 1.0, inset: true)]
+        }
+
+        static func floating(_ scheme: ColorScheme) -> [Layer] {
+            scheme == .dark ? [.init(x: 0, y: 2, blur: 6, spread: 0, rgb: 0x000000, alpha: 0.6, inset: false), .init(x: 0, y: 20, blur: 48, spread: -12, rgb: 0x000000, alpha: 0.85, inset: false), .init(x: 0, y: 1, blur: 0, spread: 0, rgb: 0xEDEDF2, alpha: 0.14, inset: true)] : [.init(x: 0, y: 2, blur: 4, spread: 0, rgb: 0x1E1E3C, alpha: 0.06, inset: false), .init(x: 0, y: 16, blur: 40, spread: -12, rgb: 0x1E1E3C, alpha: 0.25, inset: false)]
+        }
+
+        static func outlineAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.07 : 0.08 }
+        static func rimAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.1 : 0.9 }
+        static func glowAlpha(_ scheme: ColorScheme) -> Double { scheme == .dark ? 0.18 : 0.08 }
     }
 
     enum Radius {

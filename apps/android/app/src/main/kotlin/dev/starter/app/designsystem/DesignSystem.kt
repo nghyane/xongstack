@@ -29,10 +29,17 @@ val Inter = FontFamily(
     Font(R.font.inter_bold, FontWeight.Bold),
 )
 
+/** Playfair Display (SIL OFL), editorial serif for titles; full Vietnamese coverage. */
+val Playfair = FontFamily(
+    Font(R.font.playfair_regular, FontWeight.Normal),
+    Font(R.font.playfair_semibold, FontWeight.SemiBold),
+)
+
 /** Type scale (`type` in tokens.json). */
 @Immutable
 data class AppType(
-    val display: TextStyle = TextStyle(fontFamily = Inter, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp),
+    val display: TextStyle = TextStyle(fontFamily = Playfair, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal),
+    val brand: TextStyle = TextStyle(fontFamily = Playfair, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
     val title: TextStyle = TextStyle(fontFamily = Inter, fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
     val body: TextStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
     val callout: TextStyle = TextStyle(fontFamily = Inter, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
@@ -44,10 +51,12 @@ private val LocalAppColors = staticCompositionLocalOf { LightColors }
 private val LocalAppType = staticCompositionLocalOf { AppType() }
 
 private val LocalReduceMotion = staticCompositionLocalOf { false }
+private val LocalAppElevation = staticCompositionLocalOf { LightElevation }
 
 object AppTheme {
     val colors: AppColors @Composable get() = LocalAppColors.current
     val type: AppType @Composable get() = LocalAppType.current
+    val elevation: AppElevation @Composable get() = LocalAppElevation.current
 
     /** True when the user turned animations off (Developer options / Accessibility). */
     val reduceMotion: Boolean @Composable get() = LocalReduceMotion.current
@@ -81,6 +90,7 @@ fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable ()
         LocalAppColors provides colors,
         LocalAppType provides type,
         LocalReduceMotion provides reduceMotion,
+        LocalAppElevation provides if (darkTheme) DarkElevation else LightElevation,
     ) {
         MaterialTheme(colorScheme = scheme, typography = material, content = content)
     }

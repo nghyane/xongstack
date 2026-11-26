@@ -7,11 +7,13 @@ use std::{borrow::Cow, sync::OnceLock, time::Duration};
 
 use gpui_kit::*;
 
-use crate::tokens::{self, ColorTokens};
+use crate::tokens::{self, ColorTokens, ElevationTokens, ShadowToken};
 
-pub const FONT_FAMILY: &str = "Inter";
+pub const FONT_FAMILY: &str = tokens::FONT_BODY;
+/// Editorial serif for display titles (Playfair Display, full Vietnamese coverage).
+pub const FONT_DISPLAY: &str = tokens::FONT_DISPLAY;
 
-/// Registers the bundled Inter font (SIL OFL, `design/fonts/Inter`).
+/// Registers the bundled fonts (SIL OFL): Inter (UI) and Playfair Display (titles).
 pub fn load_fonts(cx: &mut App) {
     let fonts: Vec<Cow<'static, [u8]>> = vec![
         Cow::Borrowed(include_bytes!(
@@ -24,6 +26,12 @@ pub fn load_fonts(cx: &mut App) {
             "../../../design/fonts/Inter/Inter-SemiBold.ttf"
         )),
         Cow::Borrowed(include_bytes!("../../../design/fonts/Inter/Inter-Bold.ttf")),
+        Cow::Borrowed(include_bytes!(
+            "../../../design/fonts/PlayfairDisplay/PlayfairDisplay-Regular.ttf"
+        )),
+        Cow::Borrowed(include_bytes!(
+            "../../../design/fonts/PlayfairDisplay/PlayfairDisplay-SemiBold.ttf"
+        )),
     ];
     cx.text_system()
         .add_fonts(fonts)
@@ -66,7 +74,9 @@ pub enum Appearance {
     Dark,
 }
 
-/// Color tokens resolved to GPUI colors for one appearance.
+/// Color tokens resolved to GPUI colors for one appearance. Mirrors every token, so
+/// some fields may be unused by the current screens.
+#[allow(dead_code)]
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub background: Hsla,
@@ -88,6 +98,13 @@ pub struct Palette {
     pub on_success: Hsla,
     pub danger: Hsla,
     pub star: Hsla,
+    pub elev_top: Hsla,
+    pub elev_bottom: Hsla,
+    pub accent_top: Hsla,
+    pub accent_bottom: Hsla,
+    pub glow: Hsla,
+    pub shadow: Hsla,
+    pub elevation: &'static ElevationTokens,
 }
 
 fn hex(v: u32) -> Hsla {
@@ -116,6 +133,13 @@ impl From<&ColorTokens> for Palette {
             on_success: hex(t.on_success),
             danger: hex(t.danger),
             star: hex(t.star),
+            elev_top: hex(t.elev_top),
+            elev_bottom: hex(t.elev_bottom),
+            accent_top: hex(t.accent_top),
+            accent_bottom: hex(t.accent_bottom),
+            glow: hex(t.glow),
+            shadow: hex(t.shadow),
+            elevation: &tokens::ELEVATION_LIGHT, // replaced per appearance below
         }
     }
 }
@@ -123,8 +147,14 @@ impl From<&ColorTokens> for Palette {
 impl Palette {
     pub fn for_appearance(appearance: Appearance) -> Self {
         match appearance {
-            Appearance::Light => (&tokens::LIGHT).into(),
-            Appearance::Dark => (&tokens::DARK).into(),
+            Appearance::Light => Palette {
+                elevation: &tokens::ELEVATION_LIGHT,
+                ..(&tokens::LIGHT).into()
+            },
+            Appearance::Dark => Palette {
+                elevation: &tokens::ELEVATION_DARK,
+                ..(&tokens::DARK).into()
+            },
         }
     }
 }
@@ -141,6 +171,119 @@ pub fn mix(a: Hsla, b: Hsla, t: f32) -> Hsla {
         a: l(a.a, b.a),
     }
     .into()
+}
+
+// ---------------------------------------------------------------------------------------
+// Depth ("tactile" surfaces): gradient fill + rim highlight + hairline + layered shadow
+// ---------------------------------------------------------------------------------------
+
+fn shadows(layers: &[ShadowToken]) -> Vec<BoxShadow> {
+    layers
+        .iter()
+        .map(|l| BoxShadow {
+            color: hex(l.color).opacity(l.alpha),
+            offset: point(px(l.x), px(l.y)),
+            blur_radius: px(l.blur),
+            spread_radius: px(l.spread),
+            inset: l.inset,
+        })
+        .collect()
+}
+
+/// Raised shadow plus a 3px focus/error ring in `ring` color.
+pub fn raised_with_ring(p: &Palette, ring: Hsla) -> Vec<BoxShadow> {
+    let mut layers = shadows(p.elevation.raised);
+    layers.push(BoxShadow {
+        color: ring.opacity(0.18),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: px(3.),
+        inset: false,
+    });
+    layers
+}
+
+/// Depth styles. Use `raised` for cards, inputs and chips; `floating` only for things
+/// that sit *above* content (toast, popovers); `accent_raised` for the primary button.
+/// Do not stack depth on every element: flat rows inside a raised card stay flat.
+pub trait Depth: Styled + Sized {
+    fn raised(self, p: &Palette) -> Self {
+        self.bg(linear_gradient(
+            180.,
+            linear_color_stop(p.elev_top, 0.),
+            linear_color_stop(p.elev_bottom, 1.),
+        ))
+        .border_1()
+        .border_color(p.text_primary.opacity(p.elevation.outline_alpha))
+        .shadow(shadows(p.elevation.raised))
+    }
+
+    fn floating(self, p: &Palette) -> Self {
+        self.border_1()
+            .border_color(p.text_primary.opacity(p.elevation.outline_alpha * 1.5))
+            .shadow(shadows(p.elevation.floating))
+    }
+
+    /// Primary action: lit accent gradient, rim light and a soft colored glow.
+    fn accent_raised(self, p: &Palette) -> Self {
+        self.bg(linear_gradient(
+            180.,
+            linear_color_stop(p.accent_top, 0.),
+            linear_color_stop(p.accent_bottom, 1.),
+        ))
+        .border_1()
+        .border_color(p.accent_bottom)
+        .shadow(vec![
+            BoxShadow {
+                color: white().opacity(0.28),
+                offset: point(px(0.), px(1.)),
+                blur_radius: px(0.),
+                spread_radius: px(0.),
+                inset: true,
+            },
+            BoxShadow {
+                color: p.glow.opacity(0.35),
+                offset: point(px(0.), px(4.)),
+                blur_radius: px(14.),
+                spread_radius: px(-4.),
+                inset: false,
+            },
+        ])
+    }
+}
+
+impl<T: Styled> Depth for T {}
+
+/// Ambient light behind the content: two large soft glows and a top sheen. Without it,
+/// depth effects disappear on a flat background (see docs/LESSONS.md, F1).
+pub fn backdrop(p: &Palette) -> impl IntoElement {
+    let glow = |x: f32, y: f32, size: f32, alpha: f32| {
+        div()
+            .absolute()
+            .left(px(x))
+            .top(px(y))
+            .size(px(size))
+            .rounded_full()
+            .shadow(vec![BoxShadow {
+                color: p.glow.opacity(alpha),
+                offset: point(px(0.), px(0.)),
+                blur_radius: px(size * 0.9),
+                spread_radius: px(size * 0.25),
+                inset: false,
+            }])
+    };
+    let a = p.elevation.glow_alpha;
+    div()
+        .absolute()
+        .inset_0()
+        .overflow_hidden()
+        .bg(linear_gradient(
+            180.,
+            linear_color_stop(p.glow.opacity(a * 0.45), 0.),
+            linear_color_stop(p.background.opacity(0.), 0.45),
+        ))
+        .child(glow(-120., -160., 360., a))
+        .child(glow(640., -220., 300., a * 0.7))
 }
 
 // ---------------------------------------------------------------------------------------
@@ -164,8 +307,14 @@ pub trait TypeScale: Styled + Sized {
             .line_height(px(line))
             .font_weight(weight)
     }
+    /// Editorial serif title (Playfair Display). Larger and lighter than a sans title.
     fn t_display(self) -> Self {
-        self.type_style(28., 34., FontWeight::BOLD)
+        self.font_family(FONT_DISPLAY)
+            .type_style(34., 40., FontWeight::NORMAL)
+    }
+    fn t_brand(self) -> Self {
+        self.font_family(FONT_DISPLAY)
+            .type_style(21., 26., FontWeight::SEMIBOLD)
     }
     fn t_title(self) -> Self {
         self.type_style(17., 24., FontWeight::SEMIBOLD)

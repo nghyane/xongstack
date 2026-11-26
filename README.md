@@ -21,6 +21,8 @@ Kiến trúc lấy từ **Element X** (matrix-rust-sdk + uniffi + SwiftUI + Comp
 
 Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![](design/screenshots/desktop-motion.gif)
 
+Trước / sau nâng cấp chiều sâu (style "tactile", serif tiêu đề): ![](design/screenshots/depth-before-after.png)
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
@@ -31,7 +33,7 @@ Motion (tick → thêm → gắn sao → xoá → hoàn tác → bàn phím): ![
 | `apps/desktop` | GPUI (`gpui-kit` 0.7) dùng thẳng `app_core`. |
 | `apps/ios` | SwiftUI, MVVM + proxy (XcodeGen). |
 | `apps/android` | Compose, Presenter pattern (Gradle). |
-| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, radius), font Inter (OFL), ảnh chụp & GIF. |
+| `design/` | `tokens.json` (màu sáng/tối, luật tương phản, motion, elevation, radius), font Inter + Playfair Display (OFL), ảnh chụp & GIF. |
 | `docs/LESSONS.md` | Đúc kết kinh nghiệm + checklist "màn hình xong". |
 | `tools/` | `capture-motion.py`: quay GIF motion dưới Xvfb. |
 | `spec/screens/` | Spec màn hình dùng chung cho cả 3 nền tảng. |
@@ -85,7 +87,7 @@ Linux cần thêm thư viện hệ thống cho GPUI:
 | Core, FFI | `cargo test` |
 | Binding (object, lỗi, listener, async, TaskHandle) | `tests/ffi_smoke.py` qua binding Python |
 | Lớp Kotlin (`RustTodoRepository`, `callbackFlow`) | `scripts/test-kotlin-jvm.sh` trên JVM |
-| Tokens | `gen-tokens.py --check` (không lệch), `check-contrast.py` (WCAG AA, sáng + tối) |
+| Tokens & font | `gen-tokens.py --check` (không lệch), `check-contrast.py` (WCAG AA, sáng + tối, cả nền glow), `check-fonts.py` (đủ tiếng Việt) |
 | Desktop GPUI | Build + chạy, thao tác thật, chụp ảnh + quay GIF motion, soi từng khung hình |
 | iOS, Android UI | **Chưa build** trong môi trường tạo starter (không có Xcode / Android SDK). Chạy lần đầu trên máy có toolchain. |
 

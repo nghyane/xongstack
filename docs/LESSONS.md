@@ -102,6 +102,31 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 
 ---
 
+## F. Chiều sâu ("tactile" / Liquid Glass) — vòng nâng cấp style
+
+### F1. Chiều sâu cần ánh sáng nền
+- Cùng một kiểu thẻ nổi trông phẳng trên nền đen tuyền, nhưng nổi hẳn khi nền có ánh sáng mờ.
+- **Quy tắc:** màn hình có depth phải có `backdrop` (glow + sheen) — desktop `theme::backdrop`, iOS `DSBackdrop`, Android `Backdrop()`.
+
+### F2. Gradient và glow làm tụt tương phản ngay dưới chữ
+- Phần sáng của gradient nút (`accentTop`) làm chữ trắng còn 4.1–4.4:1; glow nền làm chữ phụ còn 4.49:1.
+- **Quy tắc:** mỗi màu mới mà chữ có thể nằm trên (`elevTop`, `accentTop`, …) phải có luật trong `contrast.rules`. Riêng glow: **đo** màu nền tối nhất trên màn hình thật rồi khai báo `backdropPeak` (có chừa biên).
+- Checker chỉ biết màu khai báo; hiệu ứng pha trộn (glow, kính) phải đo trên ảnh chụp.
+
+### F3. Font "đang hot" có thể không có tiếng Việt
+- Instrument Serif (rất phổ biến 2025–26) thiếu 92 glyph tiếng Việt → chữ "Đọc", "Việc" sẽ trộn 2 font.
+- **Cơ chế:** `scripts/check-fonts.py` kiểm 134 ký tự tiếng Việt cho mọi font trong repo, chạy trong `test-all`. Đã chọn Playfair Display (đủ dấu); iOS dùng serif hệ thống (New York) để giữ Dynamic Type.
+
+### F4. Màu bóng không được trùng màu nền
+- Token bóng ở chế độ tối ban đầu trỏ tới `background` (#0F0F12) → bóng vô hình trên nền cùng màu. Thêm token `shadow` (đen tuyền ở tối, xám ngả tím ở sáng — bóng có màu trông tự nhiên hơn bóng xám).
+
+### F5. Kính cho control, không cho nội dung
+- iOS 26: `.glassEffect` / `.glassProminent` cho chip, nút chính, toast (lớp nổi trên nội dung). Card danh sách là nội dung → `dsRaised` (giả lập), không phủ kính.
+- Bản iOS < 26 và desktop/Android không có kính thật → giả lập bằng gradient + rim light + shadow nhiều lớp (cùng token).
+
+### F6. Đừng cho mọi thứ nổi
+- Chỉ: thẻ chứa, ô nhập, chip, nút chính, toast. Các hàng bên trong thẻ vẫn phẳng — nếu cả hàng cũng nổi, màn hình rối và mất điểm nhấn.
+
 ## E. Ghi chú riêng cho GPUI (gpui-kit 0.7)
 
 | Vấn đề | Cách làm |
@@ -128,4 +153,6 @@ Bối cảnh: bản UI đầu tiên trông đẹp trên ảnh chụp nhưng revi
 - [ ] Bật giảm chuyển động: không còn transform, không vỡ layout.
 - [ ] Sáng + tối đều chụp lại ảnh trong `design/screenshots/`.
 - [ ] Thao tác phá huỷ có hoàn tác (logic ở core) hoặc xác nhận.
+- [ ] Có depth thì có backdrop; đo màu nền tối nhất dưới chữ và cập nhật `backdropPeak`.
+- [ ] Font mới qua `check-fonts.py`.
 - [ ] Ghi rõ phần nào **chưa** kiểm chứng được.

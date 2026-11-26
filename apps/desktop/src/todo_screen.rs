@@ -27,9 +27,9 @@ use gpui_kit::component::{
 use gpui_kit::{prelude::FluentBuilder as _, *};
 
 use crate::theme::{
-    Appearance, FONT_FAMILY, Palette, STAR_FILLED, TypeScale as _, mix,
+    Appearance, Depth as _, FONT_FAMILY, Palette, STAR_FILLED, TypeScale as _, backdrop, mix,
     motion::{self, Curve, Speed},
-    radius,
+    radius, raised_with_ring,
 };
 
 actions!(
@@ -578,7 +578,7 @@ impl TodoScreen {
                 .rounded(radius::MD)
                 .cursor_pointer()
                 .t_callout()
-                .when(selected, |el| el.bg(p.accent_soft).text_color(p.accent))
+                .when(selected, |el| el.raised(&p).text_color(p.accent))
                 .when(!selected, |el| {
                     el.text_color(p.text_secondary)
                         .hover(move |s| s.bg(p.surface_hover).text_color(p.text_primary))
@@ -628,7 +628,7 @@ impl TodoScreen {
                         div()
                             .size(px(28.))
                             .rounded(px(8.))
-                            .bg(p.accent_solid)
+                            .accent_raised(&p)
                             .flex()
                             .items_center()
                             .justify_center()
@@ -639,7 +639,7 @@ impl TodoScreen {
                             ),
                     )
                     .when(!compact, |el| {
-                        el.child(div().t_title().child("Việc cần làm"))
+                        el.child(div().t_brand().child("Việc cần làm"))
                     }),
             )
             .when(!compact, |el| {
@@ -692,7 +692,11 @@ impl TodoScreen {
         let remaining = total - done;
         let tween = self.progress;
 
-        let bar_fill = div().h_full().rounded_full().bg(p.accent);
+        let bar_fill = div().h_full().rounded_full().bg(linear_gradient(
+            90.,
+            linear_color_stop(p.accent_top, 0.),
+            linear_color_stop(p.accent, 1.),
+        ));
         let bar_fill = if tween.generation == 0 || motion::reduced() {
             bar_fill.w(relative(tween.to)).into_any_element()
         } else {
@@ -729,6 +733,14 @@ impl TodoScreen {
                     .w_full()
                     .rounded_full()
                     .bg(p.border)
+                    // Pressed-in track: the fill reads as sitting inside a groove.
+                    .shadow(vec![BoxShadow {
+                        color: p.shadow.opacity(0.18),
+                        offset: point(px(0.), px(1.)),
+                        blur_radius: px(2.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
                     .child(bar_fill),
             );
 
@@ -792,24 +804,15 @@ impl TodoScreen {
                         cx.listener(|this, _: &FocusList, window, cx| this.focus_list(window, cx)),
                     )
                     .h(px(56.))
-                    .pl_4()
-                    .pr_2()
+                    .pl_5()
+                    .pr_1p5()
                     .gap_3()
-                    .bg(p.surface)
-                    .border_1()
-                    .border_color(border)
-                    .rounded(radius::LG)
-                    .when(focused, |el| {
-                        // Soft focus ring (3px) in addition to the accent border.
-                        el.shadow(vec![BoxShadow {
-                            color: p.accent.opacity(0.18),
-                            offset: point(px(0.), px(0.)),
-                            blur_radius: px(0.),
-                            spread_radius: px(3.),
-                            inset: false,
-                        }])
+                    .rounded_full()
+                    .raised(&p)
+                    .when(focused || self.error.is_some(), |el| {
+                        // Accent (or danger) border + soft 3px ring on top of the raised shadow.
+                        el.border_color(border).shadow(raised_with_ring(&p, border))
                     })
-                    .when(!focused, |el| el.shadow_xs())
                     .child(Icon::new(IconName::Plus).size(px(18.)).text_color(p.accent))
                     .child(
                         div()
@@ -819,17 +822,17 @@ impl TodoScreen {
                     .child(
                         h_flex()
                             .id("add")
-                            .h(px(36.))
-                            .px_3p5()
+                            .h(px(42.))
+                            .px_4()
                             .gap_2()
-                            .rounded(radius::MD)
-                            .bg(p.accent_solid)
+                            .rounded_full()
+                            .accent_raised(&p)
                             .text_color(p.on_accent)
                             .t_callout()
                             .when(empty, |el| el.opacity(0.45).cursor_default())
                             .when(!empty, |el| {
                                 el.cursor_pointer()
-                                    .hover(move |s| s.bg(p.accent_hover))
+                                    .hover(move |s| s.opacity(0.92))
                                     .on_click(
                                         cx.listener(|this, _, window, cx| this.add(window, cx)),
                                     )
@@ -1182,15 +1185,9 @@ impl TodoScreen {
                     this.delete(DeleteTarget::One(id), cx);
                 }
             }))
-            .bg(p.surface)
-            .border_1()
-            .border_color(if list_focused {
-                p.accent.opacity(0.5)
-            } else {
-                p.border
-            })
+            .raised(&p)
+            .when(list_focused, |el| el.border_color(p.accent.opacity(0.5)))
             .rounded(radius::LG)
-            .shadow_xs()
             .overflow_hidden()
             .when(is_empty, |el| {
                 el.child(
@@ -1281,7 +1278,7 @@ impl TodoScreen {
             .rounded(radius::MD)
             .bg(p.text_primary)
             .text_color(p.surface)
-            .shadow_lg()
+            .floating(&p)
             .t_callout()
             .child(toast.message.clone())
             .when(toast.removal.is_some(), |el| {
@@ -1342,6 +1339,7 @@ impl Render for TodoScreen {
                     .flex_1()
                     .h_full()
                     .min_w_0()
+                    .child(backdrop(&p))
                     .child(
                         div().id("content").size_full().overflow_y_scroll().child(
                             v_flex()

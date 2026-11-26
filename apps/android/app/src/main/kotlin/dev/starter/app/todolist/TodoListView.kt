@@ -74,6 +74,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.starter.app.designsystem.AppRadius
 import dev.starter.app.designsystem.AppTheme
+import dev.starter.app.designsystem.Backdrop
+import dev.starter.app.designsystem.accentRaised
+import dev.starter.app.designsystem.floating
+import dev.starter.app.designsystem.raised
 import dev.starter.core.todo.Todo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -83,7 +87,8 @@ import java.util.Locale
 @Composable
 fun TodoListView(state: TodoListState, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
-    Box(modifier.fillMaxSize().background(c.background)) {
+    Box(modifier.fillMaxSize()) {
+        Backdrop()
         LazyColumn(
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 96.dp),
@@ -183,13 +188,11 @@ private fun FilterBar(state: TodoListState) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TodoFilter.entries.forEach { filter ->
             val selected = filter == state.filter
-            val bg by animateColorAsState(if (selected) c.accentSoft else c.surface, tween(AppMotion.FAST), label = "chip")
             Row(
                 Modifier
-                    .height(36.dp)
+                    .height(38.dp)
+                    .then(if (selected) Modifier.raised(CircleShape) else Modifier.clip(CircleShape).border(1.dp, c.border, CircleShape))
                     .clip(CircleShape)
-                    .background(bg)
-                    .border(1.dp, if (selected) Color.Transparent else c.border, CircleShape)
                     .clickable { state.eventSink(TodoListEvent.SelectFilter(filter)) }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -217,11 +220,10 @@ private fun Composer(state: TodoListState) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .clip(RoundedCornerShape(AppRadius.lg))
-                .background(c.surface)
-                .border(if (focused) 1.5.dp else 1.dp, border, RoundedCornerShape(AppRadius.lg))
-                .padding(start = 16.dp, end = 8.dp),
+                .height(58.dp)
+                .raised(CircleShape)
+                .then(if (focused || state.errorMessage != null) Modifier.border(1.5.dp, border, CircleShape) else Modifier)
+                .padding(start = 20.dp, end = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -243,9 +245,8 @@ private fun Composer(state: TodoListState) {
             }
             Box(
                 Modifier
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(AppRadius.md))
-                    .background(if (empty) c.accentSolid.copy(alpha = 0.45f) else c.accentSolid)
+                    .height(44.dp)
+                    .accentRaised(CircleShape, enabled = !empty)
                     .clickable(enabled = !empty) { state.eventSink(TodoListEvent.Add) }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
@@ -404,9 +405,8 @@ private fun Toast(state: TodoListState, modifier: Modifier = Modifier) {
         val toast = state.toast ?: return@AnimatedVisibility
         Row(
             Modifier
-                .clip(RoundedCornerShape(AppRadius.md))
-                .background(c.textPrimary)
-                .padding(start = 16.dp, end = 4.dp),
+                .floating(CircleShape, background = c.textPrimary)
+                .padding(start = 18.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(toast.message, style = AppTheme.type.callout, color = c.surface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

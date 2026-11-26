@@ -26,6 +26,13 @@ data class AppColors(
     val accentSolid: Color,
     val onSuccess: Color,
     val accentInverse: Color,
+    val elevTop: Color,
+    val elevBottom: Color,
+    val accentTop: Color,
+    val accentBottom: Color,
+    val glow: Color,
+    val shadow: Color,
+    val backdropPeak: Color,
 )
 
 val LightColors = AppColors(
@@ -37,7 +44,7 @@ val LightColors = AppColors(
     borderStrong = Color(0xFF8E8E99),
     textPrimary = Color(0xFF17171C),
     textSecondary = Color(0xFF4F4F5A),
-    textTertiary = Color(0xFF6B6B76),
+    textTertiary = Color(0xFF696974),
     accent = Color(0xFF5B5BD6),
     accentHover = Color(0xFF4F4FC4),
     accentSoft = Color(0xFFEDEDFC),
@@ -48,6 +55,13 @@ val LightColors = AppColors(
     accentSolid = Color(0xFF5B5BD6),
     onSuccess = Color(0xFFFFFFFF),
     accentInverse = Color(0xFF8B8BF5),
+    elevTop = Color(0xFFFFFFFF),
+    elevBottom = Color(0xFFF8F8FA),
+    accentTop = Color(0xFF6767DB),
+    accentBottom = Color(0xFF4D4DC8),
+    glow = Color(0xFF5B5BD6),
+    shadow = Color(0xFF1E1E3C),
+    backdropPeak = Color(0xFFEBEBF5),
 )
 
 val DarkColors = AppColors(
@@ -56,10 +70,10 @@ val DarkColors = AppColors(
     surface = Color(0xFF19191E),
     surfaceHover = Color(0xFF202027),
     border = Color(0xFF27272E),
-    borderStrong = Color(0xFF6A6A75),
+    borderStrong = Color(0xFF71717B),
     textPrimary = Color(0xFFEDEDF2),
     textSecondary = Color(0xFFA3A3AF),
-    textTertiary = Color(0xFF8A8A96),
+    textTertiary = Color(0xFF8E8E9A),
     accent = Color(0xFF8B8BF5),
     accentHover = Color(0xFF9C9CF7),
     accentSoft = Color(0xFF23233D),
@@ -70,6 +84,50 @@ val DarkColors = AppColors(
     accentSolid = Color(0xFF5B5BD6),
     onSuccess = Color(0xFF0F0F12),
     accentInverse = Color(0xFF5B5BD6),
+    elevTop = Color(0xFF27272E),
+    elevBottom = Color(0xFF1C1C21),
+    accentTop = Color(0xFF6868D8),
+    accentBottom = Color(0xFF4B4BC4),
+    glow = Color(0xFF7B7BF0),
+    shadow = Color(0xFF000000),
+    backdropPeak = Color(0xFF1E1E31),
+)
+
+/** One shadow layer in dp. `inset` layers are inner highlights (rim light). */
+@Immutable
+data class ShadowLayer(
+    val x: Float,
+    val y: Float,
+    val blur: Float,
+    val spread: Float,
+    val color: Color,
+    val alpha: Float,
+    val inset: Boolean,
+)
+
+@Immutable
+data class AppElevation(
+    val raised: List<ShadowLayer>,
+    val floating: List<ShadowLayer>,
+    val outlineAlpha: Float,
+    val rimAlpha: Float,
+    val glowAlpha: Float,
+)
+
+val LightElevation = AppElevation(
+    raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF1E1E3C), 0.05f, false), ShadowLayer(0.0f, 6.0f, 16.0f, -6.0f, Color(0xFF1E1E3C), 0.1f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFFFFFFF), 1.0f, true)),
+    floating = listOf(ShadowLayer(0.0f, 2.0f, 4.0f, 0.0f, Color(0xFF1E1E3C), 0.06f, false), ShadowLayer(0.0f, 16.0f, 40.0f, -12.0f, Color(0xFF1E1E3C), 0.25f, false)),
+    outlineAlpha = 0.08f,
+    rimAlpha = 0.9f,
+    glowAlpha = 0.08f,
+)
+
+val DarkElevation = AppElevation(
+    raised = listOf(ShadowLayer(0.0f, 1.0f, 2.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 10.0f, 24.0f, -8.0f, Color(0xFF000000), 0.7f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.09f, true)),
+    floating = listOf(ShadowLayer(0.0f, 2.0f, 6.0f, 0.0f, Color(0xFF000000), 0.6f, false), ShadowLayer(0.0f, 20.0f, 48.0f, -12.0f, Color(0xFF000000), 0.85f, false), ShadowLayer(0.0f, 1.0f, 0.0f, 0.0f, Color(0xFFEDEDF2), 0.14f, true)),
+    outlineAlpha = 0.07f,
+    rimAlpha = 0.1f,
+    glowAlpha = 0.18f,
 )
 
 object AppMotion {

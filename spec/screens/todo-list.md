@@ -72,5 +72,17 @@ Mỗi mục có badge đếm số lượng.
 - Trạng thái không chỉ dựa vào màu (sao tô đặc, checkbox có dấu ✓, gạch ngang).
 - Mobile: vùng chạm ≥ 44pt/dp; nhãn accessibility cho checkbox, sao, xoá.
 
+## Chiều sâu (style "tactile")
+| Thành phần | Mức | iOS 26+ |
+|---|---|---|
+| Nền màn hình | backdrop: glow mờ góc trên + sheen | `DSBackdrop` |
+| Ô nhập (viên thuốc) | raised; focus: viền accent + vòng 3px | raised |
+| Nút "Thêm" | accent_raised: gradient sáng, rim light, glow màu | `.glassProminent` |
+| Chip bộ lọc / mục sidebar đang chọn | raised | Liquid Glass (tint khi chọn) |
+| Card danh sách | raised (hàng bên trong phẳng) | raised |
+| Thanh tiến độ | rãnh lõm (inner shadow) + fill gradient | `ProgressView` |
+| Toast | floating | Liquid Glass |
+| Tiêu đề, tên app | serif display (Playfair / New York) | serif hệ thống |
+
 ## Ngôn ngữ
 Giao diện tiếng Việt (Inter hỗ trợ đầy đủ dấu tiếng Việt).

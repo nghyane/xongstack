@@ -23,6 +23,16 @@ assert light.keys() == dark.keys(), "light and dark palettes must have the same 
 keys = list(light.keys())
 motion = TOKENS["motion"]
 radius = TOKENS["radius"]
+elevation = TOKENS["elevation"]
+palettes = {"light": light, "dark": dark}
+
+
+def layers(mode: str, level: str):
+    """Resolved shadow layers: (x, y, blur, spread, hex, alpha, inset)."""
+    out = []
+    for x, y, blur, spread, key, alpha, inset in elevation[mode][level]:
+        out.append((x, y, blur, spread, hex6(palettes[mode][key]), alpha, inset))
+    return out
 
 
 def snake(name: str) -> str:
@@ -42,8 +52,28 @@ def rust() -> str:
 
     d = motion["duration"]
     e = {k: "[" + ", ".join(f"{float(x)}" for x in v) + "]" for k, v in motion["easing"].items()}
+
+    def rs_layers(mode, level):
+        items = ",\n".join(
+            f"        ShadowToken {{ x: {float(x)}, y: {float(y)}, blur: {float(b)}, spread: {float(sp)}, color: 0x{c}, alpha: {float(a)}, inset: {str(i).lower()} }}"
+            for x, y, b, sp, c, a, i in layers(mode, level)
+        )
+        return f"&[\n{items},\n    ]"
+
+    def rs_elev(name, mode):
+        m = elevation[mode]
+        return f"""pub const {name}: ElevationTokens = ElevationTokens {{
+    raised: {rs_layers(mode, "raised")},
+    floating: {rs_layers(mode, "floating")},
+    outline_alpha: {float(m["outlineAlpha"])},
+    rim_alpha: {float(m["rimAlpha"])},
+    glow_alpha: {float(m["glowAlpha"])},
+}};"""
+
+    elev_rs = rs_elev("ELEVATION_LIGHT", "light") + "\n\n" + rs_elev("ELEVATION_DARK", "dark")
     return f"""// {HEADER}
 #![allow(dead_code)]
+#![cfg_attr(rustfmt, rustfmt::skip)]
 
 /// Raw sRGB colors (0xRRGGBB) for one appearance.
 pub struct ColorTokens {{
@@ -53,6 +83,30 @@ pub struct ColorTokens {{
 {palette("LIGHT", light)}
 
 {palette("DARK", dark)}
+
+/// One shadow layer. `inset` layers are inner highlights (rim light).
+pub struct ShadowToken {{
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub spread: f32,
+    pub color: u32,
+    pub alpha: f32,
+    pub inset: bool,
+}}
+
+pub struct ElevationTokens {{
+    pub raised: &'static [ShadowToken],
+    pub floating: &'static [ShadowToken],
+    pub outline_alpha: f32,
+    pub rim_alpha: f32,
+    pub glow_alpha: f32,
+}}
+
+{elev_rs}
+
+pub const FONT_BODY: &str = "{TOKENS["font"]["body"]}";
+pub const FONT_DISPLAY: &str = "{TOKENS["font"]["display"]}";
 
 pub mod motion {{
     pub const FAST_MS: u64 = {d["fast"]};
@@ -76,6 +130,14 @@ def swift() -> str:
         f"        static let {k} = dynamic(0x{hex6(light[k])}, 0x{hex6(dark[k])})" for k in keys
     )
     d = motion["duration"]
+
+    def sw_layers(mode, level):
+        return ", ".join(
+            f".init(x: {x}, y: {y}, blur: {b}, spread: {sp}, rgb: 0x{c}, alpha: {a}, inset: {str(i).lower()})"
+            for x, y, b, sp, c, a, i in layers(mode, level)
+        )
+
+    lm, dm = elevation["light"], elevation["dark"]
     return f"""// {HEADER}
 import SwiftUI
 import UIKit
@@ -93,6 +155,28 @@ extension DS {{
         static let fast: Double = {d["fast"] / 1000}
         static let base: Double = {d["base"] / 1000}
         static let slow: Double = {d["slow"] / 1000}
+    }}
+
+    enum Elevation {{
+        struct Layer {{
+            let x, y, blur, spread: CGFloat
+            let rgb: UInt32
+            let alpha: Double
+            let inset: Bool
+            var color: Color {{ Color(UIColor(rgb: rgb)).opacity(alpha) }}
+        }}
+
+        static func raised(_ scheme: ColorScheme) -> [Layer] {{
+            scheme == .dark ? [{sw_layers("dark", "raised")}] : [{sw_layers("light", "raised")}]
+        }}
+
+        static func floating(_ scheme: ColorScheme) -> [Layer] {{
+            scheme == .dark ? [{sw_layers("dark", "floating")}] : [{sw_layers("light", "floating")}]
+        }}
+
+        static func outlineAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["outlineAlpha"]} : {lm["outlineAlpha"]} }}
+        static func rimAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["rimAlpha"]} : {lm["rimAlpha"]} }}
+        static func glowAlpha(_ scheme: ColorScheme) -> Double {{ scheme == .dark ? {dm["glowAlpha"]} : {lm["glowAlpha"]} }}
     }}
 
     enum Radius {{
@@ -123,6 +207,19 @@ def kotlin() -> str:
         return f"val {name} = AppColors(\n{body}\n)"
 
     d = motion["duration"]
+
+    def kt_layers(mode, level):
+        return ", ".join(
+            f"ShadowLayer({float(x)}f, {float(y)}f, {float(b)}f, {float(sp)}f, Color(0xFF{c}), {float(a)}f, {str(i).lower()})"
+            for x, y, b, sp, c, a, i in layers(mode, level)
+        )
+
+    def kt_elev(name, mode):
+        m = elevation[mode]
+        return (f"val {name} = AppElevation(\n    raised = listOf({kt_layers(mode, 'raised')}),\n"
+                f"    floating = listOf({kt_layers(mode, 'floating')}),\n"
+                f"    outlineAlpha = {float(m['outlineAlpha'])}f,\n    rimAlpha = {float(m['rimAlpha'])}f,\n    glowAlpha = {float(m['glowAlpha'])}f,\n)")
+
     return f"""// {HEADER}
 package dev.starter.app.designsystem
 
@@ -138,6 +235,31 @@ data class AppColors(
 {palette("LightColors", light)}
 
 {palette("DarkColors", dark)}
+
+/** One shadow layer in dp. `inset` layers are inner highlights (rim light). */
+@Immutable
+data class ShadowLayer(
+    val x: Float,
+    val y: Float,
+    val blur: Float,
+    val spread: Float,
+    val color: Color,
+    val alpha: Float,
+    val inset: Boolean,
+)
+
+@Immutable
+data class AppElevation(
+    val raised: List<ShadowLayer>,
+    val floating: List<ShadowLayer>,
+    val outlineAlpha: Float,
+    val rimAlpha: Float,
+    val glowAlpha: Float,
+)
+
+{kt_elev("LightElevation", "light")}
+
+{kt_elev("DarkElevation", "dark")}
 
 object AppMotion {{
     const val FAST = {d["fast"]}
