@@ -95,7 +95,6 @@ pub struct Colors {
     pub accent: Hsla,
     pub accent_text: Hsla,
     pub on_accent: Hsla,
-    pub focus_ring: Hsla,
     pub star: Hsla,
     pub danger: Hsla,
     pub scrim: Hsla,
@@ -122,7 +121,6 @@ impl From<&ColorTokens> for Colors {
             accent: hsla(t.accent),
             accent_text: hsla(t.accent_text),
             on_accent: hsla(t.on_accent),
-            focus_ring: hsla(t.focus_ring),
             star: hsla(t.star),
             danger: hsla(t.danger),
             scrim: hsla(t.scrim),
@@ -182,15 +180,6 @@ impl Theme {
     /// Floating layers: the first layer is a 1px ring, the rest soft depth.
     pub fn overlay_shadow(&self) -> Vec<BoxShadow> {
         box_shadows(self.overlay_shadow)
-    }
-
-    /// Overlay depth with the ring recoloured (focus / error on a floating field).
-    pub fn overlay_shadow_with_ring(&self, ring: Hsla) -> Vec<BoxShadow> {
-        let mut shadows = self.overlay_shadow();
-        if let Some(first) = shadows.first_mut() {
-            first.color = ring;
-        }
-        shadows
     }
 
     /// The content panel: a hairline ring (and a touch of depth in light mode).
@@ -359,17 +348,6 @@ pub fn overlay_surface(theme: &Theme) -> Div {
         .bg(theme.colors.raised)
         .rounded(radius::LG)
         .shadow(theme.overlay_shadow())
-}
-
-/// Focus: accent border + a soft 3px ring outside. Error uses the danger colour.
-pub fn focus_ring<E: Styled>(el: E, color: Hsla, ring: Hsla) -> E {
-    el.border_color(color).shadow(vec![BoxShadow {
-        color: ring,
-        offset: point(px(0.), px(0.)),
-        blur_radius: px(0.),
-        spread_radius: px(3.),
-        inset: false,
-    }])
 }
 
 /// Stable element id from a name and two numbers (animations replay when it changes).

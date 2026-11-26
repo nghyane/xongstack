@@ -437,9 +437,9 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /**
- * The composer: a floating pill docked at the bottom. `raised` fill, 1dp `border` stroke
- * and a soft shadow; focus turns the stroke `control`, an error turns it `danger` and shows
- * the message above the pill. `+` in the leading column; when there is text, a round
+ * The composer: a floating pill docked at the bottom. `raised` fill, a faint 1dp `border`
+ * ring and a soft shadow — the ring never changes colour (no frames on focus or error). An
+ * error swaps `+` for the red alert icon and shows the message above the pill. `+` in the leading column; when there is text, a round
  * primary send button. IME Done submits and keeps focus, so the next task can follow.
  */
 @Composable
@@ -456,16 +456,6 @@ fun ComposerField(
     val c = AppTheme.colors
     val t = AppTheme.type
     val reduce = AppTheme.reduceMotion
-    var focused by remember { mutableStateOf(false) }
-    val stroke by animateColorAsState(
-        when {
-            error != null -> c.danger
-            focused -> c.control
-            else -> c.border
-        },
-        appTween(AppMotion.FAST, reduce),
-        label = "composer-stroke",
-    )
     Column(modifier) {
         // Error above the pill, on the text keyline.
         FieldError(error, Modifier.padding(start = TouchLayout.text - TouchLayout.rowInset, bottom = AppLayout.stack))
@@ -475,12 +465,16 @@ fun ComposerField(
                 .heightIn(min = AppLayout.composer)
                 .shadow(6.dp, CircleShape, clip = false)
                 .background(c.raised, CircleShape)
-                .border(1.dp, stroke, CircleShape)
+                .border(1.dp, c.border, CircleShape)
                 .padding(end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.width(TouchLayout.target), contentAlignment = Alignment.Center) {
-                AppIcon(R.drawable.ic_plus, contentDescription = null, tint = c.icon)
+                if (error == null) {
+                    AppIcon(R.drawable.ic_plus, contentDescription = null, tint = c.icon)
+                } else {
+                    AppIcon(R.drawable.ic_circle_alert, contentDescription = null, tint = c.danger)
+                }
             }
             Spacer(Modifier.width(TouchLayout.gap))
             BasicTextField(
@@ -489,7 +483,6 @@ fun ComposerField(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
-                    .onFocusChanged { focused = it.isFocused }
                     .semantics { contentDescription = placeholder },
                 textStyle = t.body.copy(color = c.text),
                 cursorBrush = SolidColor(c.accent),

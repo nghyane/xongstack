@@ -21,7 +21,6 @@ extension DS {
         static let accent = Color(light: 0x18181BFF, dark: 0xEDEDEFFF)
         static let accentText = Color(light: 0x18181BFF, dark: 0xEDEDEFFF)
         static let onAccent = Color(light: 0xFFFFFFFF, dark: 0x111113FF)
-        static let focusRing = Color(light: 0x18181B1F, dark: 0xEDEDEF1F)
         static let star = Color(light: 0xB47200FF, dark: 0xF2B33DFF)
         static let danger = Color(light: 0xD1343FFF, dark: 0xFF6B6BFF)
         static let scrim = Color(light: 0x18181B33, dark: 0x00000099)

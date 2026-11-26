@@ -211,13 +211,14 @@ struct TodoListScreen: View {
         .animation(DS.Motion.decelerate(reduceMotion: reduceMotion), value: state.errorMessage)
     }
 
-    /// Floating pill: `raised` + border + soft shadow; focus → `control` stroke, error →
-    /// `danger`. The round send button appears only when there is something to add.
+    /// Floating pill (`dsOverlaySurface`, no coloured frame). An error swaps `+` for the red
+    /// alert icon; the message shows above. The round send button appears only when there is
+    /// something to add.
     /// Its text starts on the row text keyline (pad + icon + stack = textKeyline − screenPad).
     private var composer: some View {
         HStack(spacing: DS.Layout.stack) {
-            DSIcon(.plus)
-                .foregroundStyle(DS.Colors.icon)
+            DSIcon(state.errorMessage == nil ? .plus : .circleAlert)
+                .foregroundStyle(state.errorMessage == nil ? DS.Colors.icon : DS.Colors.danger)
             TextField("Việc gì tiếp theo?", text: $viewModel.state.newTitle)
                 .font(DS.Typography.body)
                 .foregroundStyle(DS.Colors.text)
@@ -241,18 +242,12 @@ struct TodoListScreen: View {
         // With the button: its 32pt circle sits concentric in the pill (44pt hit area).
         .padding(.trailing, isComposerEmpty ? DS.Layout.screenPad : DS.Layout.tight)
         .frame(minHeight: DS.Layout.composer)
-        .dsOverlaySurface(in: Capsule(), stroke: composerStroke)
+        .dsOverlaySurface(in: Capsule())
         .animation(DS.Motion.pop(reduceMotion: reduceMotion), value: isComposerEmpty)
-        .animation(.easeOut(duration: DS.Motion.fast), value: composerFocused)
     }
 
     private var isComposerEmpty: Bool {
         state.newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private var composerStroke: Color? {
-        if state.errorMessage != nil { return DS.Colors.danger }
-        return composerFocused ? DS.Colors.control : nil
     }
 
     // MARK: - Transitions (Reduce Motion: fade only)
@@ -297,14 +292,11 @@ private struct TodoRow: View {
                 trailing
             }
             .frame(minHeight: DS.Layout.touchTarget)
-            // Editing: lifted like a focused floating field — `raised`, 1pt `control` ring
-            // (`danger` on error), soft shadow (desktop `ListRow` editing).
+            // Editing: lifted like a floating layer, no coloured frame (desktop `ListRow`
+            // editing); an error shows as the message below.
             .background {
                 if isEditing {
-                    Color.clear.dsOverlaySurface(
-                        in: RoundedRectangle(cornerRadius: DS.Radius.md),
-                        stroke: editError == nil ? DS.Colors.control : DS.Colors.danger
-                    )
+                    Color.clear.dsOverlaySurface(in: RoundedRectangle(cornerRadius: DS.Radius.md))
                 }
             }
             .animation(DS.Motion.pop(reduceMotion: reduceMotion), value: item.important)

@@ -10,7 +10,7 @@ use crate::theme::{TextRole, Theme, TypeScale as _, layout, radius};
 pub enum ButtonVariant {
     /// The one main action of a view: accent fill.
     Primary,
-    /// Bordered, for secondary actions next to a primary one.
+    /// Tonal (`selected` fill, no border), for secondary actions next to a primary one.
     Secondary,
     /// Text only, background on hover — toolbars, group actions, toasts.
     Ghost,
@@ -104,14 +104,8 @@ impl RenderOnce for Button {
             (ButtonVariant::Ghost, _) => (c.text_secondary, Tone::Icon),
             (ButtonVariant::Danger, _) => (c.danger, Tone::Danger),
         };
-        // A bordered button's 1px border sits inside it: subtract it from the padding.
-        let border = if self.variant == ButtonVariant::Secondary {
-            1.
-        } else {
-            0.
-        };
         let (pad, gap) = if self.full_width {
-            (layout::ROW_PAD - border, layout::GAP)
+            (layout::ROW_PAD, layout::GAP)
         } else {
             (pad, layout::STACK)
         };
@@ -147,11 +141,10 @@ impl RenderOnce for Button {
             .map(|el| match (self.variant, self.disabled) {
                 (ButtonVariant::Primary, true) => el.bg(c.hover),
                 (ButtonVariant::Primary, false) => el.bg(c.accent).hover(|s| s.opacity(0.92)),
+                // Darker than a disabled primary (`hover`), with strong text: never read as off.
                 (ButtonVariant::Secondary, d) => el
-                    .bg(c.surface)
-                    .border_1()
-                    .border_color(c.border)
-                    .when(!d, |el| el.hover(move |s| s.bg(c.hover))),
+                    .bg(c.selected)
+                    .when(!d, |el| el.hover(|s| s.opacity(0.85))),
                 (_, false) => el.hover(move |s| s.bg(c.hover).text_color(c.text)),
                 (_, true) => el,
             })

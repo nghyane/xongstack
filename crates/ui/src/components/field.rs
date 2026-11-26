@@ -3,8 +3,9 @@ use gpui_kit::component::v_flex;
 use gpui_kit::*;
 
 use super::{Icon, Label, Tone};
+use crate::IconName;
 use crate::theme::{
-    TextRole, Theme, TypeScale as _, focus_ring, layout, line,
+    TextRole, Theme, TypeScale as _, layout, line,
     motion::{self, Curve, Speed},
     radius,
 };
@@ -12,7 +13,6 @@ use crate::theme::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Variant {
     Inline,
-    Boxed,
     Filled,
 }
 
@@ -24,8 +24,12 @@ pub enum FieldState {
 }
 
 /// Text input on the list keylines. `filled`: a quiet line in the content flow (the
-/// composer). `boxed`: a bordered line inside a form. `inline`: just the text, for places
-/// that draw their own frame (renaming a row, the palette).
+/// composer). `inline`: just the text, for places that draw their own surface (renaming a
+/// row, the palette).
+///
+/// No frames: focus lifts the field (raised fill + the soft layer shadow, like the palette);
+/// an error keeps that look and swaps the leading icon for the red alert, with the message
+/// below. A coloured outline reads as a dated web form in this style.
 #[derive(IntoElement)]
 pub struct TextField {
     input: Entity<InputState>,
@@ -47,12 +51,9 @@ impl TextField {
             error: None,
         }
     }
-    /// A quiet filled line in the content flow (the composer); lifts with a ring on focus.
+    /// A quiet filled line in the content flow (the composer); lifts on focus.
     pub fn filled(input: &Entity<InputState>) -> Self {
         Self::with(input, Variant::Filled)
-    }
-    pub fn boxed(input: &Entity<InputState>) -> Self {
-        Self::with(input, Variant::Boxed)
     }
     pub fn inline(input: &Entity<InputState>) -> Self {
         Self::with(input, Variant::Inline)
@@ -100,11 +101,18 @@ impl RenderOnce for TextField {
         } else {
             self.state
         };
-        let leading = self.leading.map(IntoElement::into_any_element);
+        // An error shows at the field as a shape and a colour, not as a frame.
+        let leading = self
+            .leading
+            .map(|icon| match state {
+                FieldState::Error => Icon::new(IconName::CircleAlert).tone(Tone::Danger),
+                _ => icon,
+            })
+            .map(IntoElement::into_any_element);
         let field = match self.variant {
             Variant::Inline => return text.into_any_element(),
-            // No border at rest (fill only); focus/error lift it with a ring drawn by the
-            // shadow, so nothing shifts the keyline. The action sits concentric.
+            // Fill only at rest; focus and error lift it (raised + the soft layer shadow,
+            // which never shifts the keyline). The action sits concentric.
             Variant::Filled => {
                 let field = line(layout::ROW, leading)
                     .pr(px((layout::ROW - layout::CONTROL) / 2.))
@@ -113,30 +121,9 @@ impl RenderOnce for TextField {
                     .children(self.trailing);
                 match state {
                     FieldState::Idle => field.bg(c.hover),
-                    FieldState::Focused => field
-                        .bg(c.raised)
-                        .shadow(theme.overlay_shadow_with_ring(c.control)),
-                    FieldState::Error => field
-                        .bg(c.raised)
-                        .shadow(theme.overlay_shadow_with_ring(c.danger)),
-                }
-                .into_any_element()
-            }
-            // The 1px border sits inside the box: subtract it so text stays on the keyline.
-            Variant::Boxed => {
-                let field = line(layout::ROW, leading)
-                    .pl(px(layout::ROW_PAD - 1.))
-                    .pr(px((layout::ROW - 2. - layout::BUTTON_SM) / 2.))
-                    .bg(c.surface)
-                    .border_1()
-                    .border_color(c.border)
-                    .rounded(radius::MD)
-                    .child(text)
-                    .children(self.trailing);
-                match state {
-                    FieldState::Idle => field,
-                    FieldState::Focused => focus_ring(field, c.accent, c.focus_ring),
-                    FieldState::Error => focus_ring(field, c.danger, c.danger.opacity(0.25)),
+                    FieldState::Focused | FieldState::Error => {
+                        field.bg(c.raised).shadow(theme.overlay_shadow())
+                    }
                 }
                 .into_any_element()
             }

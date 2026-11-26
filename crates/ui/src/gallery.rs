@@ -147,7 +147,7 @@ impl Render for Gallery {
                     .child(Chip::new("g-chip-4", IconName::CircleCheck, "Đã xong")),
             ))
             .child(section(
-                "TextField: filled idle · focused · error · boxed",
+                "TextField: nghỉ · đang gõ · lỗi (không khung)",
                 v_flex()
                     .gap(px(16.))
                     .child(TextField::filled(&self.idle).leading(Icon::new(IconName::Plus)))
@@ -161,8 +161,7 @@ impl Render for Gallery {
                         TextField::filled(&self.error)
                             .leading(Icon::new(IconName::Plus))
                             .error(Some("Hãy nhập nội dung công việc.".into())),
-                    )
-                    .child(TextField::boxed(&self.idle).leading(Icon::new(IconName::Search))),
+                    ),
             ))
             .child(section(
                 "ListRow · GroupHeader",

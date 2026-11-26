@@ -6,8 +6,8 @@
 
 1. **Một cột.** Thanh trên, tiêu đề, bộ lọc, ô nhập, danh sách nằm trên **một** cột canh giữa (680), một mặt phẳng. Không sidebar cho 4 bộ lọc cố định: khung không được nặng hơn nội dung.
 2. **Gần nhau = liên quan.** Ô nhập ngay trên danh sách nó thêm vào; bộ lọc ngay dưới tiêu đề nó đổi; "Xoá hết" trên chính nhóm nó xoá.
-3. **Đơn sắc + một màu thương hiệu.** Tương tác dùng màu chữ (đen ở sáng, trắng ở tối): nút chính, vòng focus. Màu ngọc (trầm, không chói) chỉ ở khoảnh khắc "xong" (checkbox đã tick, tiến độ, ăn mừng). Màu khác chỉ mang nghĩa: sao = vàng, xoá/lỗi = đỏ.
-4. **Ít khung, nhiều khoảng thở.** Không ô có viền, không nút có viền trên màn hình chính, không kẻ dòng. Phân tầng bằng tông màu; lớp nổi có một vòng 1px + bóng mềm.
+3. **Đơn sắc + một màu thương hiệu.** Tương tác dùng màu chữ (đen ở sáng, trắng ở tối): nút chính, con trỏ nhập. Màu ngọc (trầm, không chói) chỉ ở khoảnh khắc "xong" (checkbox đã tick, tiến độ, ăn mừng). Màu khác chỉ mang nghĩa: sao = vàng, xoá/lỗi = đỏ.
+4. **Không khung, nhiều khoảng thở.** Không ô, nút hay trạng thái nào có viền màu: focus, đang sửa và lỗi cũng không. Phân tầng bằng tông màu; lớp nổi có một vòng 1px rất nhạt (không bao giờ đổi màu) + bóng mềm.
 5. **Bàn phím trước trên desktop, chạm trước trên mobile** — cùng cấu trúc (tiêu đề → chip → danh sách), khác chỗ đặt ô nhập (desktop: trên danh sách; mobile: đáy màn hình, trong tầm ngón cái).
 6. **Mọi trạng thái có hình:** hover, focus, đang chọn, đang sửa, lỗi, trống, đang rời đi.
 7. **Sáng và tối từ cùng một bộ vai trò**, theo hệ thống, đổi được lúc chạy.
@@ -67,7 +67,7 @@ Kiểm bằng mắt trên ảnh chụp (`tools/snap.py`): kẻ một đường d
 | `textSecondary` | #6B6B74 | #A1A1AA | phụ đề, nhãn sidebar, việc đã xong |
 | `textTertiary` | #8E8E97 | #71717A | placeholder, số đếm, gợi ý phím — không mang thông tin |
 | `icon` | #71717A | #8B8B94 | icon |
-| `control` | #82828B | #71717A | vòng checkbox, vòng focus (≥ 3:1) |
+| `control` | #82828B | #71717A | vòng checkbox, viền bánh tiến độ (≥ 3:1) |
 | `accent` | = `text` | = `text` | nút chính, nút gửi |
 | `onAccent` | #FFFFFF | #111113 | chữ/icon trên `accent` |
 | `done` / `onDone` | ngọc #2C7A5A / trắng | ngọc sáng #4FAE86 / #0B1A12 | checkbox đã tick, bánh tiến độ, ăn mừng |
@@ -107,7 +107,7 @@ Một bộ icon cho cả ba nền tảng, tuyển từ Lucide (ISC), cùng hình
 
 - Bo góc: `xs` 6 (phím), `sm` 8, `md` 10 (hàng, ô nhập, nút), `lg` 16 (bảng lệnh, tấm nội dung), `full` (chip, toast, nút gửi).
 - Hai tầng trên màn hình chính: **surface** (trang) → **raised** (vòng 1px + bóng mềm) cho thứ nổi hoặc đang focus. Chỉ tầng nổi có bóng.
-- Focus / đang sửa: vòng 1px đổi sang `control`; lỗi: `danger`. Không viền dày.
+- Focus / đang sửa: nổi lên (`raised` + bóng lớp nổi), không đổi màu vòng. Lỗi: icon đầu dòng thành ⓘ đỏ (`circle-alert`) + câu báo đỏ; không khung đỏ. — Khung màu 1px đọc như form web cũ trong phong cách này.
 
 ## Component
 
@@ -115,12 +115,12 @@ Một bộ icon cho cả ba nền tảng, tuyển từ Lucide (ISC), cùng hình
 |---|---|
 | `Label` | 7 vai trò chữ × tone (`Primary` `Secondary` `Tertiary` `Accent` `Danger` …) · gạch ngang · cắt chữ |
 | `Icon` | bộ xong (`IconName`, một cỡ/nét) · tone · `star_filled` · `pop` |
-| `Button` | `primary` (đen/trắng) · `secondary` · `ghost` · `danger` × `Sm`/`Md` · disabled · icon · phím · `full_width` (theo keyline) |
+| `Button` | `primary` (đen/trắng) · `secondary` (nền tông `selected`, không viền) · `ghost` · `danger` × `Sm`/`Md` · disabled · icon · phím · `full_width` (theo keyline) |
 | `IconButton` | ghost · `filled` (tròn, nút gửi) · tooltip |
 | `Kbd` | phím tắt, nền `hover`, không viền |
 | `SearchField` | nút mở tìm kiếm, trông như ô tìm (viên nang nền nhạt, kính lúp, gợi ý, phím tắt) |
 | `Checkbox` | mở (vòng 1.5 px `control`; hover: vòng `text` + ✓ mờ) · đã tick (`done` + ✓ đậm `onDone`) · animate · vùng bấm 28 px |
-| `TextField` | `filled` (ô nhập chính: nền nhạt, focus thì nổi lên) · `boxed` (form) · `inline` (sửa tên, bảng lệnh) × idle / focused / error |
+| `TextField` | `filled` (ô nhập chính: nền nhạt, focus thì nổi lên, lỗi thì icon ⓘ đỏ) · `inline` (sửa tên, bảng lệnh) × idle / focused / error |
 | `ListRow` | thường · hover · đang chọn · đang sửa · đã xong · enter/leave · menu chuột phải |
 | `GroupHeader` | mở · thu gọn · hành động bên phải |
 | `Chip` | bộ lọc: icon · nhãn · số (ẩn khi 0) · đang chọn |

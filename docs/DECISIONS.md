@@ -40,7 +40,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 
 - **Minimal đơn sắc.** — Bản có accent xanh, ô nhập có viền, thanh tiến độ, icon danh sách nhiều màu, công tắc theme 3 nút bị đánh giá "quá cũ so với minimal 2026". Nay: tương tác dùng màu chữ (đen/trắng); màu chỉ mang nghĩa (sao vàng, lỗi đỏ).
 - **Sáng và tối từ cùng vai trò**, theo hệ thống, đổi được lúc chạy.
-- **Ít khung**: tấm nội dung không viền (vòng 1px bằng bóng), không ô/nút có viền trên màn hình chính, Kbd là nền mờ không viền.
+- **Không khung, kể cả khi focus, đang sửa hay lỗi.** Focus/đang sửa = nổi lên (`raised` + bóng lớp nổi, vòng 1px nhạt không đổi màu); lỗi = icon ⓘ đỏ ở đầu ô + câu báo. Nút phụ là nền tông, không viền; bỏ ô `boxed`. Kbd là nền mờ không viền. — Ô đang gõ, hàng đang sửa từng có khung xám `control`, lỗi có khung đỏ: người dùng nhận xét "border không hợp style này"; cùng lúc bảng lệnh (cũng là lớp nổi) chỉ có bóng mềm và trông đúng.
 - **Chiều sâu bằng tông màu**: canvas → surface → raised. **Bóng chỉ cho lớp nổi** (ô nhập nổi, toast, bảng lệnh, menu, hàng đang sửa).
 - **Ô nhập nền nhạt, focus thì nổi lên** (desktop, ngay trên danh sách — xem Bố cục); mobile là viên nang nổi ở đáy (tầm ngón cái). Cùng keyline với danh sách.
 - **Tiến độ là bánh tròn nhỏ, không phải cung tròn.** — Cung 25% trông như biểu tượng đang tải.
@@ -71,7 +71,7 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 ## Hình học
 
 - **Mọi dòng dựng bằng `line()`**: `[10][cột icon 20][12] chữ… [10]` → chữ luôn ở 42 từ mép cột; icon/checkbox/chevron/`+` chung tâm. Tiêu đề trang thẳng mép checkbox.
-- **Viền của lớp nổi vẽ bằng bóng (vòng 1px)**, không phải border → không đẩy chữ lệch keyline. Nơi buộc phải có border (ô `boxed`, nút `secondary`) thì trừ 1px vào padding.
+- **Vòng nhạt của lớp nổi vẽ bằng bóng (1px)**, không phải border → không đẩy chữ lệch keyline.
 - **Control trong capsule/ô nhập đặt đồng tâm** (cách đều mọi phía).
 - **Widget ngoài (gpui-component `Input`) tự đệm chữ → triệt tiêu ở component** (`.px(0)`), keyline do `line()` quyết định.
 

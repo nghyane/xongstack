@@ -120,7 +120,7 @@ impl RenderOnce for ListRow {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let theme = Theme::of(cx);
         let c = theme.colors;
-        let ring_shadow = theme.overlay_shadow_with_ring(c.control);
+        let lifted = theme.overlay_shadow();
         let id = self.id;
         let editing = self.editor.is_some();
 
@@ -168,8 +168,8 @@ impl RenderOnce for ListRow {
         .rounded(radius::MD)
         .map(|el| {
             if editing {
-                // Same language as a focused floating field: lifted, 1px control ring.
-                el.bg(c.raised).shadow(ring_shadow.clone())
+                // Same language as a focused field: lifted, no frame.
+                el.bg(c.raised).shadow(lifted.clone())
             } else if self.selected {
                 el.bg(c.selected)
             } else {

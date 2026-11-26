@@ -116,15 +116,16 @@ extension DS.Motion {
 
 extension View {
     /// Floating layer (composer pill, toast, menus, the row being renamed): `raised` fill +
-    /// 1pt stroke + soft shadow. `stroke` replaces the `border` colour (focus: `control`,
-    /// error: `danger`). The only modifier that casts a shadow.
-    func dsOverlaySurface<S: InsettableShape>(in shape: S, stroke: Color? = nil) -> some View {
+    /// a faint 1pt `border` ring + soft shadow. The ring never changes colour: focus and
+    /// errors do not frame things (an error shows as the alert icon + its message). The only
+    /// modifier that casts a shadow.
+    func dsOverlaySurface<S: InsettableShape>(in shape: S) -> some View {
         background {
             shape.fill(DS.Colors.raised)
                 .shadow(color: DS.Shadow.ambient, radius: 16, y: 12)
                 .shadow(color: DS.Shadow.contact, radius: 2, y: 2)
         }
-        .overlay { shape.strokeBorder(stroke ?? DS.Colors.border, lineWidth: 1) }
+        .overlay { shape.strokeBorder(DS.Colors.border, lineWidth: 1) }
     }
 }
 
@@ -139,6 +140,7 @@ enum DSIconName: String, CaseIterable {
     case starFilled = "star-filled"
     case starOff = "star-off"
     case circleCheck = "circle-check"
+    case circleAlert = "circle-alert"
     case check
     case checkBold = "check-bold"
     case trash, plus, search, moon, sun, monitor
