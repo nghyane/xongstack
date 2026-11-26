@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import AppCoreFFI
 
 /// Wraps the Rust `TodoService` (uniffi). Keeps a Swift mirror of the list by
 /// applying `TodoListUpdate` diffs, and maps FFI errors to `TodoServiceProxyError`.
@@ -11,6 +12,7 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
     private var lastRemoval: TodoRemoval?
 
     let itemsPublisher = CurrentValueSubject<[TodoItem], Never>([])
+    let openFailed: Bool
 
     /// Opens the list saved at `fileURL` (Application Support by default). An unreadable
     /// file is left untouched and this launch runs in memory, so nothing is overwritten.
@@ -21,7 +23,7 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
             return TodoServiceProxy(service: try TodoService.open(path: fileURL.path))
         } catch {
             print("TodoServiceProxy: cannot open \(fileURL.path): \(error)")
-            return TodoServiceProxy(service: TodoService())
+            return TodoServiceProxy(service: TodoService(), openFailed: true)
         }
     }
 
@@ -29,8 +31,9 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
         URL.applicationSupportDirectory.appending(path: "todos.json")
     }
 
-    init(service: TodoService = TodoService()) {
+    init(service: TodoService = TodoService(), openFailed: Bool = false) {
         self.service = service
+        self.openFailed = openFailed
         listHandle = service.subscribe(listener: SDKListener.onMainActor { [weak self] updates in
             guard let self else { return }
             var items = itemsPublisher.value
@@ -59,20 +62,22 @@ final class TodoServiceProxy: TodoServiceProxyProtocol {
         Result { lastRemoval = try service.remove(id: id) }.mapError(TodoServiceProxyError.init)
     }
 
-    /// A failed save removes nothing (the core saves before it changes the list), so 0 is accurate.
-    func clearCompleted() -> Int {
-        guard let removal = try? service.clearCompleted() else { return 0 }
-        lastRemoval = removal
-        return Int(removal.count())
+    func clearCompleted() -> Result<Int, TodoServiceProxyError> {
+        Result {
+            let removal = try service.clearCompleted()
+            lastRemoval = removal
+            return Int(removal.count())
+        }.mapError(TodoServiceProxyError.init)
     }
 
-    func undoLastRemoval() {
-        guard let removal = lastRemoval else { return }
+    func undoLastRemoval() -> Result<Void, TodoServiceProxyError> {
+        guard let removal = lastRemoval else { return .success(()) }
         // Rows come back through the diff stream. If saving fails the token is kept,
         // so Undo can be tried again.
-        if (try? service.restore(removal: removal)) != nil {
+        return Result {
+            try service.restore(removal: removal)
             lastRemoval = nil
-        }
+        }.mapError(TodoServiceProxyError.init)
     }
 
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError> {

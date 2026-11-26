@@ -39,11 +39,12 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxDefaults
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -326,7 +327,10 @@ private fun SwipeRow(todo: Todo, state: TodoListState, modifier: Modifier = Modi
     val sink by rememberUpdatedState(state.eventSink)
     val editing = state.editingId == todo.id
     val scope = rememberCoroutineScope()
-    val dismiss = rememberSwipeToDismissBoxState()
+    // Not saveable on purpose: LazyColumn restores saved state by item key, so a deleted row
+    // brought back by Undo would come back "dismissed" and delete itself again.
+    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
+    val dismiss = remember(todo.id) { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
     // Stable: SwipeToDismissBox re-runs onDismiss when the lambda changes while dismissed.
     val onDismiss: (SwipeToDismissBoxValue) -> Unit = remember(todo.id, dismiss) {
         { direction ->
@@ -335,7 +339,11 @@ private fun SwipeRow(todo: Todo, state: TodoListState, modifier: Modifier = Modi
                     sink(TodoListEvent.ToggleImportant(todo.id))
                     scope.launch { dismiss.reset() } // not a dismissal: bring the row back
                 }
-                SwipeToDismissBoxValue.EndToStart -> sink(TodoListEvent.Remove(todo.id))
+                SwipeToDismissBoxValue.EndToStart -> {
+                    sink(TodoListEvent.Remove(todo.id))
+                    // Deleted: the row leaves the list. Not deleted (save failed): it comes back.
+                    scope.launch { dismiss.reset() }
+                }
                 SwipeToDismissBoxValue.Settled -> Unit
             }
         }

@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import AppCoreFFI
 
 /// App-facing todo API. Views and view models only ever see this protocol,
 /// never the generated `TodoService` (so they can be tested/previewed without Rust).
@@ -7,6 +8,8 @@ import Foundation
 protocol TodoServiceProxyProtocol: AnyObject {
     /// Current list; emits the full list after every batch of Rust diffs.
     var itemsPublisher: CurrentValueSubject<[TodoItem], Never> { get }
+    /// The saved list could not be read at launch (left untouched): this session is not saved.
+    var openFailed: Bool { get }
 
     func add(title: String) -> Result<TodoItem, TodoServiceProxyError>
     func toggle(id: UInt64) -> Result<TodoItem, TodoServiceProxyError>
@@ -16,9 +19,10 @@ protocol TodoServiceProxyProtocol: AnyObject {
     /// Removes an item; the proxy keeps an undo token for `undoLastRemoval()`.
     func remove(id: UInt64) -> Result<Void, TodoServiceProxyError>
     /// Removes finished items and returns how many were removed (undoable).
-    func clearCompleted() -> Int
-    /// Restores what the last `remove` / `clearCompleted` took out. No-op if nothing to undo.
-    func undoLastRemoval()
+    func clearCompleted() -> Result<Int, TodoServiceProxyError>
+    /// Restores what the last `remove` / `clearCompleted` took out; success if there was
+    /// nothing to undo. On failure the token is kept, so Undo can be tried again.
+    func undoLastRemoval() -> Result<Void, TodoServiceProxyError>
     func importSamples(count: Int) async -> Result<Int, TodoServiceProxyError>
 }
 
@@ -41,4 +45,4 @@ enum TodoServiceProxyError: Error, Equatable {
     }
 }
 
-extension TodoItem: Identifiable {}
+extension TodoItem: @retroactive Identifiable {}

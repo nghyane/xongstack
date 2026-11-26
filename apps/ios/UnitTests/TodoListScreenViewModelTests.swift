@@ -1,5 +1,6 @@
 import Testing
 @testable import TodoApp
+import AppCoreFFI
 
 @MainActor
 struct TodoListScreenViewModelTests {
@@ -46,12 +47,50 @@ struct TodoListScreenViewModelTests {
         #expect(viewModel.state.toast == nil)
     }
 
-    @Test func completedItemsAreGroupedAfterSettling() {
+    @Test func completedItemsAreGroupedAfterSettling() async throws {
         let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock.preview)
         viewModel.send(.toggle(id: 3))
         #expect(viewModel.state.openItems.contains { $0.id == 3 }) // still settling in place
-        viewModel.state.settling.removeAll()
+        try await Task.sleep(for: TodoListScreenViewModel.settleDelay + .milliseconds(300))
         #expect(viewModel.state.completedItems.map(\.id).contains(3))
+    }
+
+    // MARK: - Saving fails
+
+    @Test func aFailedSaveSaysSoAndChangesNothing() {
+        let mock = TodoServiceProxyMock.preview
+        let viewModel = TodoListScreenViewModel(todoService: mock)
+        let before = viewModel.state.items
+        mock.failSaves = true
+        for action: TodoListScreenViewAction in [.toggle(id: 3), .toggleImportant(id: 3), .remove(id: 3), .clearCompleted] {
+            viewModel.state.toast = nil
+            viewModel.send(action)
+            #expect(viewModel.state.toast?.message == TodoListScreenViewModel.storageError)
+            #expect(viewModel.state.toast?.problem == true)
+            #expect(viewModel.state.toast?.canUndo == false)
+        }
+        #expect(viewModel.state.items == before)
+    }
+
+    @Test func aFailedUndoKeepsUndoOnScreen() {
+        let mock = TodoServiceProxyMock.preview
+        let viewModel = TodoListScreenViewModel(todoService: mock)
+        viewModel.send(.remove(id: 3))
+        mock.failSaves = true
+        viewModel.send(.undo)
+        #expect(viewModel.state.toast?.canUndo == true)
+        #expect(viewModel.state.toast?.problem == true)
+        mock.failSaves = false
+        viewModel.send(.undo)
+        #expect(viewModel.state.items.contains { $0.id == 3 })
+        #expect(viewModel.state.toast == nil)
+    }
+
+    @Test func aFileThatCouldNotBeOpenedIsSaidOnceAndStays() {
+        let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock(openFailed: true))
+        #expect(viewModel.state.toast?.message == TodoListScreenViewModel.openError)
+        #expect(viewModel.state.toast?.sticky == true)
+        #expect(TodoListScreenViewModel(todoService: TodoServiceProxyMock()).state.toast == nil)
     }
 
     @Test func typingClearsError() {
@@ -118,6 +157,18 @@ struct TodoListScreenViewModelTests {
 
         viewModel.editingTitleChanged()
         #expect(viewModel.state.editError == nil)
+        #expect(title(of: 3, in: viewModel) == "Hoàn thiện giao diện iOS")
+    }
+
+    @Test func tappingAwayFromARejectedTitleDropsIt() {
+        let viewModel = TodoListScreenViewModel(todoService: TodoServiceProxyMock.preview)
+        viewModel.send(.beginRename(id: 3))
+        viewModel.state.editingTitle = "   "
+        viewModel.send(.commitRename)
+        viewModel.send(.endRename(id: 3)) // the blur caused by Return: ignored
+        #expect(viewModel.state.editingID == 3)
+        viewModel.send(.endRename(id: 3)) // a real blur later: the invalid draft goes
+        #expect(viewModel.state.editingID == nil)
         #expect(title(of: 3, in: viewModel) == "Hoàn thiện giao diện iOS")
     }
 

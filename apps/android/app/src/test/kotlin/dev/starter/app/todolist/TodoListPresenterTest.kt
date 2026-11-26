@@ -235,4 +235,47 @@ class TodoListPresenterTest {
             assertFalse("nothing was ever done", expectMostRecentItem().celebrates)
         }
     }
+
+    @Test
+    fun `a change that was not saved says so, in words a person reads`() = runTest {
+        val repo = FakeTodoRepository()
+        val a = repo.add("a").getOrThrow()
+        repo.failSaves = true
+        val presenter = TodoListPresenter(repo)
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            awaitItem().eventSink(TodoListEvent.Toggle(a.id))
+            val state = expectMostRecentItem()
+            assertEquals(TodoListPresenter.STORAGE_ERROR, state.toast?.message)
+            assertFalse(state.toast!!.canUndo)
+            assertFalse(state.items.single().done)
+        }
+    }
+
+    @Test
+    fun `a failed undo keeps Undo on screen`() = runTest {
+        val repo = FakeTodoRepository()
+        val a = repo.add("a").getOrThrow()
+        val presenter = TodoListPresenter(repo)
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            awaitItem().eventSink(TodoListEvent.Remove(a.id))
+            repo.failSaves = true
+            expectMostRecentItem().eventSink(TodoListEvent.Undo)
+            val state = expectMostRecentItem()
+            assertEquals(true, state.toast?.canUndo)
+            assertEquals(TodoListPresenter.STORAGE_ERROR, state.toast?.message)
+            repo.failSaves = false
+            state.eventSink(TodoListEvent.Undo)
+            assertEquals(listOf("a"), expectMostRecentItem().items.map { it.title })
+        }
+    }
+
+    @Test
+    fun `an unreadable saved list is announced and the notice stays`() = runTest {
+        val presenter = TodoListPresenter(FakeTodoRepository(openFailed = true))
+        moleculeFlow(RecompositionMode.Immediate) { presenter.present() }.test {
+            val toast = expectMostRecentItem().toast
+            assertEquals(TodoListPresenter.OPEN_ERROR, toast?.message)
+            assertEquals(true, toast?.sticky)
+        }
+    }
 }

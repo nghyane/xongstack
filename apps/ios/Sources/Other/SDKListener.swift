@@ -1,4 +1,5 @@
 import Foundation
+import AppCoreFFI
 
 /// Generic bridge from uniffi callback interfaces to Swift concurrency
 /// (pattern from Element X `SDKListener.swift`).

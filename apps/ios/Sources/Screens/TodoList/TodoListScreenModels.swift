@@ -1,4 +1,5 @@
 import Foundation
+import AppCoreFFI
 
 /// Smart lists from spec/screens/todo-list.md (pure UI, no core change).
 enum TodoFilter: CaseIterable, Hashable {
@@ -50,7 +51,12 @@ enum TodoFilter: CaseIterable, Hashable {
 struct TodoToast: Equatable, Identifiable {
     let id = UUID()
     let message: String
+    /// Offers "Hoàn tác".
     let canUndo: Bool
+    /// Something went wrong: the alert icon, not the trash icon.
+    var problem = false
+    /// Stays until another toast replaces it (nothing is being saved).
+    var sticky = false
 }
 
 /// Everything the view renders. Derived from the proxy; never edited by the view

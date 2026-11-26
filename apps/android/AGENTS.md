@@ -1,10 +1,12 @@
 # Android (Compose) — quy tắc (rút gọn từ Element X Android)
 
 - Module `core`: chứa binding sinh ra + `jniLibs` + **lớp bọc duy nhất** chạm vào `dev.starter.core.*` sinh ra (vd. `RustTodoRepository`). App chỉ thấy interface (`TodoRepository`) và model Kotlin (`Todo`).
-  - Gọi FFI trong `withContext(io)` + bắt lỗi → `Result`.
-  - Listener → `callbackFlow { ... awaitClose { handle.cancel(); handle.destroy() } }`.
+  - Thay đổi là lời gọi FFI đồng bộ trên luồng gọi (mỗi lần lưu một file JSON nhỏ) + bắt lỗi → `Result` (`TodoFailure.Storage` khi lưu lỗi; không nuốt `CancellationException`). Hàm `async` của uniffi tự treo, không cần `withContext`. Luồng diff thu trên `ioDispatcher`.
+  - Listener: `subscribe` ngay trong constructor (luồng tạo, không trong coroutine) → `Channel` → coroutine áp diff vào `StateFlow`; `close()` huỷ `TaskHandle` rồi `destroy()` service (file được nhả ngay).
   - Gọi `destroy()`/`close()` cho object FFI sống lâu.
 - Màn hình `app/.../<feature>/`: `<X>State.kt` (State + Event), `<X>Presenter.kt` (`@Composable fun present(): State`), `<X>View.kt` (stateless, nhận `state`, chỉ ghép component).
+  - Lỗi: Presenter xử lý mọi `onFailure`. Lưu lỗi → toast cảnh báo `STORAGE_ERROR`; hoàn tác lỗi giữ Hoàn tác; không mở được file → toast `sticky` `OPEN_ERROR`. Không hiện chữ kỹ thuật. Fake: `failSaves = true`.
+  - State giao diện sống qua xoay màn hình bằng `rememberSaveable`; trạng thái vuốt thì không (xem DECISIONS).
 
 ## Design system (`app/.../designsystem/`, theo `docs/DESIGN.md` + `docs/BRAND.md`)
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppCoreFFI
 
 /// Behaviour: spec/screens/todo-list.md · Style: docs/DESIGN.md (Mobile column) via `DS`.
 /// Same structure and copy as the desktop reference (apps/desktop/src/todo/view.rs):
@@ -186,7 +187,7 @@ struct TodoListScreen: View {
             if let toast = state.toast {
                 DSToast(
                     message: toast.message,
-                    icon: .trash,
+                    icon: toast.problem ? .circleAlert : .trash,
                     actionTitle: toast.canUndo ? "Hoàn tác" : nil,
                     action: { viewModel.send(.undo) }
                 )

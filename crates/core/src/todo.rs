@@ -194,6 +194,9 @@ impl TodoStore {
         let mut inner = self.inner.lock().unwrap();
         let index = inner.index_of(id)?;
         let mut todo = inner.items[index].clone();
+        if todo.title == title {
+            return Ok(todo); // nothing to save (leaving the editor unchanged is common)
+        }
         todo.title = title.to_owned();
         inner.update(|list| {
             list.set(index, todo.clone());
@@ -492,6 +495,15 @@ mod tests {
         store.restore(&removal).unwrap();
         let batch = stream.next().await.unwrap();
         assert_eq!(batch.len(), 20);
+    }
+
+    #[test]
+    fn renaming_to_the_same_title_saves_nothing() {
+        let storage = Shared::default();
+        let store = TodoStore::open(storage.clone()).unwrap();
+        let a = store.add("a").unwrap();
+        *storage.fail.lock().unwrap() = true; // any save would now fail
+        assert_eq!(store.rename(a.id, " a ").unwrap().title, "a");
     }
 
     #[test]

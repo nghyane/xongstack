@@ -10,6 +10,11 @@ import dev.starter.core.todo.openService
 class TodoApplication : Application() {
     val todoRepository: TodoRepository by lazy {
         val path = filesDir.resolve("todos.json").path
-        RustTodoRepository(openService(path) { Log.e("TodoApplication", "Cannot open $path", it) })
+        var openFailed = false
+        val service = openService(path) {
+            openFailed = true
+            Log.e("TodoApplication", "Cannot open $path", it)
+        }
+        RustTodoRepository(service, openFailed = openFailed)
     }
 }

@@ -120,8 +120,9 @@ extension DS {
 }
 
 extension Color {
-    /// 0xRRGGBBAA for light and dark appearance.
-    init(light: UInt32, dark: UInt32) {
+    /// 0xRRGGBBAA for light and dark appearance. `nonisolated`: UIKit calls the provider on
+    /// whichever thread resolves traits, not only the main actor.
+    nonisolated init(light: UInt32, dark: UInt32) {
         self.init(UIColor { traits in
             UIColor(rgba: traits.userInterfaceStyle == .dark ? dark : light)
         })
@@ -129,7 +130,7 @@ extension Color {
 }
 
 extension UIColor {
-    convenience init(rgba: UInt32) {
+    nonisolated convenience init(rgba: UInt32) {
         self.init(
             red: CGFloat((rgba >> 24) & 0xFF) / 255,
             green: CGFloat((rgba >> 16) & 0xFF) / 255,

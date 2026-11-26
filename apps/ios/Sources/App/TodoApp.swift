@@ -3,9 +3,9 @@ import UIKit
 
 @main
 struct TodoApp: App {
-    // The real Rust-backed service, saved in Application Support.
-    // Previews/tests use `TodoServiceProxyMock` instead.
-    private let todoService: TodoServiceProxyProtocol = TodoServiceProxy.persistent()
+    // The real Rust-backed service, saved in Application Support; the view model lives as long
+    // as the app (not rebuilt with `body`). Previews/tests use `TodoServiceProxyMock` instead.
+    @State private var viewModel = TodoListScreenViewModel(todoService: TodoServiceProxy.persistent())
 
     init() {
         Self.styleNavigationTitles()
@@ -14,7 +14,7 @@ struct TodoApp: App {
     var body: some Scene {
         WindowGroup {
             NavigationStack {
-                TodoListScreen(viewModel: TodoListScreenViewModel(todoService: todoService))
+                TodoListScreen(viewModel: viewModel)
             }
             .tint(DS.Colors.accent)
             .environment(\.locale, Locale(identifier: "vi_VN")) // UI copy is Vietnamese (spec)

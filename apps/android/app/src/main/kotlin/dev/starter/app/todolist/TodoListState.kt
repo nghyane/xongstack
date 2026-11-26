@@ -32,7 +32,8 @@ enum class TodoFilter(val title: String) {
         }
 }
 
-data class TodoToast(val id: Long, val message: String, val canUndo: Boolean)
+/** [canUndo]: offers "Hoàn tác". [sticky]: stays until replaced (nothing is being saved). */
+data class TodoToast(val id: Long, val message: String, val canUndo: Boolean, val sticky: Boolean = false)
 
 /** Everything the view renders. Immutable; produced by [TodoListPresenter.present]. */
 data class TodoListState(

@@ -11,12 +11,26 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor   # like Element X: UI code is MainActor by default
     SWIFT_STRICT_CONCURRENCY: complete
 targets:
+  # The uniffi bindings in their own module: Rust calls this code from its own threads, so it
+  # must not take the app's MainActor default isolation (Element X: MatrixRustSDK package).
+  AppCoreFFI:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Generated/AppCoreFFI.swift        # uniffi bindings (scripts/gen-bindings.sh)
+    settings:
+      base:
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_STRICT_CONCURRENCY: minimal
+        GENERATE_INFOPLIST_FILE: YES              # bundle id: bundleIdPrefix + target name
+    dependencies:
+      - framework: Frameworks/AppCoreFFIFFI.xcframework  # scripts/build-ios.sh
+        embed: false
   TodoApp:
     type: application
     platform: iOS
     sources:
       - Sources
-      - path: Generated/AppCoreFFI.swift        # uniffi bindings (scripts/gen-bindings.sh)
       # Bundle resources: Be Vietnam Pro (display text only, SIL OFL; copied from
       # design/fonts/BeVietnamPro) and Assets.xcassets: AppIcon (see AGENTS.md) and
       # Icons/ (xong icon set, same shapes as desktop and Android).
@@ -28,8 +42,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.starter.app
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
-      - framework: Frameworks/AppCoreFFIFFI.xcframework  # scripts/build-ios.sh
-        embed: false
+      - target: AppCoreFFI
     info:
       path: Sources/App/Info.plist
       properties:

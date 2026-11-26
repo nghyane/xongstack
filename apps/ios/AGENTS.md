@@ -2,6 +2,7 @@
 
 - Project sinh bằng XcodeGen từ `project.yml`; không sửa `.xcodeproj`.
 - Swift 6, mặc định `@MainActor`. Không dùng `@unchecked Sendable` trong code viết tay.
+- Binding uniffi (`Generated/AppCoreFFI.swift`) là target framework riêng `AppCoreFFI`, `nonisolated` (Rust gọi callback từ luồng của nó); file nào cần `TodoItem` thì `import AppCoreFFI`.
 - **Không import/không dùng type sinh từ uniffi trong View/ViewModel** ngoài các record đơn giản (`TodoItem`). Mọi lời gọi Rust đi qua proxy:
   - `Services/<Feature>/<X>ServiceProxyProtocol.swift` (protocol) + `<X>ServiceProxy.swift` (thật) + `Mocks/<X>ServiceProxyMock.swift`.
   - Trả `Result<T, <X>ProxyError>`, map lỗi FFI sang lỗi app.
@@ -21,5 +22,6 @@
   - `DSBrandMark` (chấm xong) trùng hình checkbox đã tick → trong app chỉ dùng ở empty state ăn mừng (màu `done`); không đặt cạnh tên app. AppIcon = `design/brand/app-icon-ios-1024.png`. Tên trong app = chữ "xong".
   - Icon app: `Resources/Assets.xcassets/AppIcon` = `design/brand/app-icon-ios-1024.png` (bản `app-icon-1024.png` đổ nền đặc, bỏ alpha; iOS tự bo góc). Tên hiển thị: `CFBundleDisplayName: xong`.
 - Thao tác phá huỷ: proxy giữ token hoàn tác (`undoLastRemoval()`); ViewModel hiện toast 5s.
+- Lỗi: mọi thao tác trả `Result`; ViewModel không bỏ qua `.failure`. Lưu lỗi → toast `problem` (icon cảnh báo) với `storageError`; hoàn tác lỗi giữ nút Hoàn tác; không mở được file → toast `sticky`. Không hiện chữ kỹ thuật (`.unknown`). Mock: `failSaves = true` để test.
 - Mỗi màn hình có `#Preview` (có dữ liệu + trống) × (sáng + tối) dùng mock.
 - Test: Swift Testing trong `UnitTests/`, dùng mock proxy (không cần Rust).

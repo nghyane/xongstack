@@ -9,6 +9,8 @@ sealed interface TodoFailure {
     data object EmptyTitle : TodoFailure
     data class TitleTooLong(val max: Int) : TodoFailure
     data object NotFound : TodoFailure
+    /** Saving or loading failed; nothing changed. [reason] is for logs, not for the user. */
+    data class Storage(val reason: String) : TodoFailure
     data class Unknown(val cause: Throwable) : TodoFailure
 }
 
@@ -21,6 +23,9 @@ class TodoException(val failure: TodoFailure) : Exception(failure.toString())
 interface TodoRepository {
     val items: StateFlow<List<Todo>>
 
+    /** The saved list could not be read at launch (left untouched): this session is not saved. */
+    val openFailed: Boolean get() = false
+
     fun add(title: String): Result<Todo>
     fun toggle(id: Long): Result<Todo>
     fun toggleImportant(id: Long): Result<Todo>
@@ -29,9 +34,12 @@ interface TodoRepository {
     /** Removes an item; the repository keeps an undo token for [undoLastRemoval]. */
     fun remove(id: Long): Result<Unit>
     /** Removes finished items, returns how many were removed (undoable). */
-    fun clearCompleted(): Int
-    /** Restores what the last [remove] / [clearCompleted] took out. No-op if nothing to undo. */
-    fun undoLastRemoval()
+    fun clearCompleted(): Result<Int>
+    /**
+     * Restores what the last [remove] / [clearCompleted] took out; success if there was nothing
+     * to undo. On failure the token is kept, so Undo can be tried again.
+     */
+    fun undoLastRemoval(): Result<Unit>
     suspend fun importSamples(count: Int): Result<Int>
 
     /** Releases native resources. Call when the owning scope ends. */

@@ -13,37 +13,45 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.buffer
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Wraps the Rust `TodoService` (Element X: `RustMatrixClient`).
  * - Pass `TodoService.open(path)` to keep the list between launches (see [openService]);
  *   the default in-memory service is for tests and previews.
- * - FFI calls run on [ioDispatcher] and are wrapped in [Result].
- * - Rust listener -> [callbackFlow] -> diffs applied to a [StateFlow].
- * - [close] cancels subscriptions and destroys the native object.
+ * - The diff stream is collected on [ioDispatcher]. Mutations are synchronous FFI calls on the
+ *   caller's thread (each saves a small JSON file) and return [Result].
+ * - Rust listener -> [Channel] -> diffs applied to a [StateFlow] on [ioDispatcher].
+ * - [close] cancels the subscription and destroys the native object, which frees the saved
+ *   file at once (it can be reopened right after).
  */
 class RustTodoRepository(
     private val service: TodoService = TodoService(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    override val openFailed: Boolean = false,
 ) : TodoRepository {
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private var lastRemoval: TodoRemoval? = null
     private val _items = MutableStateFlow<List<Todo>>(emptyList())
     override val items: StateFlow<List<Todo>> = _items.asStateFlow()
+    private val updates = Channel<List<TodoListUpdate>>(Channel.UNLIMITED)
+
+    // Subscribed here, on the constructing thread, not inside a coroutine: a native call still
+    // running on another thread delays `destroy()`, and with it the release of the file lock.
+    private val subscription: TaskHandle = service.subscribe(object : TodoListListener {
+        override fun onUpdate(updates: List<TodoListUpdate>) {
+            this@RustTodoRepository.updates.trySend(updates)
+        }
+    })
 
     init {
         scope.launch {
             var mirror = emptyList<TodoItem>()
-            service.updatesFlow().collect { batch ->
+            for (batch in updates) {
                 mirror = batch.fold(mirror) { acc, update -> acc.applyUpdate(update) }
                 _items.value = mirror.map { it.toTodo() }
             }
@@ -55,15 +63,14 @@ class RustTodoRepository(
     override fun toggleImportant(id: Long) = catching { service.toggleImportant(id.toULong()).toTodo() }
     override fun rename(id: Long, title: String) = catching { service.rename(id.toULong(), title).toTodo() }
     override fun remove(id: Long) = catching { keep(service.remove(id.toULong())) }
-    /** A failed save removes nothing (the core saves before it changes the list), so 0 is accurate. */
-    override fun clearCompleted(): Int =
-        catching { service.clearCompleted() }.map { keep(it); it.count().toInt() }.getOrDefault(0)
+    override fun clearCompleted(): Result<Int> =
+        catching { service.clearCompleted() }.map { keep(it); it.count().toInt() }
 
-    override fun undoLastRemoval() {
-        val removal = lastRemoval ?: return
+    override fun undoLastRemoval(): Result<Unit> {
+        val removal = lastRemoval ?: return Result.success(Unit)
         // Rows come back through the diff stream. If saving fails the token is kept,
         // so Undo can be tried again.
-        catching { service.restore(removal) }.onSuccess {
+        return catching { service.restore(removal) }.onSuccess {
             lastRemoval = null
             removal.destroy()
         }
@@ -75,11 +82,14 @@ class RustTodoRepository(
         lastRemoval = removal
     }
 
-    override suspend fun importSamples(count: Int): Result<Int> = withContext(ioDispatcher) {
+    // A uniffi async call: it suspends without blocking, so no dispatcher switch is needed.
+    override suspend fun importSamples(count: Int): Result<Int> =
         catching { service.importSamples(count.toUInt()).toInt() }
-    }
 
     override fun close() {
+        subscription.cancel()
+        subscription.destroy()
+        updates.close()
         lastRemoval?.destroy()
         scope.cancel()
         service.destroy()
@@ -88,25 +98,14 @@ class RustTodoRepository(
     private inline fun <T> catching(block: () -> T): Result<T> =
         try {
             Result.success(block())
+        } catch (e: CancellationException) {
+            throw e // never swallow coroutine cancellation
         } catch (e: TodoServiceException) {
             Result.failure(TodoException(e.toFailure()))
         } catch (e: Exception) {
             Result.failure(TodoException(TodoFailure.Unknown(e)))
         }
 }
-
-/** Rust listener -> Flow. The TaskHandle is cancelled and destroyed when collection stops. */
-internal fun TodoService.updatesFlow(): Flow<List<TodoListUpdate>> = callbackFlow {
-    val handle: TaskHandle = subscribe(object : TodoListListener {
-        override fun onUpdate(updates: List<TodoListUpdate>) {
-            trySend(updates)
-        }
-    })
-    awaitClose {
-        handle.cancel()
-        handle.destroy()
-    }
-}.buffer(Channel.UNLIMITED)
 
 /** Applies one Rust `VectorDiff` (mirrored as [TodoListUpdate]). */
 internal fun List<TodoItem>.applyUpdate(update: TodoListUpdate): List<TodoItem> = when (update) {
@@ -142,5 +141,5 @@ internal fun TodoServiceException.toFailure(): TodoFailure = when (this) {
     is TodoServiceException.EmptyTitle -> TodoFailure.EmptyTitle
     is TodoServiceException.TitleTooLong -> TodoFailure.TitleTooLong(max.toInt())
     is TodoServiceException.NotFound -> TodoFailure.NotFound
-    is TodoServiceException.Storage -> TodoFailure.Unknown(this)
+    is TodoServiceException.Storage -> TodoFailure.Storage(reason)
 }

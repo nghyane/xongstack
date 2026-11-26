@@ -108,7 +108,7 @@ Phím tắt, bảng lệnh (Ctrl K), menu chuột phải và nút đều gọi `
 ## iOS / Android
 
 Cùng ba tầng theo pattern Element X, cùng token (cùng tên với desktop):
-- **iOS**: proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift`, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
+- **iOS**: binding là framework riêng `AppCoreFFI` (không theo `@MainActor` mặc định của app) → proxy (`Services/`) bọc FFI → `ViewModel` (`@Observable`, `send`) → View; style qua `DS` (`DesignTokens.swift`, màu tự đổi sáng/tối) + `DesignSystem.swift`; `#Preview` sáng/tối đóng vai gallery. Dữ liệu: `TodoServiceProxy.persistent()` (Application Support).
 - **Android**: `core` (repository bọc FFI) → `Presenter` (`present(): State`) → View stateless; `AppTheme` chọn `LightColors`/`DarkColors`; `@Preview` sáng/tối. Dữ liệu: `openService(filesDir/todos.json)`.
 
 iOS chưa build trong môi trường này (cần macOS). Android build, unit test Presenter và ảnh màn hình (Robolectric, sáng + tối) chạy trên Linux sau `scripts/setup-android-sdk.sh` (lệnh: `apps/android/AGENTS.md`); chưa chạy trên emulator/máy thật. Lớp Kotlin core chạy test trên JVM.
@@ -124,5 +124,6 @@ Các chỗ dưới đây là phần **chưa có**, không phải phần phải �
 | Đa ngôn ngữ: chuỗi tiếng Việt viết thẳng trong `model.rs`, `commands.rs`, view mobile | cần ngôn ngữ thứ hai | gom về một module chuỗi mỗi nền tảng (String Catalog, `strings.xml`, Fluent) |
 | `todo/view.rs` ~840 dòng | màn hình thêm phần mới | tách `composer.rs`, `list.rs`, `palette.rs` trong `todo/` |
 | Bảng lệnh, thanh trên thuộc màn hình todo | màn hình thứ hai cần chúng | chuyển lên `app.rs`; màn hình chỉ góp lệnh của mình |
+| Lưu ngoài luồng chính: mỗi thay đổi ghi file JSON đồng bộ, trên luồng gọi (mobile: luồng giao diện) | danh sách lớn, bộ nhớ chậm, storage qua mạng | API async ở FFI (như `import_samples`), hoặc một hàng đợi trong proxy/repository; giao diện đã nhận thay đổi qua diff nên không phải đổi |
 
 GPUI / gpui-kit đổi API nhanh, nhưng chỉ `crates/ui`, `app.rs` và các `view.rs` chạm vào nó; `core`, `model.rs`, `commands.rs` không phụ thuộc GPUI.

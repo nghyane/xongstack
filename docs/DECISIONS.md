@@ -27,6 +27,8 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **`next_id` lưu trong file.** — Tính `max + 1` khi mở: xoá việc mới nhất rồi mở lại thì id bị dùng lại; test cũ ghi "id không lặp" nhưng không kiểm trường hợp đó.
 - **Khoá file khi mở; nhập nhiều việc (`add_many`) là một thay đổi, tất cả hoặc không.** — Hai cửa sổ từng ghi đè nhau im lặng; nhập mẫu từng lưu N lần và có thể dừng nửa chừng.
 - **Toast lỗi dùng icon cảnh báo (`circle-alert`), thùng rác chỉ cho "đã xoá".** — Toast lỗi đầu tiên mượn nguyên toast xoá, kể cả icon thùng rác: một hình, hai nghĩa.
+- **Ba nền tảng báo lỗi lưu như nhau**: mọi thao tác (tick, sao, xoá, dọn, hoàn tác, sửa tên) lỗi lưu → toast cảnh báo "Chưa lưu được thay đổi. Thử lại nhé."; hoàn tác lỗi thì toast vẫn giữ nút Hoàn tác; không mở được file → toast đứng yên tới khi có toast khác. Không bao giờ hiện chữ kỹ thuật cho người dùng (ghi log). — Proxy iOS và repository Android từng nuốt lỗi của dọn/hoàn tác (`try?`, `getOrDefault(0)`), tick/sao/xoá lỗi thì im lặng, và `Unknown` hiện thẳng thông báo của Rust.
+- **Sửa tên mà không đổi gì thì không lưu.** — Rời ô sửa tên (rất hay xảy ra) từng ghi file mỗi lần; ổ đầy thì hiện lỗi dù người dùng không đổi gì.
 
 ## Thương hiệu
 
@@ -93,7 +95,8 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 - **Timer settle có generation.** — Tick rồi bỏ tick nhanh làm hàng nhảy sai chỗ: timer cũ vẫn chạy.
 - **Gợi ý phím theo nền tảng** (`mod_key!`: ⌘ trên macOS, Ctrl nơi khác), khớp `secondary-` của GPUI.
 - **Thao tác phá huỷ có hoàn tác, logic ở core.** Không hỏi xác nhận.
-- **Sửa tên tại chỗ** (double-click / Enter / F2); Enter lưu, Esc huỷ, rời ô thì giữ bản hợp lệ. Validate tên dùng chung với "thêm" ở core.
+- **Sửa tên tại chỗ** (double-click / Enter / F2); Enter lưu, Esc huỷ, rời ô thì giữ bản hợp lệ, bỏ bản không hợp lệ. Validate tên dùng chung với "thêm" ở core. iOS: Return trên tên sai cũng làm mất focus; chỉ lần mất focus đó được bỏ qua. — Từng bỏ qua mọi lần rời ô khi đang có lỗi: chạm ra ngoài thì ô sửa treo mãi.
+- **Android: trạng thái vuốt không lưu qua xoay màn hình** (`remember(todo.id) { SwipeToDismissBoxState(...) }`), và về `Settled` ngay sau khi gửi lệnh xoá. — `rememberSwipeToDismissBoxState` khôi phục trạng thái `EndToStart` theo vị trí hàng: xoá xong, hàng mới vào chỗ đó hiện sẵn nền đỏ; hoàn tác thì hàng cũ hiện ra đang vuốt dở. Có test Robolectric, đã thấy đỏ trên code cũ.
 - **Ẩn hành động = không render.** — `opacity(0)` để lại vùng bấm vô hình.
 - **Hàng chọn chỉ hiện khi danh sách có focus**; click cũng chọn.
 - **Phím của danh sách: context `TodoList && !typing`**; danh sách thêm `typing` khi ô chữ của nó (ô nhập, ô sửa tên) có focus. — Gõ "s" vào ô nhập từng bị nuốt; lần sửa đầu chỉ dùng context "TodoList", nhưng context khớp **mọi tổ tiên**: khi ô nhập chuyển vào khung danh sách, lỗi quay lại ("Mua sua cho me" lưu thành "Muauachome"; gõ "n" khi sửa tên còn tạo việc mới). Model test và ảnh đều xanh; chỉ gõ phím vào app thật mới lộ. Nay có test tương tác.
@@ -139,3 +142,6 @@ Mỗi dòng: quyết định — lý do (sự cố đã gặp). Đổi một quy
 | Vấn đề | Cách làm |
 |---|---|
 | Biến thể lỗi có field `message` → Kotlin lỗi biên dịch (trùng `Throwable.message`) | Đặt tên khác (`reason`); Kotlin smoke bắt được lỗi này |
+| iOS: app mặc định `@MainActor`, nên binding biên dịch chung target cũng thành `@MainActor`, trong khi Rust gọi callback từ luồng của nó | Binding là target riêng `AppCoreFFI` (framework, `SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated`); app `import AppCoreFFI` (Element X: package MatrixRustSDK) |
+| Kotlin: `catch (e: Exception)` nuốt `CancellationException` | Bắt lại và ném tiếp trước nhánh chung |
+| Kotlin: `destroy()` chỉ giải phóng object Rust khi không còn lời gọi nào đang chạy; `subscribe` gọi trong coroutine IO có thể còn chạy lúc `close()`, nên khoá file nhả muộn và mở lại ngay báo "open in another window" (smoke đỏ 6/8 lần) | `subscribe` trên luồng tạo repository; smoke mở lại với `onError` ném lỗi (trước đó lỗi mở bị nuốt, chỉ thấy timeout) |
