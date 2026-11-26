@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/ffi", "crates/uniffi-bindgen", "apps/desktop"]
+members = ["crates/core", "crates/ffi", "crates/ui", "crates/uniffi-bindgen", "apps/desktop"]
 # `cargo build` / `cargo test` at the root skip the desktop app (GPUI is a heavy build).
 default-members = ["crates/core", "crates/ffi", "crates/uniffi-bindgen"]
 
@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 app_core = { path = "crates/core" }
+app_ui = { path = "crates/ui" }
 uniffi = { version = "0.32", default-features = false }
 eyeball-im = "0.7"
 futures-util = { version = "0.3", default-features = false, features = ["std", "async-await-macro"] }

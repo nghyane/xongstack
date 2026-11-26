@@ -1,53 +1,164 @@
 //! Desktop app (Windows / macOS / Linux) built with GPUI via `gpui-kit`.
 //!
-//! Desktop depends on `app_core` directly: no FFI, no tokio. Core streams are plain
-//! `futures` streams and are polled on GPUI's own executor.
+//! Depends on `app_core` directly (no FFI, no tokio) and draws only with `app_ui`
+//! components. See docs/ARCHITECTURE.md.
+//!
+//! ```text
+//! app_desktop                     normal app
+//! app_desktop --scenario <name>   open a fixed state (see scenarios.rs)
+//! app_desktop --gallery           every component in every state
+//! app_desktop --list              print scenario names
+//! app_desktop ... --size WxH      override the window size
+//! ```
 
-mod theme;
-mod todo_screen;
-mod tokens;
+mod scenarios;
+mod todo;
 
 use std::sync::Arc;
 
 use app_core::TodoStore;
 use gpui_kit::*;
 
-fn main() {
-    gpui_kit::application()
-        .with_assets(theme::AppAssets)
-        .run(|cx: &mut App| {
-            gpui_kit::init(cx);
-            theme::load_fonts(cx);
-            todo_screen::bind_keys(cx);
+use scenarios::Scenario;
 
-            // In a real app this would be your session / dependency container.
-            let store = Arc::new(TodoStore::new());
-            for title in [
-                "Đọc kiến trúc Element X",
-                "Viết Rust core trước",
-                "Hoàn thiện giao diện desktop",
-            ] {
-                store.add(title).expect("seed data is valid");
+const GALLERY_SIZE: (f32, f32) = (1100., 1900.);
+
+enum Mode {
+    App,
+    Scenario(&'static Scenario),
+    Gallery,
+}
+
+struct Args {
+    mode: Mode,
+    size: Option<(f32, f32)>,
+}
+
+fn parse_args() -> Result<Args, String> {
+    let mut args = std::env::args().skip(1);
+    let mut out = Args {
+        mode: Mode::App,
+        size: None,
+    };
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--list" => {
+                for s in scenarios::ALL {
+                    println!("{:<22} {:>4}x{:<4} {}", s.name, s.size.0, s.size.1, s.about);
+                }
+                let (w, h) = GALLERY_SIZE;
+                println!(
+                    "{:<22} {w:>4}x{h:<4} mọi component, mọi trạng thái",
+                    "gallery"
+                );
+                std::process::exit(0);
             }
+            "--gallery" => out.mode = Mode::Gallery,
+            "--scenario" => {
+                let name = args.next().ok_or("--scenario needs a name (see --list)")?;
+                if name == "gallery" {
+                    out.mode = Mode::Gallery;
+                } else {
+                    out.mode = Mode::Scenario(
+                        scenarios::find(&name)
+                            .ok_or(format!("unknown scenario '{name}' (see --list)"))?,
+                    );
+                }
+            }
+            "--size" => {
+                let v = args.next().ok_or("--size needs WxH")?;
+                let (w, h) = v.split_once('x').ok_or("--size needs WxH")?;
+                out.size = Some((
+                    w.parse().map_err(|_| "bad width")?,
+                    h.parse().map_err(|_| "bad height")?,
+                ));
+            }
+            other => return Err(format!("unknown argument '{other}'")),
+        }
+    }
+    Ok(out)
+}
 
-            // A couple of finished / starred items so every smart list has content.
-            let seeded = store.items();
-            store.toggle(seeded[0].id).expect("seeded");
-            store.toggle_important(seeded[1].id).expect("seeded");
+fn window_options(title: &str, (w, h): (f32, f32), fixed_origin: bool, cx: &App) -> WindowOptions {
+    let bounds = if fixed_origin {
+        // Snapshots: top-left, exact size, so a screen grab equals the window.
+        WindowBounds::Windowed(Bounds {
+            origin: point(px(0.), px(0.)),
+            size: size(px(w), px(h)),
+        })
+    } else {
+        WindowBounds::centered(size(px(w), px(h)), cx)
+    };
+    WindowOptions {
+        titlebar: Some(TitlebarOptions {
+            title: Some(title.to_string().into()),
+            ..Default::default()
+        }),
+        window_bounds: Some(bounds),
+        window_min_size: Some(size(px(640.), px(520.))),
+        ..Default::default()
+    }
+}
 
-            let options = WindowOptions {
-                titlebar: Some(TitlebarOptions {
-                    title: Some("Việc cần làm".into()),
-                    ..Default::default()
-                }),
-                window_bounds: Some(WindowBounds::centered(size(px(1100.), px(740.)), cx)),
-                window_min_size: Some(size(px(640.), px(520.))),
-                ..Default::default()
+fn main() {
+    let args = parse_args().unwrap_or_else(|e| {
+        eprintln!("app_desktop: {e}");
+        std::process::exit(2);
+    });
+
+    gpui_kit::application()
+        .with_assets(app_ui::assets())
+        .run(move |cx: &mut App| {
+            app_ui::init(cx);
+            todo::bind_keys(cx);
+
+            let opened = match args.mode {
+                Mode::Gallery => {
+                    let opts =
+                        window_options("Gallery", args.size.unwrap_or(GALLERY_SIZE), true, cx);
+                    gpui_kit::open_window(opts, cx, |window, cx| {
+                        app_ui::sync_window(window, cx);
+                        cx.new(|cx| app_ui::gallery::Gallery::new(window, cx))
+                    })
+                    .map(|_| ())
+                }
+                Mode::Scenario(s) => {
+                    let store = Arc::new(TodoStore::new());
+                    (s.seed)(&store);
+                    let opts = window_options(s.name, args.size.unwrap_or(s.size), true, cx);
+                    gpui_kit::open_window(opts, cx, |window, cx| {
+                        cx.new(|cx| {
+                            let mut screen = todo::TodoScreen::new(
+                                store.clone(),
+                                scenarios::fixed_date(),
+                                window,
+                                cx,
+                            );
+                            let ui = (s.setup)(&store, &mut screen.model);
+                            screen.prepare(ui.composer, ui.focus, window, cx);
+                            screen
+                        })
+                    })
+                    .map(|_| ())
+                }
+                Mode::App => {
+                    // In a real app this would be your session / dependency container.
+                    let store = Arc::new(TodoStore::new());
+                    scenarios::seed_default(&store);
+                    let today = chrono::Local::now().date_naive();
+                    let opts = window_options(
+                        "Việc cần làm",
+                        args.size.unwrap_or(scenarios::WIDE),
+                        false,
+                        cx,
+                    );
+                    gpui_kit::open_window(opts, cx, |window, cx| {
+                        cx.new(|cx| todo::TodoScreen::new(store, today, window, cx))
+                    })
+                    .map(|_| ())
+                }
             };
-            gpui_kit::open_window(options, cx, |window, cx| {
-                cx.new(|cx| todo_screen::TodoScreen::new(store, window, cx))
-            })
-            .expect("failed to open window");
+            opened.expect("failed to open window");
             cx.activate(true);
         });
 }

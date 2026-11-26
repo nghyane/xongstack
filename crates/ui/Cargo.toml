@@ -1,0 +1,10 @@
+[package]
+name = "app_ui"
+description = "Desktop design system: tokens, theme and components (GPUI). Screens use only these components."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow = "1"
+gpui-kit = "0.7"

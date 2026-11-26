@@ -64,6 +64,24 @@ impl AssetSource for AppAssets {
     }
 }
 
+/// Keeps gpui-component widgets (Input, Tooltip) in our palette.
+pub fn sync_component_theme(cx: &mut App) {
+    use gpui_kit::component::{Theme, ThemeMode};
+    Theme::change(ThemeMode::Dark, None, cx);
+    let p = Palette::get();
+    let theme = Theme::global_mut(cx);
+    theme.font_family = FONT_FAMILY.into();
+    theme.font_size = px(typescale::BODY.0);
+    theme.foreground = p.text_primary;
+    theme.muted_foreground = p.text_tertiary; // placeholder
+    theme.caret = p.text_primary;
+    theme.selection = p.control.opacity(0.35);
+    theme.background = p.raised_fill;
+    theme.popover = p.raised_fill;
+    theme.popover_foreground = p.text_primary;
+    theme.border = p.hairline;
+}
+
 // ---------------------------------------------------------------------------------------
 // Color — one dark palette, measured from the reference (tokens.json `color` + `roles`)
 // ---------------------------------------------------------------------------------------
@@ -220,8 +238,6 @@ pub mod radius {
 
     use crate::tokens::radius as t;
 
-    #[allow(dead_code)] // part of the measured scale; unused by the todo screen
-    pub const TAG: Pixels = px(t::TAG);
     pub const CHIP: Pixels = px(t::CHIP);
     pub const CARD: Pixels = px(t::CARD);
 }
@@ -240,11 +256,6 @@ pub trait TypeScale: Styled + Sized {
     fn t_display(self) -> Self {
         self.font_family(FONT_DISPLAY)
             .type_style(typescale::DISPLAY)
-    }
-    #[allow(dead_code)] // part of the measured scale; unused by the todo screen
-    fn t_section(self) -> Self {
-        self.font_family(FONT_DISPLAY)
-            .type_style(typescale::SECTION)
     }
     fn t_brand(self) -> Self {
         self.font_family(FONT_DISPLAY).type_style(typescale::BRAND)
@@ -268,6 +279,28 @@ pub trait TypeScale: Styled + Sized {
 }
 
 impl<T: Styled> TypeScale for T {}
+
+/// GPUI has no letter-spacing, so wide uppercase labels insert a hair space (U+200A)
+/// between letters. iOS/Android use real tracking.
+pub fn tracked(text: &str) -> String {
+    let upper = text.to_uppercase();
+    let mut out = String::with_capacity(upper.len() * 4);
+    for (i, ch) in upper.chars().enumerate() {
+        if i > 0 {
+            out.push('\u{200A}');
+        }
+        out.push(ch);
+        if ch == ' ' {
+            out.push('\u{200A}');
+        }
+    }
+    out
+}
+
+/// Stable element id from a name and two numbers (animations replay when it changes).
+pub fn eid(prefix: &str, a: u64, b: u64) -> ElementId {
+    SharedString::from(format!("{prefix}-{a}-{b}")).into()
+}
 
 // ---------------------------------------------------------------------------------------
 // Motion (`motion` in tokens.json)
@@ -315,6 +348,18 @@ pub mod motion {
             Speed::Base => t::BASE_MS,
             Speed::Slow => t::SLOW_MS,
         })
+    }
+
+    /// How long a just-completed row stays in place before it moves to its group
+    /// (the user must see the checkbox animation first).
+    pub fn settle() -> Duration {
+        duration(Speed::Slow) * 2
+    }
+
+    /// When to commit a removal to the store: one frame after the exit animation,
+    /// never before (a removed row no longer exists to animate).
+    pub fn exit_commit() -> Duration {
+        duration(Speed::Base) + Duration::from_millis(32)
     }
 
     /// A GPUI animation built from tokens.

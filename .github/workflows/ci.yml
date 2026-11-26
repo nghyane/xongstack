@@ -17,10 +17,16 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v4
-      - run: pip install fonttools   # scripts/check-fonts.py
+      - run: pip install fonttools   # scripts/check-design.py (fonts)
       - name: GPUI system deps
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libxcb1-dev libfontconfig-dev libfreetype-dev
       - run: scripts/test-all.sh
+      - name: Snapshots (every scenario + component gallery)
+        run: |
+          sudo apt-get install -y xvfb python3-pil
+          python3 -I tools/snap.py
+      - uses: actions/upload-artifact@v4
+        with: { name: snapshots, path: target/snapshots }
 
   android:
     runs-on: ubuntu-latest

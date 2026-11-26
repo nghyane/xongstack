@@ -5,7 +5,7 @@
     python3 -I scripts/gen-tokens.py --check  # fail if generated files are stale (CI)
 
 Outputs:
-    apps/desktop/src/tokens.rs
+    crates/ui/src/tokens.rs
     apps/ios/Sources/Other/DesignTokens.swift
     apps/android/app/src/main/kotlin/dev/starter/app/designsystem/DesignTokens.kt
 """
@@ -184,7 +184,7 @@ object AppSize {{
 
 
 OUTPUTS = {
-    ROOT / "apps/desktop/src/tokens.rs": rust(),
+    ROOT / "crates/ui/src/tokens.rs": rust(),
     ROOT / "apps/ios/Sources/Other/DesignTokens.swift": swift(),
     ROOT / "apps/android/app/src/main/kotlin/dev/starter/app/designsystem/DesignTokens.kt": kotlin(),
 }

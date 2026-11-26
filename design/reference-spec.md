@@ -2,7 +2,7 @@
 
 Nguồn: 2 ảnh chụp iOS, 1320×2868 @3x. Số đo lấy theo **màu phổ biến nhất của từng vùng, đủ RGB**, toạ độ ảnh gốc (không phải ảnh thu nhỏ). Trang trực quan: ảnh cắt tham chiếu đặt cạnh bản dựng lại.
 
-`design/tokens.json > reference` giữ các số đo này; `scripts/check-reference.py` báo lỗi nếu token lệch.
+`design/tokens.json > reference` giữ các số đo này; `scripts/check-design.py` báo lỗi nếu token lệch.
 
 ## Đo được
 
